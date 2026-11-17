@@ -1,0 +1,116 @@
+# 互相查看帳本：產生／作廢配對邀請碼、輸入對方的邀請碼配對、解除配對。
+# 配對後雙方都能以 `ledgerId` 查詢參數唯讀查看對方帳本（見各讀取操作的「可查看對方帳本」）。
+partner:
+  get:
+    summary: 查看互相查看狀態
+    description: GetPartnerStatus。回傳目前配對的對象，或自己還沒被使用、也還沒到期的邀請碼。
+    operationId: getPartnerStatus
+    tags:
+      - 互相查看
+    responses:
+      '200':
+        description: 目前狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/互相查看.yaml#/PartnerStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 解除互相查看
+    description: |
+      UnpairPartner。任一方都可以解除；解除後雙方都立刻看不到對方的帳本，各自的帳本內容不變。
+      要再互相查看需重新產生邀請碼配對。
+    operationId: unpairPartner
+    tags:
+      - 互相查看
+    responses:
+      '200':
+        description: 已解除，回傳目前狀態（`partner` 為 null）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/互相查看.yaml#/PartnerStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - PARTNER_NOT_PAIRED
+    x-realtime-note: 此操作不需要即時通道同步；對方於重新整理時讀到新狀態。
+partnerInvite:
+  post:
+    summary: 產生配對邀請碼
+    description: |
+      CreatePartnerInvite。作廢自己還沒用掉的配對邀請碼，再產生一組 24 小時後到期的新邀請碼。
+      重複呼叫即是「重新產生」，所以不需要 Idempotency-Key。已經配對時回 409。
+    operationId: createPartnerInvite
+    tags:
+      - 互相查看
+    responses:
+      '201':
+        description: 已產生，回傳目前狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/互相查看.yaml#/PartnerStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - PARTNER_ALREADY_PAIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 作廢配對邀請碼
+    description: RevokePartnerInvite。作廢自己還沒用掉的配對邀請碼；沒有可作廢的邀請碼時同樣成功。
+    operationId: revokePartnerInvite
+    tags:
+      - 互相查看
+    responses:
+      '200':
+        description: 已作廢，回傳目前狀態（`invite` 為 null）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/互相查看.yaml#/PartnerStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+acceptPartnerInvite:
+  post:
+    summary: 輸入對方的邀請碼配對
+    description: |
+      AcceptPartnerInvite。以對方的配對邀請碼配對，成功後雙方立刻可以互相查看。
+      邀請碼一經使用即失效，雙方其他還沒用掉的配對邀請碼一併作廢。
+      邀請碼不存在、已作廢、已到期或已使用時回 422 `PARTNER_CODE_INVALID`；自己的邀請碼回 422 `PARTNER_CODE_SELF`；
+      任一方已經和別人（或彼此）配對時回 409 `PARTNER_ALREADY_PAIRED`。失敗時配對與邀請碼狀態都不變。
+      同一組邀請碼只能成功一次，重送只會得到 422，所以不使用 Idempotency-Key。
+    operationId: acceptPartnerInvite
+    tags:
+      - 互相查看
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/互相查看.yaml#/AcceptPartnerInviteRequest
+    responses:
+      '200':
+        description: 已配對，回傳目前狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/互相查看.yaml#/PartnerStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - PARTNER_CODE_INVALID
+      - PARTNER_CODE_SELF
+      - PARTNER_ALREADY_PAIRED
+    x-realtime-note: 此操作不需要即時通道同步；對方於重新整理時讀到新狀態。

@@ -40,11 +40,12 @@ recordTransaction:
 transactionById:
   get:
     summary: 查看交易明細
-    description: GetTransactionDetail。含分攤與對應往來、退款清單、連結的期與對帳列。
+    description: GetTransactionDetail。含分攤與對應往來、退款清單、連結的期與對帳列。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getTransaction
     tags:
       - 收支
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - $ref: ../components/parameters.yaml#/transactionId
     responses:
       '200':

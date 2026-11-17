@@ -1,0 +1,65 @@
+# 互相查看帳本：兩個帳號配對後，可以唯讀查看對方帳本的總覽、紀錄、分析、預算與固定分期。
+PartnerInvite:
+  type: object
+  description: 還沒被使用的配對邀請碼。每個帳號同時只有一組；重新產生會作廢舊的。
+  required:
+    - code
+    - createdAt
+    - expiresAt
+  properties:
+    code:
+      type: string
+      description: 6 碼大寫英數（不含 0、O、1、I、L），與註冊邀請碼同一套格式，但兩者互不通用。
+      pattern: ^[A-HJKMNP-Z2-9]{6}$
+    createdAt:
+      type: string
+      format: date-time
+    expiresAt:
+      type: string
+      format: date-time
+      description: 產生後 24 小時到期。
+Partner:
+  type: object
+  description: 互相查看的對象。
+  required:
+    - name
+    - email
+    - ledgerId
+    - pairedAt
+  properties:
+    name:
+      type: string
+    email:
+      type: string
+    ledgerId:
+      type: string
+      format: uuid
+      description: 對方的帳本；讀取操作以 `ledgerId` 查詢參數帶入即可查看。
+    pairedAt:
+      type: string
+      format: date-time
+PartnerStatus:
+  type: object
+  description: |
+    這個帳號的互相查看狀態。`partner` 與 `invite` 不會同時存在：已配對時不能再產生邀請碼；
+    配對成功時雙方還沒用掉的邀請碼一併作廢。
+  required:
+    - partner
+    - invite
+  properties:
+    partner:
+      allOf:
+        - $ref: '#/Partner'
+      nullable: true
+    invite:
+      allOf:
+        - $ref: '#/PartnerInvite'
+      nullable: true
+AcceptPartnerInviteRequest:
+  type: object
+  required:
+    - code
+  properties:
+    code:
+      type: string
+      description: 對方給的邀請碼；前後空白與連字號會被忽略，大小寫不拘。

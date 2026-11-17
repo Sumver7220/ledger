@@ -150,3 +150,13 @@ ifMatch:
   schema:
     type: string
     pattern: '^"?[0-9]+"?$'
+viewLedgerId:
+  name: ledgerId
+  in: query
+  required: false
+  description: |
+    要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+    只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+  schema:
+    type: string
+    format: uuid

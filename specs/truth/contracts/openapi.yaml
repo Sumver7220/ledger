@@ -8,6 +8,7 @@ info:
 
     - 基底路徑 `/api/v1`；登入由 Better Auth 提供於 `/api/auth/*`，不屬本契約。所有操作都需要有效的 session cookie，未登入回 401。
     - 帳本歸屬一律取自 session；請求內容不得指定他人帳本。目標資料屬於其他帳本時回 403 `ACCESS_DENIED`（無權存取此資料，CP1）。
+    - 互相查看：配對後，標示「可查看對方帳本」的讀取操作可帶 `ledgerId` 查詢參數唯讀查看對方帳本；往來款、帳單對帳、資料匯入與備份、邀請與捷徑不開放。寫入操作帶 `ledgerId` 一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
     - 金額一律為台幣整數元的 JSON 整數（FR-067）；日期 `YYYY-MM-DD`、月份 `YYYY-MM`，月界與「今天」以 Asia/Taipei 計算（FR-068）。
     - 成功回應直接回傳資源本體；錯誤回應為 `ErrorResponse`，`message` 使用業務原文。
     - 建立類操作需帶 `Idempotency-Key`（CP4）；修改或刪除既有聚合需帶 `If-Match` 版本（CP2）。
@@ -39,6 +40,8 @@ tags:
     description: 分類、付款來源與記帳預設值
   - name: 捷徑
     description: iPhone 捷徑的設定碼與捷徑專用的記帳端點
+  - name: 互相查看
+    description: 兩個帳號配對後唯讀查看對方帳本
 paths:
   /overview:
     $ref: ./groups/總覽與查詢.yaml#/getOverview
@@ -156,6 +159,12 @@ paths:
     $ref: ./groups/捷徑.yaml#/shortcutOptions
   /shortcut/entries:
     $ref: ./groups/捷徑.yaml#/shortcutEntries
+  /partner:
+    $ref: ./groups/互相查看.yaml#/partner
+  /partner/invite:
+    $ref: ./groups/互相查看.yaml#/partnerInvite
+  /partner/accept:
+    $ref: ./groups/互相查看.yaml#/acceptPartnerInvite
 components:
   securitySchemes:
     sessionCookie:
@@ -197,6 +206,8 @@ components:
       $ref: ./components/parameters.yaml#/limit
     idempotencyKey:
       $ref: ./components/parameters.yaml#/idempotencyKey
+    viewLedgerId:
+      $ref: ./components/parameters.yaml#/viewLedgerId
     ifMatch:
       $ref: ./components/parameters.yaml#/ifMatch
   responses:

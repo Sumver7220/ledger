@@ -2,11 +2,12 @@
 plans:
   get:
     summary: 查看固定與分期
-    description: GetPlansBoard。
+    description: GetPlansBoard。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getPlansBoard
     tags:
       - 固定與分期
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - $ref: ../components/parameters.yaml#/monthQuery
     responses:
       '200':
@@ -17,6 +18,8 @@ plans:
               $ref: ../components/schemas/固定與分期.yaml#/PlansBoard
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:
@@ -149,11 +152,12 @@ createInstallmentPlan:
 planById:
   get:
     summary: 查看計畫與各期
-    description: 取得單一計畫與各期，供版本衝突後重新載入。
+    description: 取得單一計畫與各期，供版本衝突後重新載入。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getPlan
     tags:
       - 固定與分期
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - $ref: ../components/parameters.yaml#/planId
       - name: throughMonth
         in: query

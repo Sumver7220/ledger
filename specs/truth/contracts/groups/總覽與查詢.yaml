@@ -2,11 +2,12 @@
 getOverview:
   get:
     summary: 查看總覽
-    description: GetOverview。
+    description: GetOverview。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getOverview
     tags:
       - 總覽與查詢
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - $ref: ../components/parameters.yaml#/monthQuery
     responses:
       '200':
@@ -17,6 +18,8 @@ getOverview:
               $ref: ../components/schemas/總覽與查詢.yaml#/Overview
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:
@@ -26,6 +29,7 @@ searchRecords:
   get:
     summary: 搜尋所有紀錄
     description: |
+      可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
       SearchRecords。條件可組合（FR-008）。month 與 from／to 擇一；from > to 時 422 `FILTER_INVALID`。
       recordType = expense 包含一般支出、代墊付款（自己分攤）與他人代付。
       退款以退款日期套用日期條件，以原消費套用其餘條件，列為 recordType = refund 的紀錄並計入 totals（FR-037、FR-073）。
@@ -42,6 +46,7 @@ searchRecords:
     tags:
       - 總覽與查詢
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - name: q
         in: query
         required: false
@@ -136,6 +141,8 @@ searchRecords:
               $ref: ../components/schemas/總覽與查詢.yaml#/RecordsPage
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:
@@ -145,11 +152,12 @@ searchRecords:
 getAnalysis:
   get:
     summary: 查看分析
-    description: GetAnalysis。fromMonth ≤ toMonth 且跨度不超過 24 個月，否則 422 `RANGE_INVALID`。
+    description: GetAnalysis。fromMonth ≤ toMonth 且跨度不超過 24 個月，否則 422 `RANGE_INVALID`。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getAnalysis
     tags:
       - 總覽與查詢
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - name: fromMonth
         in: query
         required: false
@@ -173,6 +181,8 @@ getAnalysis:
               $ref: ../components/schemas/總覽與查詢.yaml#/Analysis
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:
@@ -182,6 +192,7 @@ getMonthlySpending:
   get:
     summary: 查看單月花費去向
     description: |
+      可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
       GetMonthlySpending（N01）。所選整月的已記帳支出去向，與獨立計算的同期比較。
       整月（monthPeriod）包含 asOf 之後日期的已記帳資料；comparison 依 asOf 另算本期與上期期間，不以整月值相減。
       支出口徑與總覽、GET /analysis 相同：一般支出、代墊付款（自身金額）、他人代付依交易日期；退款以 selfAmount 依退款日期扣回，
@@ -192,6 +203,7 @@ getMonthlySpending:
     tags:
       - 總覽與查詢
     parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
       - name: month
         in: query
         required: false
@@ -214,6 +226,8 @@ getMonthlySpending:
               $ref: ../components/schemas/總覽與查詢.yaml#/MonthlySpending
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:

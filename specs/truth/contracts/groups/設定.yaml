@@ -2,10 +2,12 @@
 getSettings:
   get:
     summary: 查看設定
-    description: GetSettings。回傳收入／支出分類（含封存）、付款來源與記帳預設值。
+    description: GetSettings。回傳收入／支出分類（含封存）、付款來源與記帳預設值。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
     operationId: getSettings
     tags:
       - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/viewLedgerId
     responses:
       '200':
         description: 目前設定。
@@ -15,6 +17,8 @@ getSettings:
               $ref: ../components/schemas/設定.yaml#/Settings
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
     x-realtime-note: 此操作不需要即時通道同步。
 updateLedgerDefaults:
   put:

@@ -400,6 +400,11 @@ ErrorCode:
     | SHORTCUT_TOKEN_INVALID | 401 | 捷徑設定碼無效或已撤銷 |
     | SHORTCUT_TOKEN_NOT_FOUND | 404 | 捷徑設定碼不存在 |
     | SHORTCUT_TOKEN_LIMIT | 422 | 已連結的捷徑太多，請先撤銷不用的 |
+    | PARTNER_CODE_INVALID | 422 | 邀請碼不正確或已失效 |
+    | PARTNER_CODE_SELF | 422 | 不能使用自己的邀請碼 |
+    | PARTNER_ALREADY_PAIRED | 409 | 已經和其他人互相查看帳本 |
+    | PARTNER_NOT_PAIRED | 409 | 目前沒有互相查看的對象 |
+    | READ_ONLY_LEDGER | 403 | 對方的帳本只能查看 |
     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
   enum:
     - UNAUTHENTICATED
@@ -493,6 +498,11 @@ ErrorCode:
     - SHORTCUT_TOKEN_INVALID
     - SHORTCUT_TOKEN_NOT_FOUND
     - SHORTCUT_TOKEN_LIMIT
+    - PARTNER_CODE_INVALID
+    - PARTNER_CODE_SELF
+    - PARTNER_ALREADY_PAIRED
+    - PARTNER_NOT_PAIRED
+    - READ_ONLY_LEDGER
     - FOREIGN_CURRENCY
 ErrorResponse:
   type: object
