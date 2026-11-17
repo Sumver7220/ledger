@@ -62,3 +62,6 @@ debug.log
 
 # Claude Code 本機狀態
 .claude/
+
+.vercel
+.env*

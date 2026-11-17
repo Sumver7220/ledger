@@ -1,0 +1,14 @@
+# CLI 部署時不上傳：密碼、本機工具與產出物
+.env
+.env.*
+!.env.example
+.neon
+.claude
+.agents
+build
+node_modules
+test-results
+debug.log
+.next
+.next-*
+src/generated
