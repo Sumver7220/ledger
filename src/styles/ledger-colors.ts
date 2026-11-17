@@ -28,30 +28,31 @@ const dark: typeof light = {
   "chart-muted": "#6b7670", selection: "#2f4237", scrim: "rgb(0 0 0 / 55%)",
 };
 
-const blue: MantineColorsTuple = ["#f1f6ff", "#e5eeff", "#ccddff", "#acc9ff", "#8db9ff", "#6899ee", "#447adb", "#245cc7", "#1749ad", "#123885"];
+// 降飽和的灰藍配暖米色紙面（參考常見的 navy + cream 配色），避免純白配鈷藍的刺眼感。
+const blue: MantineColorsTuple = ["#f0f4f9", "#e1e9f3", "#c8d5e6", "#a9bfd8", "#8ba7c9", "#6d8fb8", "#5578a3", "#41658f", "#345379", "#284262"];
 const berry: MantineColorsTuple = ["#fff4f6", "#fce8eb", "#f8cdd5", "#f2aebc", "#e88b9e", "#d96a80", "#bf5064", "#a13c43", "#863039", "#6b252e"];
 
 const blueLight: typeof light = {
-  bg: "#f1f4f8", paper: "#ffffff", ink: "#172331", "muted-strong": "#41516a", muted: "#526174",
-  line: "#d9e1eb", "line-strong": "#c4cfdd", control: "#738399",
+  bg: "#e9e4d9", paper: "#f4f0e7", ink: "#1c2636", "muted-strong": "#434c5a", muted: "#535c68",
+  line: "#dbd4c6", "line-strong": "#cdc5b4", control: "#7d7565",
   primary: blue[7], "primary-strong": blue[8], "primary-soft": blue[1], focus: blue[8],
   "primary-fill": blue[7], "primary-fill-hover": blue[8], "on-primary": "#ffffff",
   income: "#1f5f9e", expense: "#a54712",
   clay: "#7a4c35", warn: "#a87860", "warn-soft": "#ecdfd6", error: berry[7], "error-soft": berry[1],
   "error-fill": berry[7], "error-fill-hover": berry[8],
   "notice-ink": "#6b3d22", "notice-soft": "#f1e8dc", "notice-line": "#dcc3a6",
-  "chart-muted": "#7b8ba0", selection: "#ccddff", scrim: "rgb(16 23 34 / 32%)",
+  "chart-muted": "#8a8578", selection: "#c8d5e6", scrim: "rgb(28 24 16 / 32%)",
 };
 const blueDark: typeof light = {
-  bg: "#101722", paper: "#192333", ink: "#edf3fc", "muted-strong": "#c5d3e7", muted: "#a8b8cc",
-  line: "#2d3d52", "line-strong": "#40526a", control: "#76879e",
-  primary: "#8db9ff", "primary-strong": "#a8caff", "primary-soft": "#253b5c", focus: "#a8caff",
+  bg: "#11161e", paper: "#182029", ink: "#dce3ec", "muted-strong": "#b6c2d1", muted: "#9dabbc",
+  line: "#29353f", "line-strong": "#3a4857", control: "#76879e",
+  primary: "#93b0d6", "primary-strong": "#a9c1e0", "primary-soft": "#233246", focus: "#a9c1e0",
   "primary-fill": blue[7], "primary-fill-hover": blue[8], "on-primary": "#ffffff",
-  income: "#8ab8ec", expense: "#ffb16e",
-  clay: "#dba184", warn: "#b98468", "warn-soft": "#2e2420", error: "#ff9caa", "error-soft": "#3a2430",
+  income: "#8ab8ec", expense: "#e8a06c",
+  clay: "#dba184", warn: "#b98468", "warn-soft": "#2e2420", error: "#ec9aa6", "error-soft": "#35222b",
   "error-fill": berry[7], "error-fill-hover": berry[8],
   "notice-ink": "#e8bf9c", "notice-soft": "#2c241d", "notice-line": "#5a4532",
-  "chart-muted": "#8494ac", selection: "#304d76", scrim: "rgb(0 0 0 / 55%)",
+  "chart-muted": "#8494ac", selection: "#2c405c", scrim: "rgb(0 0 0 / 55%)",
 };
 
 // 對比測試直接讀這份色票（tests/styles），改色時自動檢查必要配對。
