@@ -1,0 +1,20 @@
+@import "../styles/tokens.css";
+
+@import "../styles/ledger-legacy.css";
+@import "../styles/ledger-base.css";
+@import "../styles/pages/records.css";
+@import "../styles/mantine.css";
+@import "../styles/pages/budgets.css";
+@import "../styles/pages/balances.css";
+@import "../styles/counterparty.css";
+@import "../styles/pages/analysis.css";
+@import "../styles/pages/scheduled.css";
+@import "../styles/pages/reconcile.css";
+@import "../styles/pages/settings.css";
+@import "../styles/pages/import.css";
+@import "../styles/pages/auth.css";
+@import "../styles/ledger-shell.css";
+@import "../styles/pages/calendar.css";
+@import "../styles/workbench.css";
+@import "../styles/pages/budgets-layout.css";
+@import "../styles/pages/analysis-layout.css";

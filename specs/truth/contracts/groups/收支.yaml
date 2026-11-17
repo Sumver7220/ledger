@@ -1,0 +1,286 @@
+# 一般收支、代墊付款與他人代付。
+recordTransaction:
+  post:
+    summary: 記一筆收入或支出
+    description: RecordTransaction。成功回應代表已保存（CP7）；版本 = 1，來源標記由伺服器判定。
+    operationId: recordTransaction
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/收支.yaml#/RecordTransactionRequest
+    responses:
+      '201':
+        description: 已建立（或同鍵重送回前次結果）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄與預算。
+transactionById:
+  get:
+    summary: 查看交易明細
+    description: GetTransactionDetail。含分攤與對應往來、退款清單、連結的期與對帳列。
+    operationId: getTransaction
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+    responses:
+      '200':
+        description: 交易明細。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步；版本衝突後以此重新載入。
+  patch:
+    summary: 修改收支
+    description: EditTransaction。規則見 EditTransactionRequest。成功後版本遞增。
+    operationId: editTransaction
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/收支.yaml#/EditTransactionRequest
+    responses:
+      '200':
+        description: 已更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - VERSION_CONFLICT
+      - AMOUNT_INVALID
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - AMOUNT_BELOW_REFUNDED
+      - AMOUNT_BELOW_REPAID
+      - SPLIT_PAYMENT_REQUIRES_GROUP_EDIT
+      - KIND_CHANGE_BLOCKED
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得受影響的總覽、紀錄與預算。
+  delete:
+    summary: 刪除收支
+    description: |
+      DeleteTransaction。刪除前前端先以 POST /change-impact 呈現影響（CP8）。
+      - 有任何退款 → 409 `HAS_REFUNDS`（已有退款，請先處理退款，FR-086）。
+      - 代墊付款／他人代付的往來有結清或退款抵減 → 409 `RELATED_DEBT_HAS_SETTLEMENTS`。
+      - 成功時：一併移除代墊分攤／他人代付的往來；連到的期回到待處理（FR-078）；連結或補記此交易的帳單列回到待處理（FR-088）。
+    operationId: deleteTransaction
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '204':
+        description: 已刪除。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - VERSION_CONFLICT
+      - HAS_REFUNDS
+      - RELATED_DEBT_HAS_SETTLEMENTS
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來、固定與分期、帳單對帳。
+recordSplitPayment:
+  post:
+    summary: 記代墊付款
+    description: RecordSplitPayment。規則見 RecordSplitPaymentRequest；整組成功或整組失敗（FR-069）。
+    operationId: recordSplitPayment
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/收支.yaml#/RecordSplitPaymentRequest
+    responses:
+      '201':
+        description: 已建立，shares 列出每個對象的代墊往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - SPLIT_SHARE_REQUIRED
+      - SPLIT_SHARE_AMOUNT_INVALID
+      - SPLIT_TOTAL_MISMATCH
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - COUNTERPARTY_NOT_FOUND
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來與預算。
+editSplitPayment:
+  put:
+    summary: 整組修改代墊付款
+    description: EditSplitPayment。規則見 EditSplitPaymentRequest；交易與所有分攤往來在同一交易內更新（FR-033、CP5）。
+    operationId: editSplitPayment
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/收支.yaml#/EditSplitPaymentRequest
+    responses:
+      '200':
+        description: 已整組更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - VERSION_CONFLICT
+      - AMOUNT_INVALID
+      - SPLIT_SHARE_REQUIRED
+      - SPLIT_TOTAL_MISMATCH
+      - SHARE_BELOW_SETTLED
+      - RELATED_DEBT_HAS_SETTLEMENTS
+      - AMOUNT_BELOW_REFUNDED
+      - COUNTERPARTY_NOT_FOUND
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來與預算。
+recordPaidByOther:
+  post:
+    summary: 記他人代付
+    description: RecordPaidByOther。整組建立個人消費與待歸還往來；之後的歸還只結清往來，不再增加支出（FR-031）。
+    operationId: recordPaidByOther
+    tags:
+      - 收支
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/收支.yaml#/RecordPaidByOtherRequest
+    responses:
+      '201':
+        description: 已建立，paidByOther 為對應的待歸還往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - PAYER_REQUIRED
+      - CATEGORY_UNAVAILABLE
+      - COUNTERPARTY_NOT_FOUND
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來與預算。

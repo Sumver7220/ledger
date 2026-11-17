@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { jsonError, monthRange } from "@/server/ledger-context";
+import { withLedger } from "@/server/http/with-ledger";
+import { getBudgetStatus } from "@/server/budget-status";
+import { saveMonthlyBudget } from "@/server/services/budgets";
+
+type RouteContext = { params: Promise<{ month: string }> };
+const amount = z.number().int().min(0).max(2_000_000_000);
+const requestSchema = z.object({
+  totalBudget: amount.nullable(),
+  categoryBudgets: z.array(z.object({ categoryId: z.string().uuid(), amount })).max(100),
+  expectedIncome: z.number().int().min(0).max(2_000_000_000).nullable(),
+});
+
+export const GET = withLedger(async (request, context, { params }: RouteContext) => {
+  const { month } = await params;
+  const status = await getBudgetStatus(context.ledger.id, month);
+  if (!status) return jsonError(422, "MONTH_INVALID", "月份不正確");
+  return Response.json(status);
+});
+
+export const PUT = withLedger(async (request, context, { params }: RouteContext) => {
+  const { month } = await params;
+  const range = monthRange(month);
+  if (!range) return jsonError(422, "MONTH_INVALID", "月份不正確");
+  const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
+  if (!Number.isInteger(version) || version < 0) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return jsonError(422, "BUDGET_AMOUNT_INVALID", "金額不正確");
+  const { totalBudget, categoryBudgets, expectedIncome } = parsed.data;
+  if (new Set(categoryBudgets.map((item) => item.categoryId)).size !== categoryBudgets.length) {
+    return jsonError(422, "BUDGET_AMOUNT_INVALID", "金額不正確");
+  }
+  const saved = await saveMonthlyBudget(context.ledger.id, range.start, version, { totalBudget, categoryBudgets, expectedIncome });
+  if (saved.error) return jsonError(saved.error.status, saved.error.code, saved.error.message);
+  const status = await getBudgetStatus(context.ledger.id, month);
+  if (!status) return jsonError(422, "MONTH_INVALID", "月份不正確");
+  return Response.json(status);
+});

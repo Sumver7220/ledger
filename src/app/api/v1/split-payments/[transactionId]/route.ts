@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { jsonError } from "@/server/ledger-context";
+import { withLedger } from "@/server/http/with-ledger";
+import { toTransactionSummary } from "@/server/transaction-view";
+import { updateSplitPayment } from "@/server/services/split-payments";
+
+type RouteContext = { params: Promise<{ transactionId: string }> };
+const counterparty = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);
+const schema = z.object({
+  paymentTotal: z.number().int().min(1).max(2_000_000_000), selfShare: z.number().int().min(0).max(2_000_000_000),
+  shares: z.array(z.union([
+    z.object({ debtId: z.string().uuid(), amount: z.number().int().min(1) }).strict(),
+    z.object({ counterparty, amount: z.number().int().min(1) }).strict(),
+  ])).min(1),
+});
+
+async function readVersion(request: Request) { const version = Number(request.headers.get("if-match")?.replaceAll('"', "")); return Number.isInteger(version) ? version : null; }
+
+export const PUT = withLedger(async (request, context, { params }: RouteContext) => {
+  const version = await readVersion(request);
+  if (version === null) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "請檢查代墊分攤與付款總額");
+  const input = parsed.data, { transactionId } = await params;
+  if (input.paymentTotal !== input.selfShare + input.shares.reduce((sum, share) => sum + share.amount, 0)) return jsonError(422, "SPLIT_TOTAL_MISMATCH", "分攤合計不等於付款合計");
+  const updated = await updateSplitPayment(context.ledger.id, transactionId, version, input);
+  return Response.json(toTransactionSummary(updated));
+});

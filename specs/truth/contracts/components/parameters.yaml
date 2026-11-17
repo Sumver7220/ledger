@@ -1,0 +1,152 @@
+transactionId:
+  name: transactionId
+  in: path
+  required: true
+  description: 收支紀錄識別（一般收支、代墊付款、他人代付共用）。
+  schema:
+    type: string
+    format: uuid
+debtId:
+  name: debtId
+  in: path
+  required: true
+  description: 往來識別。
+  schema:
+    type: string
+    format: uuid
+settlementId:
+  name: settlementId
+  in: path
+  required: true
+  description: 結清紀錄識別。
+  schema:
+    type: string
+    format: uuid
+refundId:
+  name: refundId
+  in: path
+  required: true
+  description: 退款識別。
+  schema:
+    type: string
+    format: uuid
+categoryId:
+  name: categoryId
+  in: path
+  required: true
+  description: 分類識別。
+  schema:
+    type: string
+    format: uuid
+paymentSourceId:
+  name: paymentSourceId
+  in: path
+  required: true
+  description: 付款來源識別。
+  schema:
+    type: string
+    format: uuid
+shortcutTokenId:
+  name: tokenId
+  in: path
+  required: true
+  description: 捷徑設定碼識別。
+  schema:
+    type: string
+    format: uuid
+planId:
+  name: planId
+  in: path
+  required: true
+  description: 固定支出或分期計畫識別。
+  schema:
+    type: string
+    format: uuid
+sequence:
+  name: sequence
+  in: path
+  required: true
+  description: 期別，從 1 起算；第 n 期的月份 = 起始月份 + (n − 1) 個月。固定支出與分期共用同一規則。
+  schema:
+    type: integer
+    minimum: 1
+batchId:
+  name: batchId
+  in: path
+  required: true
+  description: 帳單匯入批次識別。
+  schema:
+    type: string
+    format: uuid
+rowId:
+  name: rowId
+  in: path
+  required: true
+  description: 帳單匯入列識別。
+  schema:
+    type: string
+    format: uuid
+importId:
+  name: importId
+  in: path
+  required: true
+  description: 資料匯入作業識別（原型接續或完整備份還原）。
+  schema:
+    type: string
+    format: uuid
+monthPath:
+  name: month
+  in: path
+  required: true
+  description: 月份，格式 YYYY-MM，以 Asia/Taipei 月界計算。
+  schema:
+    type: string
+    pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+monthQuery:
+  name: month
+  in: query
+  required: false
+  description: 月份，格式 YYYY-MM；省略時為 Asia/Taipei 的本月。
+  schema:
+    type: string
+    pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+cursor:
+  name: cursor
+  in: query
+  required: false
+  description: 上一頁回傳的 nextCursor。依紀錄日期、建立時間、識別、紀錄種類降序；游標限相同帳本與篩選條件使用。篩選作用於全資料後再分頁。
+  schema:
+    type: string
+limit:
+  name: limit
+  in: query
+  required: false
+  description: 每頁筆數，預設 50，上限 100。
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 100
+    default: 50
+idempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  description: |
+    來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+    - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+    - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+    - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 200
+ifMatch:
+  name: If-Match
+  in: header
+  required: true
+  description: |
+    目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+    與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+  schema:
+    type: string
+    pattern: '^"?[0-9]+"?$'

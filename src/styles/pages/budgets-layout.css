@@ -1,0 +1,27 @@
+/* 月預算的分類使用：一個分類一列，名稱、進度條與數字並排，上下可以直接比較。卡片太窄時維持原本的三行。 */
+.budget-category-list { container-type: inline-size; }
+.budget-refund-note { white-space: nowrap; }
+.budget-refund-note::before { content: "・"; }
+@container (min-width: 600px) {
+  .budget-category-list .budget-category-row {
+    display: grid;
+    grid-template-columns: minmax(4.5em, 1fr) minmax(88px, 1.3fr) 9.5em 12em minmax(8.5em, 1fr);
+    grid-template-areas: "name bar used budget rest";
+    align-items: center; gap: 2px 16px; padding: 12px 0;
+  }
+  .budget-category-list .budget-category-row:first-child { padding-top: 4px; }
+  .budget-category-row > .budget-progress-meta { display: contents; }
+  .budget-category-row > .budget-progress-meta > strong { grid-area: name; min-width: 0; overflow-wrap: anywhere; }
+  .budget-category-row > .budget-progress-meta > span { grid-area: budget; text-align: right; }
+  .budget-category-row > .budget-used-label { grid-area: used; text-align: right; }
+  .budget-category-row > .budget-progress { grid-area: bar; margin: 0; }
+  .budget-category-row > small { grid-area: rest; text-align: right; }
+  .budget-category-row > small .budget-refund-note { display: block; }
+  .budget-category-row > small .budget-refund-note::before { content: none; }
+  .budget-category-row > .form-error { grid-column: 1 / -1; margin: 0; text-align: right; }
+}
+@media (min-width: 921px) {
+  /* 右欄（收入、預計支出）較短，捲動時停在頁首帶下方。 */
+  .budget-grid > .budget-stack:last-child { position: sticky; top: 88px; }
+}
+

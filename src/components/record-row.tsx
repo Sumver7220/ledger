@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { createContext, useContext } from "react";
+import { Button } from "@mantine/core";
+import { ntd, shortDate } from "@/lib/format";
+import { counterpartyLabel } from "@/lib/debt-labels";
+import type { Schemas } from "@/contracts";
+import { categoryPath } from "@/lib/categories";
+import { detailHref } from "@/lib/detail-return";
+
+type RecordItem = Schemas["RecordsPage"]["items"][number];
+
+/** 列表與月曆當天明細共用的鍵值。 */
+export const recordKey = (item: RecordItem) =>
+  item.refund?.refundId ?? item.debt?.debtId ?? item.transaction?.transactionId ?? "";
+
+/** 列表所在頁面的網址；進入明細的連結會帶上它，明細頁才能返回原情境（F07）。 */
+export const DetailReturnContext = createContext<string | null>(null);
+
+/** 所有紀錄的一列：收支、往來或退款（列表與月曆當天明細共用）。 */
+// 補充說明裡的金額不能在「NT$」和數字中間斷行（窄螢幕時會變成「NT$ ↵1,200」）。
+function Money({ value }: { value: number }) {
+  return <span className="nowrap">{ntd(value)}</span>;
+}
+
+export function RecordRow({ item, onEdit }: { item: RecordItem; onEdit: (transactionId: string) => void }) {
+  const returnTo = useContext(DetailReturnContext);
+  // 退款依退款日期列出，合計扣掉的退款才找得到是哪一筆（002 FR-017）。
+  if (item.refund) return <article className="record-row">
+    <div className="record-main"><strong><Link href={detailHref(item.refund.transactionId, returnTo)}>退款・{item.refund.transactionTitle}</Link></strong><div className="record-meta"><span>{shortDate(item.refund.refundDate)}・退款</span></div></div>
+    <strong className="record-amount income">+{ntd(item.refund.selfAmount)}</strong>
+  </article>;
+  if (item.debt) return <article className="record-row">
+    <div className="record-main"><strong><Link href={`/balances/${item.debt.debtId}`}>{counterpartyLabel(item.debt.counterparty)}</Link></strong><div className="record-meta"><span>{shortDate(item.debt.occurredOn)}・往來款</span><span>{item.debt.status === "settled" ? "已結清" : item.debt.overdue ? "已逾期" : "未結清"}</span></div><small>原始金額 {ntd(item.debt.originalAmount)}</small></div>
+    <strong className="record-amount">{ntd(item.debt.remainingAmount)}</strong>
+  </article>;
+  const { transaction } = item;
+  if (!transaction) return null;
+  const refundable = transaction.kind === "expense" || transaction.kind === "split_payment";
+  return <article className="record-row">
+    <div className="record-main"><strong><Link href={detailHref(transaction.transactionId, returnTo)}>{transaction.title}</Link></strong><div className="record-meta"><span>{shortDate(transaction.transactionDate)}・{transaction.merchant && <span className="record-merchant">{transaction.merchant}・</span>}{transaction.category ? categoryPath(transaction.category) : transaction.kind === "income" ? "收入" : "未分類"}</span><span>{transaction.reconciliationStatus === "reconciled" ? "已對帳" : "未對帳"}</span>{transaction.channel === "shortcut" && <span className="record-source"><span className="visually-hidden">來源 </span>捷徑</span>}</div>
+      {transaction.kind === "split_payment" && <><small>付款合計 <Money value={transaction.paymentTotal ?? 0} />・自己分攤 <Money value={transaction.amount} /></small>{transaction.shares.map((share) => <small key={share.debtId}>{counterpartyLabel(share.counterparty)} 分攤 <Money value={share.amount} />・已還 <Money value={share.settledAmount} /></small>)}</>}
+      {transaction.kind === "paid_by_other" && transaction.paidByOther && <small>由 {counterpartyLabel(transaction.paidByOther.payer)} 代付・待還 <Money value={transaction.paidByOther.remainingAmount} /> / <Money value={transaction.paidByOther.amount} /></small>}
+      {refundable && transaction.refundedTotal > 0 && <small>已退款 <Money value={transaction.refundedTotal} />・可退 <Money value={transaction.refundableAmount} /></small>}
+    </div>
+    <strong className={`record-amount ${transaction.kind === "income" ? "income" : "expense"}`}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</strong>
+    {(transaction.kind === "expense" || transaction.kind === "income") && <div className="row-actions">
+      <Button variant="subtle" color="ledger" size="xs" aria-label={`修改${transaction.title}`} onClick={() => onEdit(transaction.transactionId)}>修改</Button>
+    </div>}
+  </article>;
+}

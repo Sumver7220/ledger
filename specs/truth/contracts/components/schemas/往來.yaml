@@ -1,0 +1,238 @@
+Counterparty:
+  type: object
+  required:
+    - counterpartyId
+    - name
+    - sameNameIndex
+    - receivableRemaining
+    - payableRemaining
+    - createdAt
+  properties:
+    counterpartyId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    sameNameIndex:
+      type: integer
+      minimum: 1
+    receivableRemaining:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    payableRemaining:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+CounterpartyList:
+  type: object
+  required:
+    - items
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Counterparty'
+DebtSideBoard:
+  type: object
+  required:
+    - total
+    - items
+  properties:
+    total:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 符合篩選條件、仍未結清的剩餘金額合計。
+    items:
+      type: array
+      items:
+        $ref: '#/DebtBoardItem'
+DebtBoardItem:
+  description: 往來看板的一筆往來，含結清紀錄。
+  allOf:
+    - $ref: ./shared.yaml#/Debt
+    - type: object
+      required:
+        - settlements
+      properties:
+        settlements:
+          type: array
+          items:
+            type: object
+            required:
+              - settlementId
+              - debtId
+              - settledOn
+              - amount
+              - channel
+              - createdAt
+            properties:
+              settlementId:
+                type: string
+                format: uuid
+              debtId:
+                type: string
+                format: uuid
+              settledOn:
+                $ref: ./shared.yaml#/Date
+              amount:
+                $ref: ./shared.yaml#/Amount
+              channel:
+                $ref: ./shared.yaml#/EntryChannel
+              createdAt:
+                $ref: ./shared.yaml#/Timestamp
+DebtBoard:
+  type: object
+  description: GetDebtBoard。待收回與待歸還分列（FR-026）；合計為截至 asOf 的未結清本金，不隨月份切換（FR-027）。
+  required:
+    - asOf
+    - receivable
+    - payable
+  properties:
+    asOf:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      description: Asia/Taipei 今天。
+    receivable:
+      $ref: '#/DebtSideBoard'
+    payable:
+      $ref: '#/DebtSideBoard'
+Settlement:
+  type: object
+  required:
+    - settlementId
+    - debtId
+    - settledOn
+    - amount
+    - channel
+    - createdAt
+    - updatedAt
+  properties:
+    settlementId:
+      type: string
+      format: uuid
+    debtId:
+      type: string
+      format: uuid
+    settledOn:
+      $ref: ./shared.yaml#/Date
+    amount:
+      $ref: ./shared.yaml#/Amount
+    channel:
+      $ref: ./shared.yaml#/EntryChannel
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+    updatedAt:
+      $ref: ./shared.yaml#/Timestamp
+RefundOffset:
+  type: object
+  description: 代墊退款對此往來的抵減。
+  required:
+    - refundId
+    - transactionId
+    - refundDate
+    - amount
+  properties:
+    refundId:
+      type: string
+      format: uuid
+    transactionId:
+      type: string
+      format: uuid
+    refundDate:
+      $ref: ./shared.yaml#/Date
+    amount:
+      $ref: ./shared.yaml#/Amount
+DebtDetail:
+  description: GetDebtDetail。往來內容、結清歷史、退款抵減與來源付款連結（FR-026、FR-034）。
+  allOf:
+    - $ref: ./shared.yaml#/Debt
+    - type: object
+      required:
+        - settlements
+        - refundOffsets
+        - createdAt
+        - updatedAt
+      properties:
+        settlements:
+          type: array
+          description: 依結清日期排序。
+          items:
+            $ref: '#/Settlement'
+        refundOffsets:
+          type: array
+          items:
+            $ref: '#/RefundOffset'
+        createdAt:
+          $ref: ./shared.yaml#/Timestamp
+        updatedAt:
+          $ref: ./shared.yaml#/Timestamp
+RecordLoanRequest:
+  type: object
+  description: RecordLoan。借出增加待收回、借入增加待歸還；都不影響個人收支與預算（FR-025、FR-035）。
+  required:
+    - counterparty
+    - direction
+    - originalAmount
+    - occurredOn
+  properties:
+    counterparty:
+      $ref: ./shared.yaml#/CounterpartyInput
+    direction:
+      type: string
+      enum:
+        - lent
+        - borrowed
+    originalAmount:
+      $ref: ./shared.yaml#/Amount
+    occurredOn:
+      $ref: ./shared.yaml#/Date
+    description:
+      type: string
+      maxLength: 200
+    dueOn:
+      $ref: ./shared.yaml#/Date
+EditDebtRequest:
+  type: object
+  description: |
+    EditDebt。只能修改 managedBy = manual 的往來，否則 409 `DEBT_MANAGED_BY_SOURCE`（請由原付款修改）。
+    新原始金額 ≥ Σ 結清 + Σ 退款抵減，否則 409 `PRINCIPAL_BELOW_SETTLED`。
+  minProperties: 1
+  properties:
+    counterpartyId:
+      type: string
+      format: uuid
+    originalAmount:
+      $ref: ./shared.yaml#/Amount
+    occurredOn:
+      $ref: ./shared.yaml#/Date
+    description:
+      type: string
+      maxLength: 200
+      nullable: true
+    dueOn:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+RecordSettlementRequest:
+  type: object
+  description: |
+    RecordSettlement（收回款項／歸還款項）。每次結清只對應路徑指定的一筆往來（FR-021）。
+    金額 > 剩餘金額 → 422 `EXCEEDS_REMAINING`，message「超過剩餘金額（剩餘 1,500）」，details.remainingAmount = 1500（FR-023）。
+    結清不建立個人收支（FR-025）。
+  required:
+    - amount
+    - settledOn
+  properties:
+    amount:
+      $ref: ./shared.yaml#/Amount
+    settledOn:
+      $ref: ./shared.yaml#/Date
+EditSettlementRequest:
+  type: object
+  description: EditSettlement。新金額 ≤ 剩餘金額 + 原結清金額，否則 422 `EXCEEDS_REMAINING`。
+  minProperties: 1
+  properties:
+    amount:
+      $ref: ./shared.yaml#/Amount
+    settledOn:
+      $ref: ./shared.yaml#/Date

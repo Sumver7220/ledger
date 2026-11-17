@@ -1,0 +1,706 @@
+// 資料模型依 specs/truth/data/data-model.dbml；Better Auth 核心表由 `npx auth generate` 產生，帳務表在 Foundational 建立。
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  // Playwright 以 CommonJS 載入測試 fixture，生成的 client 需為 CJS 才能共用。
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             String          @id
+  name           String
+  email          String
+  emailVerified  Boolean         @default(false)
+  image          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sessions       Session[]
+  accounts       Account[]
+  ledger         Ledger?
+  invitesCreated Invite[]        @relation("InviteCreatedBy")
+  inviteUsed     Invite?         @relation("InviteUsedBy")
+  shortcutTokens ShortcutToken[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+// 邀請碼註冊：每個帳號同時只有一組有效邀請（產生新的會作廢舊的），註冊成功即用掉。
+model Invite {
+  id              String    @id @default(uuid()) @map("invite_id") @db.Uuid
+  // 產生順序；測試時鐘固定時 created_at 會相同，排序靠這個。
+  sequence        Int       @unique @default(autoincrement())
+  code            String    @unique
+  createdByUserId String    @map("created_by_user_id")
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(6)
+  usedByUserId    String?   @unique @map("used_by_user_id")
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  createdBy User  @relation("InviteCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  usedBy    User? @relation("InviteUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdByUserId])
+  @@map("invites")
+}
+
+// iPhone 捷徑的設定碼：只存金鑰的 SHA-256，金鑰只在產生時出現一次。設定碼屬於帳號，只能讀捷徑選單與記帳。
+model ShortcutToken {
+  id         String    @id @default(uuid()) @map("token_id") @db.Uuid
+  // 產生順序；測試時鐘固定時 created_at 會相同，排序靠這個。
+  sequence   Int       @unique @default(autoincrement())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("shortcut_tokens")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ───────────────────────── 列舉 ─────────────────────────
+
+enum CategoryKind {
+  income
+  expense
+
+  @@map("category_kind")
+}
+
+enum PaymentMethod {
+  cash
+  credit_card
+  line_pay
+  bank_transfer
+  other
+
+  @@map("payment_method")
+}
+
+enum PaymentSourceType {
+  cash
+  credit_card
+  bank_account
+  e_wallet
+  other
+
+  @@map("payment_source_type")
+}
+
+enum TransactionKind {
+  income
+  expense
+  split_payment
+  paid_by_other
+
+  @@map("transaction_kind")
+}
+
+enum EntryChannel {
+  web
+  line
+  csv
+  fixed_plan
+  installment_plan
+  data_import
+  shortcut
+
+  @@map("entry_channel")
+}
+
+enum DebtDirection {
+  lent
+  borrowed
+  advanced
+  paid_by_other
+  refund_payable
+
+  @@map("debt_direction")
+}
+
+enum PlanKind {
+  fixed
+  installment
+
+  @@map("plan_kind")
+}
+
+enum PlanStatus {
+  active
+  paused
+  ended
+
+  @@map("plan_status")
+}
+
+enum PeriodStatus {
+  pending
+  posted
+  skipped
+
+  @@map("period_status")
+}
+
+enum PeriodPostingMethod {
+  transaction
+  carried_over
+
+  @@map("period_posting_method")
+}
+
+enum StatementImportStatus {
+  previewing
+  confirmed
+
+  @@map("statement_import_status")
+}
+
+enum StatementRowNature {
+  charge
+  refund
+
+  @@map("statement_row_nature")
+}
+
+enum StatementRowStatus {
+  pending
+  suspected_match
+  linked
+  backfilled
+  ignored
+  refund_pending
+  refund_resolved
+  unprocessable
+  duplicate
+
+  @@map("statement_row_status")
+}
+
+enum DataImportKind {
+  prototype
+  full_backup
+
+  @@map("data_import_kind")
+}
+
+enum DataImportStatus {
+  previewing
+  cancelled
+  rejected
+  completed
+
+  @@map("data_import_status")
+}
+
+enum RequestChannel {
+  web
+  line
+  shortcut
+
+  @@map("request_channel")
+}
+
+// ───────────────────────── 帳本與參照資料 ─────────────────────────
+
+model Ledger {
+  id                     String         @id @default(uuid()) @map("ledger_id") @db.Uuid
+  ownerUserId            String         @unique @map("owner_user_id")
+  defaultCategoryId      String?        @map("default_category_id") @db.Uuid
+  defaultPaymentMethod   PaymentMethod? @map("default_payment_method")
+  defaultPaymentSourceId String?        @map("default_payment_source_id") @db.Uuid
+  version                Int            @default(1)
+  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner                User            @relation(fields: [ownerUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  defaultCategory      Category?       @relation("LedgerDefaultCategory", fields: [id, defaultCategoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  defaultPaymentSource PaymentSource?  @relation("LedgerDefaultPaymentSource", fields: [id, defaultPaymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  categories           Category[]      @relation("LedgerCategories")
+  paymentSources       PaymentSource[] @relation("LedgerPaymentSources")
+  counterparties       Counterparty[]
+  transactions         Transaction[]
+  debts                Debt[]
+  monthlyBudgets       MonthlyBudget[]
+  plans                Plan[]
+
+  @@map("ledgers")
+}
+
+model Category {
+  id         String       @id @default(uuid()) @map("category_id") @db.Uuid
+  ledgerId   String       @map("ledger_id") @db.Uuid
+  name       String       @db.VarChar(40)
+  kind       CategoryKind
+  // 子類別只有一層：父分類本身不能再有父分類，且與子類別同為支出或收入。
+  parentId   String?      @map("parent_category_id") @db.Uuid
+  archivedAt DateTime?    @map("archived_at") @db.Timestamptz(6)
+  version    Int          @default(1)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger          Ledger           @relation("LedgerCategories", fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent          Category?        @relation("CategoryChildren", fields: [ledgerId, parentId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  children        Category[]       @relation("CategoryChildren")
+  defaultFor      Ledger[]         @relation("LedgerDefaultCategory")
+  transactions    Transaction[]
+  categoryBudgets CategoryBudget[]
+  plans           Plan[]
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, kind])
+  @@index([ledgerId, parentId])
+  @@map("categories")
+}
+
+model PaymentSource {
+  id         String            @id @default(uuid()) @map("payment_source_id") @db.Uuid
+  ledgerId   String            @map("ledger_id") @db.Uuid
+  name       String            @db.VarChar(40)
+  sourceType PaymentSourceType @map("source_type")
+  archivedAt DateTime?         @map("archived_at") @db.Timestamptz(6)
+  version    Int               @default(1)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger           Ledger            @relation("LedgerPaymentSources", fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  defaultFor       Ledger[]          @relation("LedgerDefaultPaymentSource")
+  transactions     Transaction[]
+  plans            Plan[]
+  statementImports StatementImport[]
+
+  @@unique([ledgerId, id])
+  @@map("payment_sources")
+}
+
+model Counterparty {
+  id        String   @id @default(uuid()) @map("counterparty_id") @db.Uuid
+  ledgerId  String   @map("ledger_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ledger Ledger @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  debts  Debt[]
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, name])
+  @@map("counterparties")
+}
+
+// ───────────────────────── 收支、退款 ─────────────────────────
+
+model Transaction {
+  id              String          @id @default(uuid()) @map("transaction_id") @db.Uuid
+  ledgerId        String          @map("ledger_id") @db.Uuid
+  kind            TransactionKind
+  transactionDate DateTime        @map("transaction_date") @db.Date
+  title           String          @db.VarChar(120)
+  // 商家（選填）；只有一般收入與一般支出有商家。
+  merchant        String?         @db.VarChar(120)
+  categoryId      String?         @map("category_id") @db.Uuid
+  paymentMethod   PaymentMethod?  @map("payment_method")
+  paymentSourceId String?         @map("payment_source_id") @db.Uuid
+  note            String?         @db.VarChar(500)
+  amount          Int
+  paymentTotal    Int?            @map("payment_total")
+  createdVia      EntryChannel    @map("created_via")
+  version         Int             @default(1)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger        Ledger               @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category      Category?            @relation(fields: [ledgerId, categoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  paymentSource PaymentSource?       @relation(fields: [ledgerId, paymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  refunds       Refund[]
+  sourcedDebts  Debt[]               @relation("DebtSourceTransaction")
+  planPeriods   PlanPeriod[]
+  statementRows StatementImportRow[]
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, transactionDate])
+  @@index([ledgerId, categoryId])
+  @@index([ledgerId, paymentSourceId])
+  @@map("transactions")
+}
+
+model Refund {
+  id            String       @id @default(uuid()) @map("refund_id") @db.Uuid
+  ledgerId      String       @map("ledger_id") @db.Uuid
+  transactionId String       @map("transaction_id") @db.Uuid
+  refundDate    DateTime     @map("refund_date") @db.Date
+  amount        Int
+  selfAmount    Int          @map("self_amount")
+  createdVia    EntryChannel @map("created_via")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  transaction   Transaction          @relation(fields: [ledgerId, transactionId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  allocations   RefundAllocation[]
+  payableDebts  Debt[]               @relation("DebtSourceRefund")
+  statementRows StatementImportRow[]
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, transactionId])
+  @@index([ledgerId, refundDate])
+  @@map("refunds")
+}
+
+model RefundAllocation {
+  id             String   @id @default(uuid()) @map("allocation_id") @db.Uuid
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  refundId       String   @map("refund_id") @db.Uuid
+  debtId         String   @map("debt_id") @db.Uuid
+  amount         Int
+  offsetAmount   Int      @map("offset_amount")
+  overpaidDebtId String?  @unique @map("overpaid_debt_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  refund       Refund @relation(fields: [ledgerId, refundId], references: [ledgerId, id], onDelete: Cascade, onUpdate: NoAction)
+  debt         Debt   @relation("AllocationDebt", fields: [ledgerId, debtId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  overpaidDebt Debt?  @relation("AllocationOverpaidDebt", fields: [ledgerId, overpaidDebtId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([refundId, debtId])
+  @@index([ledgerId, debtId])
+  @@map("refund_allocations")
+}
+
+// ───────────────────────── 往來與結清 ─────────────────────────
+
+model Debt {
+  id                  String        @id @default(uuid()) @map("debt_id") @db.Uuid
+  ledgerId            String        @map("ledger_id") @db.Uuid
+  counterpartyId      String        @map("counterparty_id") @db.Uuid
+  direction           DebtDirection
+  originalAmount      Int           @map("original_amount")
+  occurredOn          DateTime      @map("occurred_on") @db.Date
+  dueOn               DateTime?     @map("due_on") @db.Date
+  description         String?       @db.VarChar(200)
+  sourceTransactionId String?       @map("source_transaction_id") @db.Uuid
+  sourceRefundId      String?       @map("source_refund_id") @db.Uuid
+  createdVia          EntryChannel  @map("created_via")
+  version             Int           @default(1)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger            Ledger             @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  counterparty      Counterparty       @relation(fields: [ledgerId, counterpartyId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  sourceTransaction Transaction?       @relation("DebtSourceTransaction", fields: [ledgerId, sourceTransactionId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  sourceRefund      Refund?            @relation("DebtSourceRefund", fields: [ledgerId, sourceRefundId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  settlements       Settlement[]
+  allocations       RefundAllocation[] @relation("AllocationDebt")
+  overpaidFrom      RefundAllocation[] @relation("AllocationOverpaidDebt")
+
+  @@unique([ledgerId, id])
+  @@unique([sourceTransactionId, counterpartyId])
+  @@unique([sourceRefundId, counterpartyId])
+  @@index([ledgerId, counterpartyId])
+  @@index([ledgerId, direction, dueOn])
+  @@map("debts")
+}
+
+model Settlement {
+  id         String       @id @default(uuid()) @map("settlement_id") @db.Uuid
+  ledgerId   String       @map("ledger_id") @db.Uuid
+  debtId     String       @map("debt_id") @db.Uuid
+  settledOn  DateTime     @map("settled_on") @db.Date
+  amount     Int
+  createdVia EntryChannel @map("created_via")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  debt Debt @relation(fields: [ledgerId, debtId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ledgerId, debtId, settledOn])
+  @@map("settlements")
+}
+
+// ───────────────────────── 月預算 ─────────────────────────
+
+model MonthlyBudget {
+  id             String   @id @default(uuid()) @map("budget_id") @db.Uuid
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  month          DateTime @db.Date
+  totalBudget    Int?     @map("total_budget")
+  expectedIncome Int?     @map("expected_income")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger          Ledger           @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  categoryBudgets CategoryBudget[]
+
+  @@unique([ledgerId, month])
+  @@unique([ledgerId, id])
+  @@map("monthly_budgets")
+}
+
+model CategoryBudget {
+  id         String @id @default(uuid()) @map("category_budget_id") @db.Uuid
+  ledgerId   String @map("ledger_id") @db.Uuid
+  budgetId   String @map("budget_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  amount     Int
+
+  budget   MonthlyBudget @relation(fields: [ledgerId, budgetId], references: [ledgerId, id], onDelete: Cascade, onUpdate: NoAction)
+  category Category      @relation(fields: [ledgerId, categoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([budgetId, categoryId])
+  @@map("category_budgets")
+}
+
+// ───────────────────────── 固定支出與分期 ─────────────────────────
+
+model Plan {
+  id              String         @id @default(uuid()) @map("plan_id") @db.Uuid
+  ledgerId        String         @map("ledger_id") @db.Uuid
+  kind            PlanKind
+  name            String         @db.VarChar(80)
+  categoryId      String         @map("category_id") @db.Uuid
+  paymentSourceId String         @map("payment_source_id") @db.Uuid
+  paymentMethod   PaymentMethod? @map("payment_method")
+  status          PlanStatus
+  dayOfMonth      Int            @map("day_of_month")
+  startMonth      DateTime       @map("start_month") @db.Date
+  endMonth        DateTime?      @map("end_month") @db.Date
+  plannedAmount   Int?           @map("planned_amount")
+  totalAmount     Int?           @map("total_amount")
+  totalPeriods    Int?           @map("total_periods")
+  version         Int            @default(1)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ledger        Ledger             @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category      Category           @relation(fields: [ledgerId, categoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  paymentSource PaymentSource      @relation(fields: [ledgerId, paymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  statusChanges PlanStatusChange[]
+  periods       PlanPeriod[]
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, status])
+  @@map("plans")
+}
+
+model PlanStatusChange {
+  id             String     @id @default(uuid()) @map("change_id") @db.Uuid
+  ledgerId       String     @map("ledger_id") @db.Uuid
+  planId         String     @map("plan_id") @db.Uuid
+  status         PlanStatus
+  effectiveMonth DateTime   @map("effective_month") @db.Date
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  plan Plan @relation(fields: [ledgerId, planId], references: [ledgerId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([planId, effectiveMonth])
+  @@map("plan_status_changes")
+}
+
+model PlanPeriod {
+  id            String               @id @default(uuid()) @map("period_id") @db.Uuid
+  ledgerId      String               @map("ledger_id") @db.Uuid
+  planId        String               @map("plan_id") @db.Uuid
+  sequence      Int
+  periodMonth   DateTime             @map("period_month") @db.Date
+  dueDate       DateTime             @map("due_date") @db.Date
+  plannedAmount Int                  @map("planned_amount")
+  status        PeriodStatus
+  postingMethod PeriodPostingMethod? @map("posting_method")
+  transactionId String?              @unique @map("transaction_id") @db.Uuid
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan        Plan         @relation(fields: [ledgerId, planId], references: [ledgerId, id], onDelete: Cascade, onUpdate: NoAction)
+  transaction Transaction? @relation(fields: [ledgerId, transactionId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([planId, sequence])
+  @@index([ledgerId, periodMonth, status])
+  @@map("plan_periods")
+}
+
+// ───────────────────────── 帳單匯入與對帳 ─────────────────────────
+
+model StatementImport {
+  id              String                @id @default(uuid()) @map("batch_id") @db.Uuid
+  ledgerId        String                @map("ledger_id") @db.Uuid
+  paymentSourceId String                @map("payment_source_id") @db.Uuid
+  fileName        String                @map("file_name") @db.VarChar(255)
+  fileFingerprint String                @map("file_fingerprint") @db.Char(64)
+  rawContent      String                @map("raw_content") @db.Text
+  detectedColumns Json                  @map("detected_columns")
+  columnMapping   Json                  @map("column_mapping")
+  status          StatementImportStatus
+  rowCount        Int                   @map("row_count")
+  dateFrom        DateTime?             @map("date_from") @db.Date
+  dateTo          DateTime?             @map("date_to") @db.Date
+  version         Int                   @default(1)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  confirmedAt     DateTime?             @map("confirmed_at") @db.Timestamptz(6)
+
+  paymentSource PaymentSource        @relation(fields: [ledgerId, paymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  rows          StatementImportRow[]
+
+  @@unique([ledgerId, id])
+  @@unique([ledgerId, id, paymentSourceId])
+  @@index([ledgerId, paymentSourceId, createdAt])
+  @@map("statement_imports")
+}
+
+model StatementImportRow {
+  id               String              @id @default(uuid()) @map("row_id") @db.Uuid
+  ledgerId         String              @map("ledger_id") @db.Uuid
+  batchId          String              @map("batch_id") @db.Uuid
+  paymentSourceId  String              @map("payment_source_id") @db.Uuid
+  rowNumber        Int                 @map("row_number")
+  rowKey           String              @map("row_key") @db.VarChar(80)
+  rawCells         Json                @map("raw_cells")
+  transactionDate  DateTime?           @map("transaction_date") @db.Date
+  amount           Int?
+  nature           StatementRowNature?
+  description      String              @db.Text
+  status           StatementRowStatus
+  reason           String?             @db.Text
+  isEffective      Boolean             @default(false) @map("is_effective")
+  duplicateOfRowId String?             @map("duplicate_of_row_id") @db.Uuid
+  transactionId    String?             @unique @map("transaction_id") @db.Uuid
+  refundId         String?             @unique @map("refund_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  batch       StatementImport      @relation(fields: [ledgerId, batchId, paymentSourceId], references: [ledgerId, id, paymentSourceId], onDelete: Cascade, onUpdate: NoAction)
+  transaction Transaction?         @relation(fields: [ledgerId, transactionId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  refund      Refund?              @relation(fields: [ledgerId, refundId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  duplicateOf StatementImportRow?  @relation("RowDuplicate", fields: [duplicateOfRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  duplicates  StatementImportRow[] @relation("RowDuplicate")
+
+  @@unique([batchId, rowNumber])
+  @@index([ledgerId, status])
+  @@index([ledgerId, paymentSourceId, rowKey])
+  @@map("statement_import_rows")
+}
+
+// ───────────────────────── 資料匯入（原型接續／完整備份） ─────────────────────────
+
+model DataImport {
+  id                String           @id @default(uuid()) @map("import_id") @db.Uuid
+  ledgerId          String           @map("ledger_id") @db.Uuid
+  kind              DataImportKind
+  status            DataImportStatus
+  fileName          String           @map("file_name") @db.VarChar(255)
+  sourceFingerprint String           @map("source_fingerprint") @db.Char(64)
+  originalContent   Json             @map("original_content")
+  preview           Json
+  choices           Json             @default("{}")
+  rejectionReasons  Json?            @map("rejection_reasons")
+  diffReport        Json?            @map("diff_report")
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt       DateTime?        @map("completed_at") @db.Timestamptz(6)
+
+  @@unique([ledgerId, id])
+  @@index([ledgerId, sourceFingerprint])
+  @@map("data_imports")
+}
+
+model DataImportMapping {
+  id         String @id @default(uuid()) @map("mapping_id") @db.Uuid
+  ledgerId   String @map("ledger_id") @db.Uuid
+  importId   String @map("import_id") @db.Uuid
+  legacyKey  String @map("legacy_key") @db.VarChar(80)
+  targetType String @map("target_type") @db.VarChar(40)
+  targetId   String @map("target_id") @db.Uuid
+
+  @@unique([importId, legacyKey, targetType])
+  @@map("data_import_mappings")
+}
+
+// ───────────────────────── 跨入口一致與歷程 ─────────────────────────
+
+model SourceEventReceipt {
+  id             String         @id @default(uuid()) @map("receipt_id") @db.Uuid
+  ledgerId       String         @map("ledger_id") @db.Uuid
+  channel        RequestChannel
+  eventKey       String         @map("event_key") @db.VarChar(200)
+  operation      String         @db.VarChar(80)
+  requestHash    String         @map("request_hash") @db.Char(64)
+  responseStatus Int            @map("response_status")
+  responseBody   Json           @map("response_body")
+  targetType     String?        @map("target_type") @db.VarChar(40)
+  targetId       String?        @map("target_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([ledgerId, channel, eventKey])
+  @@map("source_event_receipts")
+}
+
+model AuditEvent {
+  id            String       @id @default(uuid()) @map("audit_id") @db.Uuid
+  ledgerId      String       @map("ledger_id") @db.Uuid
+  actorUserId   String       @map("actor_user_id")
+  channel       EntryChannel
+  operation     String       @db.VarChar(80)
+  targetType    String       @map("target_type") @db.VarChar(40)
+  targetId      String       @map("target_id") @db.Uuid
+  targetVersion Int?         @map("target_version")
+  before        Json?
+  after         Json?
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ledgerId, targetType, targetId])
+  @@index([ledgerId, createdAt])
+  @@map("audit_events")
+}

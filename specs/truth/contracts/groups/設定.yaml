@@ -1,0 +1,306 @@
+# 分類、付款來源與記帳預設值。
+getSettings:
+  get:
+    summary: 查看設定
+    description: GetSettings。回傳收入／支出分類（含封存）、付款來源與記帳預設值。
+    operationId: getSettings
+    tags:
+      - 設定
+    responses:
+      '200':
+        description: 目前設定。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Settings
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+updateLedgerDefaults:
+  put:
+    summary: 設定記帳預設值
+    description: |
+      UpdateLedgerDefaults。If-Match 帶帳本版本（Settings.ledgerVersion）。
+      預設分類須為未封存的支出分類、預設付款來源須未封存，否則 422 `DEFAULTS_UNAVAILABLE`（原預設值不變）。
+    operationId: updateLedgerDefaults
+    tags:
+      - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/UpdateLedgerDefaultsRequest
+    responses:
+      '200':
+        description: 已儲存，回傳完整設定。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Settings
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - DEFAULTS_UNAVAILABLE
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步；其他裝置於重新取得設定時讀到新值。
+createCategory:
+  post:
+    summary: 新增分類
+    description: CreateCategory。同名分類允許存在，以識別區分。帶 parentCategoryId 時建立為該大類的子類別（只有一層）。
+    operationId: createCategory
+    tags:
+      - 設定
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/CreateCategoryRequest
+    responses:
+      '201':
+        description: 已建立。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Category
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - CATEGORY_NAME_OR_KIND_REQUIRED
+      - CATEGORY_PARENT_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+renameCategory:
+  patch:
+    summary: 重新命名分類
+    description: RenameCategory。既有紀錄的關聯不變，顯示新名稱。
+    operationId: renameCategory
+    tags:
+      - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/categoryId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/RenameCategoryRequest
+    responses:
+      '200':
+        description: 已更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Category
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - CATEGORY_NOT_FOUND
+      - CATEGORY_NAME_OR_KIND_REQUIRED
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+archiveCategory:
+  post:
+    summary: 封存分類
+    description: ArchiveCategory。封存後新增紀錄不再提供此分類；歷史紀錄仍顯示原分類（US1-AC4）。封存大類時，它底下使用中的子類別一併封存。
+    operationId: archiveCategory
+    tags:
+      - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/categoryId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已封存。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Category
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - CATEGORY_NOT_FOUND
+      - CATEGORY_ALREADY_ARCHIVED
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+restoreCategory:
+  post:
+    summary: 恢復封存的分類
+    description: RestoreCategory。恢復後新增紀錄又可選用；封存時清除的記帳預設值不會恢復。子類別的大類仍封存時回 409 `CATEGORY_PARENT_ARCHIVED`，須先恢復大類。
+    operationId: restoreCategory
+    tags:
+      - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/categoryId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已恢復。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Category
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - CATEGORY_NOT_FOUND
+      - CATEGORY_NOT_ARCHIVED
+      - CATEGORY_PARENT_ARCHIVED
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+createPaymentSource:
+  post:
+    summary: 新增付款來源
+    description: CreatePaymentSource。不要求期初餘額。
+    operationId: createPaymentSource
+    tags:
+      - 設定
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/CreatePaymentSourceRequest
+    responses:
+      '201':
+        description: 已建立。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/PaymentSource
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - PAYMENT_SOURCE_NAME_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+updatePaymentSource:
+  patch:
+    summary: 修改或封存付款來源
+    description: "UpdatePaymentSource。既有紀錄的關聯不變。archive 給 false 時恢復已封存的來源，封存時清除的記帳預設值不會恢復。"
+    operationId: updatePaymentSource
+    tags:
+      - 設定
+    parameters:
+      - $ref: ../components/parameters.yaml#/paymentSourceId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/UpdatePaymentSourceRequest
+    responses:
+      '200':
+        description: 已更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/PaymentSource
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - PAYMENT_SOURCE_NOT_FOUND
+      - PAYMENT_SOURCE_NAME_REQUIRED
+      - PAYMENT_SOURCE_NOT_ARCHIVED
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+invite:
+  get:
+    summary: 查看我的邀請
+    description: GetInvite。回傳這個帳號最近產生的邀請；已作廢或從未產生時 `status` 為 `none`。邀請屬於帳號而非帳本。
+    operationId: getInvite
+    tags:
+      - 設定
+    responses:
+      '200':
+        description: 目前邀請。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Invite
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  post:
+    summary: 產生邀請
+    description: |
+      CreateInvite。作廢這個帳號所有還沒用掉的邀請，再產生一組 6 碼、7 天後到期的新邀請。
+      每個帳號同時只有一組有效邀請；重複呼叫即是「重新產生」，所以不需要 Idempotency-Key。
+    operationId: createInvite
+    tags:
+      - 設定
+    responses:
+      '201':
+        description: 已產生，回傳新的邀請。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Invite
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 作廢邀請
+    description: RevokeInvite。作廢這個帳號還沒用掉的邀請；已用掉的不受影響。沒有可作廢的邀請時同樣成功。
+    operationId: revokeInvite
+    tags:
+      - 設定
+    responses:
+      '200':
+        description: 已作廢，回傳目前邀請（`status` 為 `none`）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Invite
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。

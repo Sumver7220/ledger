@@ -1,0 +1,39 @@
+RefundRequest:
+  type: object
+  description: |
+    RecordRefund／EditRefund 共用。
+    - 原消費須為一般支出或代墊付款：收入 → 422 `REFUND_ONLY_FOR_EXPENSE`；他人代付 → 422 `REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER`（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+    - 累計退款（含本次，修改時以修改後計）≤ 可退款金額，否則 422 `EXCEEDS_REFUNDABLE`（FR-038）。
+    - 一般支出：selfAmount 省略或等於 amount，allocations 須為空。
+    - 代墊付款：selfAmount 必填；selfAmount + Σ allocations.amount = amount，否則 422 `REFUND_ALLOCATION_MISMATCH`；
+      分給自己的累計 ≤ 自己分攤、分給某對象的累計 ≤ 該分攤額，否則 422 `REFUND_ALLOCATION_EXCEEDS_SHARE`（FR-042）。
+    - 分給對象 x：往來抵減 = min(x, 該往來剩餘)；差額 > 0 時自動建立對該對象的 refund_payable 往來。
+  required:
+    - refundDate
+    - amount
+  properties:
+    refundDate:
+      $ref: ./shared.yaml#/Date
+    amount:
+      $ref: ./shared.yaml#/Amount
+    selfAmount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    allocations:
+      type: array
+      items:
+        $ref: ./shared.yaml#/RefundAllocationInput
+RefundResult:
+  type: object
+  required:
+    - refund
+    - transaction
+  properties:
+    refund:
+      $ref: ./shared.yaml#/Refund
+    transaction:
+      $ref: ./shared.yaml#/Transaction
+    createdPayableDebts:
+      type: array
+      description: 本次因對方多還而新建的 refund_payable 往來。
+      items:
+        $ref: ./shared.yaml#/Debt

@@ -1,0 +1,320 @@
+# 借還款、代墊與他人代付產生的往來，以及部分結清。
+listCounterparties:
+  get:
+    summary: 查看對象
+    description: 列出帳本內所有對象與各自的未結清金額，供選擇往來與代墊對象。同名對象以 sameNameIndex 區分。
+    operationId: listCounterparties
+    tags:
+      - 往來
+    responses:
+      '200':
+        description: 對象清單。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/CounterpartyList
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+debts:
+  get:
+    summary: 查看往來款
+    description: GetDebtBoard。可依對象、狀態、到期日篩選。
+    operationId: getDebtBoard
+    tags:
+      - 往來
+    parameters:
+      - name: counterpartyId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        description: 預設 open。
+        schema:
+          type: string
+          enum:
+            - open
+            - settled
+            - all
+      - name: dueOnOrBefore
+        in: query
+        required: false
+        description: 只列到期日在此日期（含）之前的往來。
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: 待收回與待歸還列表與合計。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtBoard
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - FILTER_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+  post:
+    summary: 新增借給別人／向別人借
+    description: RecordLoan。新名稱建立獨立對象，不要求註冊（FR-020）。
+    operationId: recordLoan
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/往來.yaml#/RecordLoanRequest
+    responses:
+      '201':
+        description: 已建立往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - COUNTERPARTY_OR_DIRECTION_REQUIRED
+      - AMOUNT_INVALID
+      - COUNTERPARTY_NOT_FOUND
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
+debtById:
+  get:
+    summary: 查看往來明細
+    description: GetDebtDetail。
+    operationId: getDebt
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+    responses:
+      '200':
+        description: 往來明細與結清歷史。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+  patch:
+    summary: 修改往來
+    description: EditDebt。規則見 EditDebtRequest；剩餘依結清重算。
+    operationId: editDebt
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/往來.yaml#/EditDebtRequest
+    responses:
+      '200':
+        description: 已更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+      - VERSION_CONFLICT
+      - DEBT_MANAGED_BY_SOURCE
+      - PRINCIPAL_BELOW_SETTLED
+      - AMOUNT_INVALID
+      - COUNTERPARTY_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
+  delete:
+    summary: 刪除往來
+    description: DeleteDebt。只能刪除 manual 往來（409 `DEBT_MANAGED_BY_SOURCE`），且沒有任何結清或退款抵減（409 `DEBT_DELETE_BLOCKED_BY_SETTLEMENTS`）。
+    operationId: deleteDebt
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '204':
+        description: 已刪除。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+      - VERSION_CONFLICT
+      - DEBT_MANAGED_BY_SOURCE
+      - DEBT_DELETE_BLOCKED_BY_SETTLEMENTS
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
+recordSettlement:
+  post:
+    summary: 收回款項／歸還款項
+    description: RecordSettlement。規則見 RecordSettlementRequest；往來版本遞增，剩餘為 0 時狀態變為 settled。
+    operationId: recordSettlement
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/往來.yaml#/RecordSettlementRequest
+    responses:
+      '201':
+        description: 已記錄結清，回傳更新後的往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+      - AMOUNT_INVALID
+      - EXCEEDS_REMAINING
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
+settlementById:
+  patch:
+    summary: 修改結清紀錄
+    description: EditSettlement。If-Match 帶往來版本。剩餘依結清紀錄重算（FR-024）。
+    operationId: editSettlement
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+      - $ref: ../components/parameters.yaml#/settlementId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/往來.yaml#/EditSettlementRequest
+    responses:
+      '200':
+        description: 已更新，回傳往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+      - SETTLEMENT_NOT_FOUND
+      - VERSION_CONFLICT
+      - AMOUNT_INVALID
+      - EXCEEDS_REMAINING
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
+  delete:
+    summary: 刪除結清紀錄
+    description: DeleteSettlement。If-Match 帶往來版本。剩餘依結清紀錄重算。
+    operationId: deleteSettlement
+    tags:
+      - 往來
+    parameters:
+      - $ref: ../components/parameters.yaml#/debtId
+      - $ref: ../components/parameters.yaml#/settlementId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已刪除，回傳往來。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/往來.yaml#/DebtDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - DEBT_NOT_FOUND
+      - SETTLEMENT_NOT_FOUND
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。

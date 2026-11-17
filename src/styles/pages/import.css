@@ -1,0 +1,40 @@
+/* 資料匯入：先預覽，確認前帳本不動；取代整本要再確認一次。 */
+.import-page { display: flex; flex-direction: column; gap: 16px; }
+.import-page > .page-heading { margin: 0; }
+.import-page .page-heading h1 { margin-block: 0 4px; }
+.import-page .page-heading p { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
+.import-panel { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+.import-panel h2 { margin: 0; font-size: 16px; }
+.import-hint { margin: 0; color: var(--color-muted-strong); font-size: 13px; overflow-wrap: anywhere; }
+.import-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; margin: 0; }
+.import-summary dt { color: var(--color-muted-strong); font-size: 13px; }
+.import-summary dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.import-budget-month { max-width: 320px; }
+.import-plan { display: flex; min-width: 0; flex-direction: column; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--color-line); border-radius: 10px; }
+.import-plan legend { padding-inline: 4px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.import-plan-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.import-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.import-modal-text { margin: 0 0 12px; }
+.import-modal-actions { margin-top: 16px; }
+.import-page .import-error, .mantine-Modal-body .import-error { margin-top: 12px; }
+.import-page > .import-error { margin-top: 0; }
+.import-report { width: 100%; min-width: 360px; border-collapse: collapse; font-size: 14px; }
+.import-report th { padding: 6px 10px; border-bottom: 1px solid var(--color-line-strong); color: var(--color-muted-strong); font-size: 13px; font-weight: 600; text-align: right; }
+.import-report td { padding: 8px 10px; border-bottom: 1px solid var(--color-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.import-report tr:last-child td { border-bottom: 0; }
+.import-report th:first-child, .import-report td:first-child { padding-left: 0; text-align: left; }
+.import-report th:last-child, .import-report td:last-child { padding-right: 0; }
+.import-differences { margin: 0; padding-left: 18px; color: var(--color-clay); font-size: 14px; }
+
+@media (max-width: 920px) {
+  .import-page .mantine-Button-root { min-height: var(--tap-min); }
+  .import-page .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .import-page .mantine-Checkbox-body { min-height: var(--tap-min); align-items: center; }
+}
+@media (max-width: 640px) {
+  .import-page { gap: 12px; }
+  .import-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .import-plan-fields { grid-template-columns: minmax(0, 1fr); }
+  .import-budget-month { max-width: none; }
+}
+

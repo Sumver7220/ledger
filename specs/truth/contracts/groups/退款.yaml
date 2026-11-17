@@ -1,0 +1,140 @@
+# 對原消費的部分或全額退款，含代墊退款分配。
+recordRefund:
+  post:
+    summary: 記退款
+    description: RecordRefund。規則見 RefundRequest；原消費、退款與往來整組成功或整組失敗（FR-069）。原消費版本遞增。
+    operationId: recordRefund
+    tags:
+      - 退款
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/退款.yaml#/RefundRequest
+    responses:
+      '201':
+        description: 已建立退款。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/退款.yaml#/RefundResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - AMOUNT_INVALID
+      - REFUND_ONLY_FOR_EXPENSE
+      - REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER
+      - EXCEEDS_REFUNDABLE
+      - REFUND_ALLOCATION_MISMATCH
+      - REFUND_ALLOCATION_EXCEEDS_SHARE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來、預算與分析。
+refundById:
+  patch:
+    summary: 修改退款
+    description: |
+      EditRefund。If-Match 帶原消費版本。以修改後的值重新檢查 RefundRequest 的規則，並重算往來抵減與 refund_payable 往來。
+      若此退款建立的 refund_payable 往來已有結清，修改後不得使其原始金額小於已結清，否則 409 `RELATED_DEBT_HAS_SETTLEMENTS`（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+    operationId: editRefund
+    tags:
+      - 退款
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/refundId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/退款.yaml#/RefundRequest
+    responses:
+      '200':
+        description: 已更新。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/退款.yaml#/RefundResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - REFUND_NOT_FOUND
+      - VERSION_CONFLICT
+      - AMOUNT_INVALID
+      - EXCEEDS_REFUNDABLE
+      - REFUND_ALLOCATION_MISMATCH
+      - REFUND_ALLOCATION_EXCEEDS_SHARE
+      - RELATED_DEBT_HAS_SETTLEMENTS
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得受影響的總覽、往來與預算。
+  delete:
+    summary: 刪除退款
+    description: |
+      DeleteRefund。If-Match 帶原消費版本。撤回抵減與往來抵減，並移除此退款建立的 refund_payable 往來；
+      該往來已有結清時 409 `RELATED_DEBT_HAS_SETTLEMENTS`（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+      若此退款由帳單退款列建立，該列回到退款待處理。
+    operationId: deleteRefund
+    tags:
+      - 退款
+    parameters:
+      - $ref: ../components/parameters.yaml#/transactionId
+      - $ref: ../components/parameters.yaml#/refundId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已刪除，回傳更新後的原消費。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/Transaction
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - REFUND_NOT_FOUND
+      - VERSION_CONFLICT
+      - RELATED_DEBT_HAS_SETTLEMENTS
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得受影響的總覽、往來與預算。

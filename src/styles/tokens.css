@@ -1,0 +1,24 @@
+/* 色彩由 ledger-theme.ts 經 Mantine cssVariablesResolver 輸出，避免兩份色票漂移。 */
+:root {
+  color-scheme: light;
+  --font-body: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-size-body: 15px;
+  --font-size-caption: 12px;
+  --font-size-small: 14px;
+  --font-size-section: 16px;
+  --font-size-title: 24px;
+  --line-height-body: 1.55;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-control: var(--mantine-radius-sm);
+  --radius-panel: var(--mantine-radius-md);
+  --radius-sheet: var(--mantine-radius-xl);
+  --tap-min: 44px;
+  --mobile-nav-height: 68px;
+  --page-gutter: clamp(24px, 2.5vw, 40px);
+}
+:root[data-mantine-color-scheme="dark"] { color-scheme: dark; }

@@ -1,0 +1,171 @@
+# iPhone 捷徑記帳：設定碼的管理（網頁 session）與捷徑專用的記帳端點（設定碼）。
+shortcutTokens:
+  get:
+    summary: 查看捷徑設定
+    description: |
+      GetShortcutSetup。回傳這個帳號還沒撤銷的捷徑設定碼（新的在前，只有識別與時間，不含設定碼本身），
+      以及網站設定的捷徑下載連結（環境變數 `SHORTCUT_INSTALL_URL`；沒有設定時為 null）。
+    operationId: getShortcutSetup
+    tags:
+      - 捷徑
+    responses:
+      '200':
+        description: 目前的捷徑設定。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutSetup
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  post:
+    summary: 產生捷徑設定碼
+    description: |
+      CreateShortcutToken。產生一組新的設定碼，格式為 `{網站網址}|{金鑰}`，捷徑以 `|` 拆開後，
+      對網站網址下的 `/api/v1/shortcut/*` 送出 `Authorization: Bearer {金鑰}`。
+      設定碼只在這次回應出現一次；伺服器只保存金鑰的雜湊。每個帳號最多 10 組未撤銷的設定碼。
+      重送只會多產生一組（可撤銷），且回應不能被保存重播，所以不使用 Idempotency-Key。
+    operationId: createShortcutToken
+    tags:
+      - 捷徑
+    responses:
+      '201':
+        description: 已產生，回傳設定碼（只出現這一次）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/CreatedShortcutToken
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - SHORTCUT_TOKEN_LIMIT
+    x-realtime-note: 此操作不需要即時通道同步。
+shortcutTokenById:
+  delete:
+    summary: 撤銷捷徑設定碼
+    description: RevokeShortcutToken。撤銷後用這組設定碼的請求一律回 401 `SHORTCUT_TOKEN_INVALID`。只能撤銷自己的設定碼。
+    operationId: revokeShortcutToken
+    tags:
+      - 捷徑
+    parameters:
+      - $ref: ../components/parameters.yaml#/shortcutTokenId
+    responses:
+      '204':
+        description: 已撤銷。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - SHORTCUT_TOKEN_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+shortcutOptions:
+  get:
+    summary: 捷徑讀取記帳選項
+    description: |
+      GetShortcutOptions。捷徑手動記帳時的選單：未封存的支出分類與付款來源標籤，以及記帳預設值。
+      分類提供依收支分開的兩層選單（categoryMenus：先選大類，有子類別時再選子類別或只記大類），
+      以及舊版捷徑用的一層支出分類清單（categories）。
+      標籤就是記帳時要送回的值。設定碼只能讀這份選單與記帳，不能讀帳本內容。
+    operationId: getShortcutOptions
+    tags:
+      - 捷徑
+    security:
+      - shortcutToken: []
+    responses:
+      '200':
+        description: 記帳選項。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutOptions
+      '401':
+        description: 設定碼無效或已撤銷（SHORTCUT_TOKEN_INVALID）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutErrorResponse
+    x-error-codes:
+      - SHORTCUT_TOKEN_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+shortcutEntries:
+  post:
+    summary: 捷徑記下支出
+    description: |
+      RecordShortcutEntry。以設定碼所屬帳號的帳本記下一筆一般支出或一般收入（kind，預設支出），來源標記為 `shortcut`。
+      手動記帳送 kind、amount、title、merchant、transactionDate、category，支出另送 paymentSource（都是選單標籤）；
+      Apple Pay 刷卡自動化送 `amount`（Wallet 的金額文字）、`merchant`、`card`；捷徑檔另帶 `kind = expense` 與當天的 `transactionDate`，讓補送內容與原送一致。
+
+      - 項目：`title`，沒有時用 `merchant`；都沒有且帶 `card` 時為「Apple Pay 消費」，否則 422 `REQUIRED_FIELD_MISSING`。
+      - 商家：`merchant` 存進紀錄的商家欄位；空白視為沒有商家。
+      - 分類：`category` 必須是 kind 對應、未封存的分類標籤，否則 422 `CATEGORY_UNAVAILABLE`。支出沒有帶分類時，
+        有商家就沿用同一商家最近一筆一般支出的分類，沒有商家就沿用同一項目的；都沒有時用記帳預設分類。收入必須帶分類。
+      - 付款來源（只用於支出）：`paymentSource` 必須是未封存的付款來源標籤，否則 422 `PAYMENT_SOURCE_UNAVAILABLE`。
+        沒有帶但有 `card` 時，以卡片名稱對應付款來源（見 `card`）；對應不到時付款管道為信用卡、不指定付款來源，`message` 會提醒到網站補上。兩者都沒有時用記帳預設付款來源。
+        收入不記付款管道與付款來源。
+      - 付款管道：依付款來源類型（現金→現金、信用卡→信用卡、銀行帳戶→銀行轉帳、名稱含 LINE Pay 的電子支付→LINE Pay、其他→其他）。
+      - 回應與錯誤都帶 `message`，捷徑直接拿來顯示通知。
+      - 可帶 `Idempotency-Key`；同一設定碼帳本內重送同一識別時回覆前次結果（CP4）。捷徑檔每次執行產生一個識別，補送待送檔時沿用原識別；
+        欄位比對以伺服器解析後的內容為準，空字串的選填文字欄位與沒有帶相同。暫時性錯誤（`retryable`）不留收據，同一識別之後仍可成功新增。
+    operationId: recordShortcutEntry
+    tags:
+      - 捷徑
+    security:
+      - shortcutToken: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+        description: 選用。捷徑可以不帶；帶了就以它防止重複記帳。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/捷徑.yaml#/ShortcutEntryRequest
+    responses:
+      '201':
+        description: 已記下。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutEntryResult
+      '401':
+        description: 設定碼無效或已撤銷（SHORTCUT_TOKEN_INVALID）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutErrorResponse
+      '409':
+        description: 同一請求識別已用於不同內容（IDEMPOTENCY_CONFLICT）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutErrorResponse
+      '422':
+        description: 金額、分類或付款來源不成立；帳本內容不變。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutErrorResponse
+      '503':
+        description: 暫時無法保存（SERVICE_UNAVAILABLE，retryable = true）。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/捷徑.yaml#/ShortcutErrorResponse
+    x-error-codes:
+      - SHORTCUT_TOKEN_INVALID
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - FOREIGN_CURRENCY
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。

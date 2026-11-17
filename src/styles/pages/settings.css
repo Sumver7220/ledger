@@ -1,0 +1,92 @@
+/* 設定：一欄往下讀，列表用細線分隔。 */
+.settings-page { display: flex; flex-direction: column; gap: 16px; }
+.settings-page > .page-heading { margin: 0; }
+.settings-page .page-heading h1 { margin-block: 0 4px; }
+.settings-page .page-heading p { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
+.settings-loading { margin: 0; color: var(--color-muted); }
+.settings-panel { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
+.settings-panel h2 { margin: 0; font-size: 16px; }
+.settings-help { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
+.settings-defaults { display: flex; flex-direction: column; gap: 12px; }
+.settings-defaults-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.settings-defaults-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.settings-saved { color: var(--color-primary-strong); font-size: 13px; }
+.settings-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.settings-group { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.settings-group h3 { margin: 0; color: var(--color-muted-strong); font-size: 14px; font-weight: 600; }
+.settings-list { display: flex; flex-direction: column; }
+.settings-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding-block: 6px; border-bottom: 1px solid var(--color-line); }
+.settings-row-main { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.settings-row-main strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.settings-row-main small { color: var(--color-muted); font-size: 13px; }
+.settings-default { margin-left: 8px; color: var(--color-primary-strong); font-size: 12px; font-weight: 600; }
+.settings-row-actions { display: flex; gap: 2px; }
+.settings-rename { display: flex; flex-direction: column; grid-column: 1 / -1; gap: 10px; padding: 12px; border-radius: 10px; background: var(--color-bg); }
+.settings-row-error { grid-column: 1 / -1; }
+.settings-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.settings-modal-text { margin: 0 0 12px; }
+.settings-archived { display: flex; flex-direction: column; align-items: flex-start; }
+.settings-archived > .mantine-Button-root { color: var(--color-muted-strong); }
+.settings-archived p { margin: 4px 0 0; color: var(--color-muted-strong); font-size: 13px; }
+.settings-archived ul { align-self: stretch; margin: 6px 0 0; padding: 0; list-style: none; color: var(--color-muted-strong); font-size: 14px; }
+.settings-archived li { border-top: 1px solid var(--color-line); }
+.settings-archived-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.settings-archived-line small { margin-left: 8px; color: var(--color-muted); font-size: 12px; }
+.settings-archived li .form-error { margin: 0 0 8px; }
+.settings-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.settings-add > .mantine-TextInput-root { min-width: 0; flex: 1 1 160px; }
+.settings-add > .mantine-Select-root { flex: 0 1 150px; }
+.settings-add-error { flex-basis: 100%; }
+.settings-data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.settings-data-link { display: inline-flex; min-height: 36px; align-items: center; color: var(--color-primary-strong); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 920px) {
+  .settings-page .mantine-Button-root { min-height: var(--tap-min); }
+  .settings-page .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .settings-data-link { min-height: var(--tap-min); }
+  /* 清除鍵維持原本的外觀，只把點擊範圍撐到 44。 */
+  .settings-defaults-fields .mantine-CloseButton-root { position: relative; }
+  .settings-defaults-fields .mantine-CloseButton-root::after { content: ""; position: absolute; inset: -11px; }
+}
+@media (max-width: 640px) {
+  .settings-page { gap: 12px; }
+  .settings-defaults-fields, .settings-groups { grid-template-columns: minmax(0, 1fr); }
+  .settings-row-actions .mantine-Button-root { padding-inline: 10px; }
+}
+
+
+/* 預設值下拉的清除鈕：保留圖示大小，但點擊範圍至少 24px（WCAG 2.5.8），手機上與其他控制一樣好點。 */
+.settings-clear-button { min-width: 28px; min-height: 28px; }
+@media (max-width: 920px) { .settings-clear-button { min-width: 36px; min-height: 36px; } }
+
+/* 邀請：邀請碼與連結各一列，長連結在窄螢幕換行。 */
+.invite-card { display: flex; flex-direction: column; gap: 10px; }
+.invite-copy-row { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+.invite-copy-label { color: var(--color-muted-strong); font-size: 13px; }
+.invite-copy-value { overflow-wrap: anywhere; font-size: 14px; }
+.invite-card .invite-copy-row:first-child .invite-copy-value { font-size: 18px; font-weight: 600; letter-spacing: .12em; }
+@media (max-width: 640px) {
+  .invite-copy-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .invite-copy-label { grid-column: 1 / -1; }
+}
+/* 子類別縮排在所屬大類下方。 */
+.settings-subcategory { padding-left: 20px; }
+.settings-subcategory .settings-row-main strong { font-size: 14px; }
+
+/* iPhone 捷徑：三個步驟由上往下編號，已連結的捷徑用細線分隔。 */
+.shortcut-steps { display: flex; flex-direction: column; gap: 16px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: shortcut-step; }
+.shortcut-step { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; padding-left: 34px; counter-increment: shortcut-step; }
+.shortcut-step::before { content: counter(shortcut-step); position: absolute; top: 0; left: 0; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; color: var(--color-bg); background: var(--color-primary-strong); font-size: 13px; font-weight: 700; }
+.shortcut-step h3, .shortcut-linked-title { margin: 0; font-size: 15px; font-weight: 600; }
+.shortcut-step .settings-form-actions { justify-content: flex-start; }
+.shortcut-setup-code { font-size: 13px; }
+.shortcut-howto { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 1.4em; color: var(--color-ink); font-size: 14px; }
+.shortcut-device-hint { padding: 8px 12px; border-radius: 10px; background: var(--color-bg); }
+.shortcut-linked-title { margin-top: 8px; }
+.shortcut-token-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.shortcut-token-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 6px; border-bottom: 1px solid var(--color-line); }
+.shortcut-token-row > span { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.shortcut-token-created { font-size: 15px; }
+.shortcut-token-used { color: var(--color-muted); font-size: 13px; }
+.invite-copy-hint { grid-column: 1 / -1; }
+.invite-copy-value { user-select: all; -webkit-user-select: all; }

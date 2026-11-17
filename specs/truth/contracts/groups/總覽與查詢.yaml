@@ -1,0 +1,258 @@
+# 總覽、所有紀錄搜尋、分析與修改影響查詢。所有數字共用同一套統計口徑（FR-073）。
+getOverview:
+  get:
+    summary: 查看總覽
+    description: GetOverview。
+    operationId: getOverview
+    tags:
+      - 總覽與查詢
+    parameters:
+      - $ref: ../components/parameters.yaml#/monthQuery
+    responses:
+      '200':
+        description: 所選月份的總覽。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/總覽與查詢.yaml#/Overview
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步；其他裝置於重新開啟、回到前景或手動重新整理時讀到新資料。
+searchRecords:
+  get:
+    summary: 搜尋所有紀錄
+    description: |
+      SearchRecords。條件可組合（FR-008）。month 與 from／to 擇一；from > to 時 422 `FILTER_INVALID`。
+      recordType = expense 包含一般支出、代墊付款（自己分攤）與他人代付。
+      退款以退款日期套用日期條件，以原消費套用其餘條件，列為 recordType = refund 的紀錄並計入 totals（FR-037、FR-073）。
+      以 month 查詢且未帶 from／to 時，days 回傳該月每日收支，供月曆檢視使用。
+      items 每頁預設 50、最多 100 筆；count、totals、days 始終按完整條件計算，不受游標影響。
+      月曆選中日期的明細可用 from=to=該日期另查分頁，不以月份第一頁推斷當天是否有紀錄。
+      精確條件（N01）：categoryScope、merchant、noMerchant、title 以 AND 與其他條件組合，交易與退款（看原消費）同時套用，
+      並套入排序鍵、count、counts、totals、days 與游標範圍。merchant／title 去除前後六種空白（U+0020、U+0009、U+000D、U+000A、U+3000、U+00A0）
+      後不分大小寫精確比對，內部空白保留；不做模糊、萬用字元或全半形合併，`%`、`_`、`&`、`+` 按字面比對。
+      同一參數重複、categoryScope 沒有 categoryId、merchant 與 noMerchant 並用、值不合格式時 422 `FILTER_INVALID`。
+      精確條件與 recordType = debt 並用時不報錯，往來不受分類／商家／項目條件影響而被排除，結果為空。
+      returnTo 等前端導覽參數不屬於本 API 的條件。
+    operationId: searchRecords
+    tags:
+      - 總覽與查詢
+    parameters:
+      - name: q
+        in: query
+        required: false
+        description: 搜尋項目、商家、備註、對象名稱、付款來源名稱。
+        schema:
+          type: string
+      - $ref: ../components/parameters.yaml#/monthQuery
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: recordType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - income
+            - expense
+            - debt
+      - name: categoryId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: paymentSourceId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        required: false
+        description: 資料來源。
+        schema:
+          $ref: ../components/schemas/shared.yaml#/EntryChannel
+      - name: reconciliationStatus
+        in: query
+        required: false
+        schema:
+          $ref: ../components/schemas/shared.yaml#/ReconciliationStatus
+      - name: categoryScope
+        in: query
+        required: false
+        description: direct 表示只含直接記在 categoryId 上的收支，不含其子類別；必須搭配 categoryId。未帶時 categoryId 一律含子類別。
+        schema:
+          type: string
+          enum:
+            - direct
+      - name: merchant
+        in: query
+        required: false
+        description: 商家精確條件；伺服器以與分組相同的 SQL 正規化比對兩邊。正規化後為空時 422。不可與 noMerchant 並用。
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+      - name: noMerchant
+        in: query
+        required: false
+        description: 只列未填商家（null、空字串或全為空白）的收支；代墊付款與他人代付一律屬於此組。
+        schema:
+          type: string
+          enum:
+            - '1'
+      - name: title
+        in: query
+        required: false
+        description: 項目精確條件；正規化規則同 merchant，正規化後為空時 422。
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+      - $ref: ../components/parameters.yaml#/cursor
+      - $ref: ../components/parameters.yaml#/limit
+    responses:
+      '200':
+        description: 符合條件的紀錄、筆數、收支合計與指定月份的每日收支。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/總覽與查詢.yaml#/RecordsPage
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - FILTER_INVALID
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+getAnalysis:
+  get:
+    summary: 查看分析
+    description: GetAnalysis。fromMonth ≤ toMonth 且跨度不超過 24 個月，否則 422 `RANGE_INVALID`。
+    operationId: getAnalysis
+    tags:
+      - 總覽與查詢
+    parameters:
+      - name: fromMonth
+        in: query
+        required: false
+        description: 預設 toMonth 往前 5 個月。
+        schema:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+      - name: toMonth
+        in: query
+        required: false
+        description: 預設 Asia/Taipei 本月。
+        schema:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+    responses:
+      '200':
+        description: 分析資料。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/總覽與查詢.yaml#/Analysis
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - RANGE_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+getMonthlySpending:
+  get:
+    summary: 查看單月花費去向
+    description: |
+      GetMonthlySpending（N01）。所選整月的已記帳支出去向，與獨立計算的同期比較。
+      整月（monthPeriod）包含 asOf 之後日期的已記帳資料；comparison 依 asOf 另算本期與上期期間，不以整月值相減。
+      支出口徑與總覽、GET /analysis 相同：一般支出、代墊付款（自身金額）、他人代付依交易日期；退款以 selfAmount 依退款日期扣回，
+      只計原消費為一般支出或代墊付款者，並歸到原消費的分類、商家、項目；不含收入與往來本金。
+      回傳完整分組（整月分組 ∪ 上期比較期間分組），不截斷；排序與收合由前端處理。
+      月份格式錯誤、groups 含未知或重複值，或 month／groups 參數重複時 422 `RANGE_INVALID`。
+    operationId: getMonthlySpending
+    tags:
+      - 總覽與查詢
+    parameters:
+      - name: month
+        in: query
+        required: false
+        description: 預設 Asia/Taipei 本月（以伺服器時鐘為準）。
+        schema:
+          $ref: ../components/schemas/shared.yaml#/Month
+      - name: groups
+        in: query
+        required: false
+        description: 以逗號分隔的分組模式子集（category、merchant、title）；省略時三種都回傳。總覽只取 category。
+        schema:
+          type: string
+          pattern: '^(category|merchant|title)(,(category|merchant|title)){0,2}$'
+    responses:
+      '200':
+        description: 單月花費去向。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/總覽與查詢.yaml#/MonthlySpending
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - RANGE_INVALID
+    x-realtime-note: 此操作不需要即時通道同步；ledger:updated 後由畫面重新讀取。
+getChangeImpact:
+  post:
+    summary: 查看修改／刪除影響
+    description: GetChangeImpact。查詢型操作，以 POST 傳遞擬修改內容；不改動任何資料。
+    operationId: getChangeImpact
+    tags:
+      - 總覽與查詢
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/總覽與查詢.yaml#/ChangeImpactRequest
+    responses:
+      '200':
+        description: 影響與是否會被阻止。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/總覽與查詢.yaml#/ChangeImpact
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - RECORD_NOT_FOUND
+      - DEBT_NOT_FOUND
+      - SETTLEMENT_NOT_FOUND
+      - REFUND_NOT_FOUND
+      - PLAN_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。

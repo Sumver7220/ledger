@@ -1,0 +1,979 @@
+Amount:
+  type: integer
+  minimum: 1
+  maximum: 2000000000
+  description: 台幣整數元，> 0（FR-067、CP6）。小數或 ≤ 0 回 422 `AMOUNT_INVALID`（金額需為大於 0 的整數元）。
+NonNegativeAmount:
+  type: integer
+  minimum: 0
+  maximum: 2000000000
+  description: 台幣整數元，≥ 0（例如代墊付款的自己分攤可為 0，FR-029）。
+SignedAmount:
+  type: integer
+  description: 統計用台幣整數元，可為負（例如退款超過當月消費，FR-040）。
+Date:
+  type: string
+  format: date
+  description: 記帳日期 YYYY-MM-DD，月份歸屬以 Asia/Taipei 月界計算（FR-068）。
+Month:
+  type: string
+  pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+  description: 月份 YYYY-MM。
+Timestamp:
+  type: string
+  format: date-time
+  description: UTC 時間戳。
+Version:
+  type: integer
+  minimum: 1
+  description: 聚合版本；每次成功修改遞增（FR-071）。修改或刪除時以 If-Match 帶回。
+EntryChannel:
+  type: string
+  enum:
+    - web
+    - line
+    - csv
+    - fixed_plan
+    - installment_plan
+    - data_import
+    - shortcut
+  description: |
+    來源標記（FR-002、FR-070），由伺服器判定，請求不得自行指定。
+    web＝網頁；line＝LINE（後續 LINE plan）；csv＝帳單補記；fixed_plan＝固定項目記下本次；
+    installment_plan＝分期記下本次或接續補建；data_import＝原型接續或備份還原；shortcut＝iPhone 捷徑。
+PaymentMethod:
+  type: string
+  enum:
+    - cash
+    - credit_card
+    - line_pay
+    - bank_transfer
+    - other
+  description: 付款管道（現金、信用卡、LINE Pay、銀行轉帳、其他）。付款管道與實際扣款的付款來源分開保存（FR-005）。
+TransactionKind:
+  type: string
+  enum:
+    - income
+    - expense
+    - split_payment
+    - paid_by_other
+  description: 收支種類：一般收入、一般支出、代墊付款（自己付款並分攤給對象）、他人代付。
+DebtDirection:
+  type: string
+  enum:
+    - lent
+    - borrowed
+    - advanced
+    - paid_by_other
+    - refund_payable
+  description: |
+    往來方向：lent＝借給別人、borrowed＝向別人借、advanced＝代墊、paid_by_other＝他人代付、refund_payable＝退款應退還。
+    待收回類 = lent、advanced；待歸還類 = borrowed、paid_by_other、refund_payable（Debt I3）。
+ReconciliationStatus:
+  type: string
+  enum:
+    - unreconciled
+    - reconciled
+  description: 對帳狀態，由帳單列的連結或補記推導；與草稿／確認狀態分開（FR-058）。
+CategoryKind:
+  type: string
+  enum:
+    - income
+    - expense
+CategoryRef:
+  type: object
+  required:
+    - categoryId
+    - name
+    - kind
+    - archived
+  properties:
+    categoryId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    kind:
+      $ref: '#/CategoryKind'
+    archived:
+      type: boolean
+      description: 已封存的分類仍顯示在歷史紀錄（US1-AC4）。
+    parentName:
+      type: string
+      nullable: true
+      description: 子類別所屬的父分類名稱，畫面寫成「父分類 › 子類別」；不是子類別時為 null 或省略。
+PaymentSourceRef:
+  type: object
+  required:
+    - paymentSourceId
+    - name
+    - archived
+  properties:
+    paymentSourceId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    archived:
+      type: boolean
+CounterpartyRef:
+  type: object
+  required:
+    - counterpartyId
+    - name
+    - sameNameIndex
+  properties:
+    counterpartyId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    sameNameIndex:
+      type: integer
+      minimum: 1
+      description: 同名對象依建立順序的序號；1 表示第一位。畫面可寫作「小明（第 2 位）」（FR-020、Counterparty I1）。
+CounterpartyInput:
+  description: 指定既有對象，或以新名稱建立一位新對象；新名稱一律建立獨立對象，不與同名者合併（FR-020）。
+  oneOf:
+    - type: object
+      required:
+        - counterpartyId
+      properties:
+        counterpartyId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    - type: object
+      required:
+        - newName
+      properties:
+        newName:
+          type: string
+          minLength: 1
+          maxLength: 80
+      additionalProperties: false
+TransactionSummary:
+  type: object
+  description: 列表與候選用的收支摘要。
+  required:
+    - transactionId
+    - kind
+    - transactionDate
+    - title
+    - amount
+    - channel
+    - reconciliationStatus
+    - version
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+    kind:
+      $ref: '#/TransactionKind'
+    transactionDate:
+      $ref: '#/Date'
+    title:
+      type: string
+    merchant:
+      type: string
+      nullable: true
+      description: 商家；沒有填或不是一般收支時為 null。
+    category:
+      type: object
+      allOf:
+        - $ref: '#/CategoryRef'
+      nullable: true
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: '#/PaymentMethod'
+      nullable: true
+    paymentSource:
+      type: object
+      allOf:
+        - $ref: '#/PaymentSourceRef'
+      nullable: true
+    amount:
+      $ref: '#/NonNegativeAmount'
+    paymentTotal:
+      type: integer
+      nullable: true
+      description: 代墊付款的付款合計；其他種類為 null。對帳以此比對（FR-056）。
+    refundedTotal:
+      $ref: '#/NonNegativeAmount'
+    channel:
+      $ref: '#/EntryChannel'
+    reconciliationStatus:
+      $ref: '#/ReconciliationStatus'
+    version:
+      $ref: '#/Version'
+RecordTransaction:
+  description: 所有紀錄列表中的收支列；在 TransactionSummary 之外帶上列表操作需要的分攤、代付與退款。
+  allOf:
+    - $ref: '#/TransactionSummary'
+    - type: object
+      required:
+        - note
+        - refundedTotal
+        - refundableAmount
+        - refunds
+        - shares
+        - linkedPeriod
+        - paidByOther
+      properties:
+        note:
+          type: string
+          nullable: true
+        refundedTotal:
+          $ref: '#/NonNegativeAmount'
+        refundableAmount:
+          $ref: '#/NonNegativeAmount'
+        refunds:
+          type: array
+          items:
+            type: object
+            required:
+              - refundId
+              - refundDate
+              - amount
+              - selfAmount
+              - allocations
+            properties:
+              refundId:
+                type: string
+                format: uuid
+              refundDate:
+                $ref: '#/Date'
+              amount:
+                $ref: '#/Amount'
+              selfAmount:
+                $ref: '#/NonNegativeAmount'
+              allocations:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - debtId
+                    - counterparty
+                    - amount
+                  properties:
+                    debtId:
+                      type: string
+                      format: uuid
+                    counterparty:
+                      type: string
+                    amount:
+                      $ref: '#/Amount'
+        shares:
+          type: array
+          items:
+            type: object
+            required:
+              - debtId
+              - counterparty
+              - amount
+              - settledAmount
+              - refundOffsetAmount
+              - refundAllocatedAmount
+              - remainingAmount
+            properties:
+              debtId:
+                type: string
+                format: uuid
+              counterparty:
+                $ref: '#/CounterpartyRef'
+              amount:
+                $ref: '#/Amount'
+              settledAmount:
+                $ref: '#/NonNegativeAmount'
+              refundOffsetAmount:
+                $ref: '#/NonNegativeAmount'
+              refundAllocatedAmount:
+                $ref: '#/NonNegativeAmount'
+              remainingAmount:
+                $ref: '#/NonNegativeAmount'
+        linkedPeriod:
+          type: object
+          allOf:
+            - $ref: '#/LinkedPeriodRef'
+          nullable: true
+        paidByOther:
+          type: object
+          allOf:
+            - $ref: '#/PaidByOtherPayer'
+          nullable: true
+ErrorCode:
+  type: string
+  description: |
+    業務錯誤碼。`message` 一律為下表的業務原文；標示「依操作」者由各操作描述給出原文。
+
+    | code | HTTP | message |
+    | --- | --- | --- |
+    | UNAUTHENTICATED | 401 | 請先登入 |
+    | ACCESS_DENIED | 403 | 無權存取此資料 |
+    | TARGET_REQUIRED | 422 | 未指定目標紀錄 |
+    | PRECONDITION_REQUIRED | 428 | 缺少版本資訊，請重新載入 |
+    | VERSION_CONFLICT | 409 | 資料已被其他入口更新 |
+    | IDEMPOTENCY_CONFLICT | 409 | 同一請求識別已用於不同內容 |
+    | SERVICE_UNAVAILABLE | 503 | 暫時無法保存，請稍後重試 |
+    | VALIDATION_FAILED | 422 | 輸入格式不正確（fields 列出各欄位原因） |
+    | REQUIRED_FIELD_MISSING | 422 | 缺少必填欄位 |
+    | AMOUNT_INVALID | 422 | 金額需為大於 0 的整數元 |
+    | MONTH_INVALID | 422 | 月份不正確 |
+    | FILTER_INVALID | 422 | 篩選條件不正確 |
+    | RANGE_INVALID | 422 | 統計範圍不正確 |
+    | RECORD_NOT_FOUND | 404 | 紀錄不存在 |
+    | DEBT_NOT_FOUND | 404 | 往來不存在 |
+    | SETTLEMENT_NOT_FOUND | 404 | 結清紀錄不存在 |
+    | REFUND_NOT_FOUND | 404 | 退款不存在 |
+    | CATEGORY_NOT_FOUND | 404 | 分類不存在 |
+    | PAYMENT_SOURCE_NOT_FOUND | 404 | 付款來源不存在 |
+    | COUNTERPARTY_NOT_FOUND | 404 | 對象不存在 |
+    | PLAN_NOT_FOUND | 404 | 計畫不存在 |
+    | PERIOD_NOT_FOUND | 404 | 該期不存在 |
+    | IMPORT_BATCH_NOT_FOUND | 404 | 批次不存在 |
+    | IMPORT_ROW_NOT_FOUND | 404 | 帳單列不存在 |
+    | DATA_IMPORT_NOT_FOUND | 404 | 匯入作業不存在 |
+    | DEFAULTS_UNAVAILABLE | 422 | 預設值不可用 |
+    | CATEGORY_NAME_OR_KIND_REQUIRED | 422 | 缺少分類名稱或類型 |
+    | CATEGORY_ALREADY_ARCHIVED | 409 | 分類不存在或已封存 |
+    | CATEGORY_NOT_ARCHIVED | 409 | 分類沒有封存 |
+    | CATEGORY_PARENT_INVALID | 422 | 只能加在使用中、同類型的大類底下 |
+    | CATEGORY_PARENT_ARCHIVED | 409 | 所屬的大類已封存，請先恢復大類 |
+    | PAYMENT_SOURCE_NOT_ARCHIVED | 409 | 付款來源沒有封存 |
+    | CATEGORY_UNAVAILABLE | 422 | 分類不可用 |
+    | PAYMENT_SOURCE_NAME_REQUIRED | 422 | 缺少付款來源名稱 |
+    | PAYMENT_SOURCE_UNAVAILABLE | 422 | 付款來源不可用 |
+    | KIND_CHANGE_BLOCKED | 409 | 此紀錄已有關聯，不可改變收支類型 |
+    | AMOUNT_BELOW_REFUNDED | 409 | 金額不可小於累計退款 |
+    | AMOUNT_BELOW_REPAID | 409 | 金額不可小於已歸還金額 |
+    | SPLIT_PAYMENT_REQUIRES_GROUP_EDIT | 422 | 請整組修改代墊付款 |
+    | HAS_REFUNDS | 409 | 已有退款，請先處理退款 |
+    | RELATED_DEBT_HAS_SETTLEMENTS | 409 | 往來已有結清紀錄 |
+    | SPLIT_SHARE_REQUIRED | 422 | 至少需一位代墊對象 |
+    | SPLIT_SHARE_AMOUNT_INVALID | 422 | 分攤金額不正確 |
+    | SPLIT_TOTAL_MISMATCH | 422 | 分攤合計不等於付款合計 |
+    | SHARE_BELOW_SETTLED | 409 | 分攤額不可小於已結清金額 |
+    | PAYER_REQUIRED | 422 | 缺少代付對象 |
+    | COUNTERPARTY_OR_DIRECTION_REQUIRED | 422 | 缺少對象或方向 |
+    | DEBT_MANAGED_BY_SOURCE | 409 | 請由原付款修改 |
+    | PRINCIPAL_BELOW_SETTLED | 409 | 原始金額不可小於已結清金額 |
+    | DEBT_DELETE_BLOCKED_BY_SETTLEMENTS | 409 | 已有結清紀錄，不可刪除 |
+    | EXCEEDS_REMAINING | 422 | 超過剩餘金額（剩餘 {remainingAmount}）；details.remainingAmount 為剩餘金額 |
+    | REFUND_ONLY_FOR_EXPENSE | 422 | 只能對支出退款 |
+    | REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER | 422 | 他人代付的消費不支援退款（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄） |
+    | EXCEEDS_REFUNDABLE | 422 | 超過可退款金額；details.refundableRemaining 為尚可退款金額 |
+    | REFUND_ALLOCATION_MISMATCH | 422 | 退款分配合計不等於退款金額 |
+    | REFUND_ALLOCATION_EXCEEDS_SHARE | 422 | 分配超過該分攤額 |
+    | BUDGET_AMOUNT_INVALID | 422 | 金額不正確 |
+    | NO_PREVIOUS_BUDGET | 409 | 上月沒有可複製的預算 |
+    | BUDGET_ALREADY_EXISTS | 409 | 該月份已有預算設定 |
+    | DAY_OF_MONTH_INVALID | 422 | 扣款日不正確 |
+    | PERIOD_COUNT_INVALID | 422 | 期數不正確 |
+    | INSTALLMENT_SUM_MISMATCH | 422 | 各期合計不等於總金額 |
+    | PROCESSED_EXCEEDS_TOTAL | 422 | 已處理期數超過總期數 |
+    | BACKFILL_CHOICE_REQUIRED | 422 | 請選擇是否補建歷史交易 |
+    | PLAN_STATUS_TRANSITION_INVALID | 409 | 計畫狀態不允許此操作 |
+    | POSTED_PERIOD_AMOUNT_LOCKED | 409 | 已入帳的期數不可改金額 |
+    | LAST_PERIOD_POSTED | 409 | 最後一期已入帳，無法吸收差額 |
+    | LAST_PERIOD_INSUFFICIENT | 422 | 調整後最後一期金額不足 |
+    | PERIOD_ALREADY_POSTED | 409 | 本期已入帳 |
+    | PERIOD_ALREADY_SKIPPED | 409 | 本期已略過 |
+    | PERIOD_OUT_OF_PLAN_RANGE | 409 | 該期不在計畫有效期間 |
+    | LINK_REQUIRES_EXPENSE | 422 | 只能連結支出 |
+    | TRANSACTION_ALREADY_LINKED_TO_PERIOD | 409 | 此交易已連到其他期 |
+    | FILE_UNREADABLE | 422 | 無法讀取檔案 |
+    | STATEMENT_COLUMNS_MISSING | 422 | 缺少必要欄位 |
+    | BATCH_ALREADY_CONFIRMED | 409 | 依操作：「批次已確認」或「批次已確認，不可修改對應」 |
+    | BATCH_NOT_CONFIRMED | 409 | 批次尚未確認 |
+    | ROW_ALREADY_PROCESSED | 409 | 此列已處理 |
+    | ROW_NOT_PROCESSED | 409 | 此列還沒處理，不需要復原 |
+    | PAYMENT_SOURCE_MISMATCH | 422 | 付款來源不符 |
+    | AMOUNT_MISMATCH | 422 | 金額不符 |
+    | TRANSACTION_ALREADY_RECONCILED | 409 | 此交易已對帳 |
+    | ROW_NOT_PENDING_REFUND | 409 | 此列不是待處理退款 |
+    | BACKUP_INVALID | 422 | 備份內容損壞 |
+    | DATA_IMPORT_CLOSED | 409 | 匯入作業已結束 |
+    | BUDGET_MONTH_CHOICE_REQUIRED | 422 | 請選擇預算套用月份 |
+    | PLAN_PROGRESS_CHOICE_REQUIRED | 422 | 請確認固定與分期的進度 |
+    | DATA_ALREADY_IMPORTED | 409 | 此批資料已匯入 |
+    | SHORTCUT_TOKEN_INVALID | 401 | 捷徑設定碼無效或已撤銷 |
+    | SHORTCUT_TOKEN_NOT_FOUND | 404 | 捷徑設定碼不存在 |
+    | SHORTCUT_TOKEN_LIMIT | 422 | 已連結的捷徑太多，請先撤銷不用的 |
+    | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
+  enum:
+    - UNAUTHENTICATED
+    - ACCESS_DENIED
+    - TARGET_REQUIRED
+    - PRECONDITION_REQUIRED
+    - VERSION_CONFLICT
+    - IDEMPOTENCY_CONFLICT
+    - SERVICE_UNAVAILABLE
+    - VALIDATION_FAILED
+    - REQUIRED_FIELD_MISSING
+    - AMOUNT_INVALID
+    - MONTH_INVALID
+    - FILTER_INVALID
+    - RANGE_INVALID
+    - RECORD_NOT_FOUND
+    - DEBT_NOT_FOUND
+    - SETTLEMENT_NOT_FOUND
+    - REFUND_NOT_FOUND
+    - CATEGORY_NOT_FOUND
+    - PAYMENT_SOURCE_NOT_FOUND
+    - COUNTERPARTY_NOT_FOUND
+    - PLAN_NOT_FOUND
+    - PERIOD_NOT_FOUND
+    - IMPORT_BATCH_NOT_FOUND
+    - IMPORT_ROW_NOT_FOUND
+    - DATA_IMPORT_NOT_FOUND
+    - DEFAULTS_UNAVAILABLE
+    - CATEGORY_NAME_OR_KIND_REQUIRED
+    - CATEGORY_ALREADY_ARCHIVED
+    - CATEGORY_NOT_ARCHIVED
+    - CATEGORY_PARENT_INVALID
+    - CATEGORY_PARENT_ARCHIVED
+    - PAYMENT_SOURCE_NOT_ARCHIVED
+    - CATEGORY_UNAVAILABLE
+    - PAYMENT_SOURCE_NAME_REQUIRED
+    - PAYMENT_SOURCE_UNAVAILABLE
+    - KIND_CHANGE_BLOCKED
+    - AMOUNT_BELOW_REFUNDED
+    - AMOUNT_BELOW_REPAID
+    - SPLIT_PAYMENT_REQUIRES_GROUP_EDIT
+    - HAS_REFUNDS
+    - RELATED_DEBT_HAS_SETTLEMENTS
+    - SPLIT_SHARE_REQUIRED
+    - SPLIT_SHARE_AMOUNT_INVALID
+    - SPLIT_TOTAL_MISMATCH
+    - SHARE_BELOW_SETTLED
+    - PAYER_REQUIRED
+    - COUNTERPARTY_OR_DIRECTION_REQUIRED
+    - DEBT_MANAGED_BY_SOURCE
+    - PRINCIPAL_BELOW_SETTLED
+    - DEBT_DELETE_BLOCKED_BY_SETTLEMENTS
+    - EXCEEDS_REMAINING
+    - REFUND_ONLY_FOR_EXPENSE
+    - REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER
+    - EXCEEDS_REFUNDABLE
+    - REFUND_ALLOCATION_MISMATCH
+    - REFUND_ALLOCATION_EXCEEDS_SHARE
+    - BUDGET_AMOUNT_INVALID
+    - NO_PREVIOUS_BUDGET
+    - BUDGET_ALREADY_EXISTS
+    - DAY_OF_MONTH_INVALID
+    - PERIOD_COUNT_INVALID
+    - INSTALLMENT_SUM_MISMATCH
+    - PROCESSED_EXCEEDS_TOTAL
+    - BACKFILL_CHOICE_REQUIRED
+    - PLAN_STATUS_TRANSITION_INVALID
+    - POSTED_PERIOD_AMOUNT_LOCKED
+    - LAST_PERIOD_POSTED
+    - LAST_PERIOD_INSUFFICIENT
+    - PERIOD_ALREADY_POSTED
+    - PERIOD_ALREADY_SKIPPED
+    - PERIOD_OUT_OF_PLAN_RANGE
+    - LINK_REQUIRES_EXPENSE
+    - TRANSACTION_ALREADY_LINKED_TO_PERIOD
+    - FILE_UNREADABLE
+    - STATEMENT_COLUMNS_MISSING
+    - BATCH_ALREADY_CONFIRMED
+    - BATCH_NOT_CONFIRMED
+    - ROW_ALREADY_PROCESSED
+    - ROW_NOT_PROCESSED
+    - PAYMENT_SOURCE_MISMATCH
+    - AMOUNT_MISMATCH
+    - TRANSACTION_ALREADY_RECONCILED
+    - ROW_NOT_PENDING_REFUND
+    - BACKUP_INVALID
+    - DATA_IMPORT_CLOSED
+    - BUDGET_MONTH_CHOICE_REQUIRED
+    - PLAN_PROGRESS_CHOICE_REQUIRED
+    - DATA_ALREADY_IMPORTED
+    - SHORTCUT_TOKEN_INVALID
+    - SHORTCUT_TOKEN_NOT_FOUND
+    - SHORTCUT_TOKEN_LIMIT
+    - FOREIGN_CURRENCY
+ErrorResponse:
+  type: object
+  required:
+    - error
+    - requestId
+  properties:
+    error:
+      type: object
+      required:
+        - code
+        - message
+        - retryable
+      properties:
+        code:
+          $ref: '#/ErrorCode'
+        message:
+          type: string
+          description: 錯誤與系統回覆必須用業務原文句型（見 ErrorCode 表）。
+        retryable:
+          type: boolean
+          description: true 表示未提交任何資料，可原封不動重試（CP7、FR-080）。
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: 欄位層級的原因，key 為請求欄位路徑（例如 `shares[1].amount`）。
+        details:
+          type: object
+          additionalProperties: true
+          description: 錯誤附帶數值，例如 EXCEEDS_REMAINING 的 `remainingAmount`、EXCEEDS_REFUNDABLE 的 `refundableRemaining`、BACKUP_INVALID 的 `importId` 與 `reasons`。
+    requestId:
+      type: string
+TransactionShare:
+  type: object
+  description: 代墊付款中某對象的分攤；每個分攤恰對應一筆方向 advanced 的往來，原始金額 = 分攤額（Transaction I3）。
+  required:
+    - debtId
+    - counterparty
+    - amount
+    - settledAmount
+    - refundOffsetAmount
+    - refundAllocatedAmount
+    - remainingAmount
+  properties:
+    debtId:
+      type: string
+      format: uuid
+    counterparty:
+      $ref: '#/CounterpartyRef'
+    amount:
+      $ref: '#/Amount'
+    settledAmount:
+      $ref: '#/NonNegativeAmount'
+    refundOffsetAmount:
+      $ref: '#/NonNegativeAmount'
+    refundAllocatedAmount:
+      allOf:
+        - $ref: '#/NonNegativeAmount'
+      description: 已分配到此分攤的累計退款（含轉為退款應退還的部分），供 FR-038 上限檢查顯示。
+    remainingAmount:
+      $ref: '#/NonNegativeAmount'
+PaidByOtherPayer:
+  type: object
+  description: 他人代付對應的待歸還往來（方向 paid_by_other），原始金額 amount = 個人金額（Transaction I4）；payer 為代付對象。交易明細與紀錄列表共用。
+  required:
+    - debtId
+    - payer
+    - amount
+    - settledAmount
+    - remainingAmount
+  properties:
+    debtId:
+      type: string
+      format: uuid
+    payer:
+      $ref: '#/CounterpartyRef'
+    amount:
+      $ref: '#/Amount'
+    settledAmount:
+      $ref: '#/NonNegativeAmount'
+    remainingAmount:
+      $ref: '#/NonNegativeAmount'
+RefundAllocation:
+  type: object
+  description: |
+    代墊退款分給某對象的部分（FR-042）。offsetAmount = min(amount, 該往來當時剩餘) 抵減往來；
+    overpaidAmount = amount − offsetAmount，大於 0 時自動建立 refund_payable 往來（overpaidDebtId）。
+  required:
+    - debtId
+    - counterparty
+    - amount
+    - offsetAmount
+    - overpaidAmount
+    - overpaidDebtId
+  properties:
+    debtId:
+      type: string
+      format: uuid
+      description: 被分配的代墊分攤往來。
+    counterparty:
+      $ref: '#/CounterpartyRef'
+    amount:
+      $ref: '#/Amount'
+    offsetAmount:
+      $ref: '#/NonNegativeAmount'
+    overpaidAmount:
+      $ref: '#/NonNegativeAmount'
+    overpaidDebtId:
+      type: string
+      format: uuid
+      nullable: true
+RefundAllocationInput:
+  type: object
+  description: 退款分給代墊付款中某對象分攤的金額（記退款與帳單退款列共用）。
+  required:
+    - debtId
+    - amount
+  properties:
+    debtId:
+      type: string
+      format: uuid
+      description: 原代墊付款中某對象分攤的往來（Transaction.shares[].debtId）。
+    amount:
+      $ref: '#/Amount'
+Refund:
+  type: object
+  description: 一筆退款；於 refundDate 所屬月份、依原消費分類抵減支出，不改原消費金額與月份（FR-037）。
+  required:
+    - refundId
+    - transactionId
+    - refundDate
+    - amount
+    - selfAmount
+    - allocations
+    - channel
+    - createdAt
+    - updatedAt
+  properties:
+    refundId:
+      type: string
+      format: uuid
+    transactionId:
+      type: string
+      format: uuid
+      description: 原消費。
+    refundDate:
+      $ref: '#/Date'
+    amount:
+      $ref: '#/Amount'
+    selfAmount:
+      allOf:
+        - $ref: '#/NonNegativeAmount'
+      description: 分給自己的部分，抵減個人支出。一般支出時 = amount。
+    allocations:
+      type: array
+      description: 代墊付款時分給各對象的部分；一般支出為空陣列。selfAmount + Σ allocations.amount = amount（Transaction I6）。
+      items:
+        $ref: '#/RefundAllocation'
+    channel:
+      $ref: '#/EntryChannel'
+    createdAt:
+      $ref: '#/Timestamp'
+    updatedAt:
+      $ref: '#/Timestamp'
+LinkedPeriodRef:
+  type: object
+  required:
+    - planId
+    - planName
+    - planKind
+    - sequence
+    - periodMonth
+  properties:
+    planId:
+      type: string
+      format: uuid
+    planName:
+      type: string
+    planKind:
+      $ref: '#/PlanKind'
+    sequence:
+      type: integer
+      minimum: 1
+    periodMonth:
+      $ref: '#/Month'
+StatementRowRef:
+  type: object
+  required:
+    - batchId
+    - rowId
+    - rowNumber
+    - description
+    - resolution
+  properties:
+    batchId:
+      type: string
+      format: uuid
+    rowId:
+      type: string
+      format: uuid
+    rowNumber:
+      type: integer
+      minimum: 1
+    description:
+      type: string
+      description: 帳單列摘要，例如「書店」。
+    resolution:
+      type: string
+      enum:
+        - linked
+        - backfilled
+Transaction:
+  type: object
+  description: GetTransactionDetail。收支紀錄的完整內容與所有關聯（FR-034、FR-039）。
+  required:
+    - transactionId
+    - kind
+    - transactionDate
+    - month
+    - title
+    - category
+    - paymentMethod
+    - paymentSource
+    - note
+    - amount
+    - paymentTotal
+    - shares
+    - paidByOther
+    - refundableAmount
+    - refundedTotal
+    - refunds
+    - linkedPeriod
+    - statementRow
+    - reconciliationStatus
+    - channel
+    - createdAt
+    - updatedAt
+    - version
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+    kind:
+      $ref: '#/TransactionKind'
+    transactionDate:
+      $ref: '#/Date'
+    month:
+      allOf:
+        - $ref: '#/Month'
+      description: 歸屬月份 = 記帳日期在 Asia/Taipei 的月份（Transaction I2）。
+    title:
+      type: string
+    merchant:
+      type: string
+      nullable: true
+      description: 商家；沒有填或不是一般收支時為 null。
+    category:
+      type: object
+      allOf:
+        - $ref: '#/CategoryRef'
+      nullable: true
+      description: 支出類必有；收入可為 null（未分類）。
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: '#/PaymentMethod'
+      nullable: true
+    paymentSource:
+      type: object
+      allOf:
+        - $ref: '#/PaymentSourceRef'
+      nullable: true
+      description: 他人代付與收入可為 null。
+    note:
+      type: string
+      nullable: true
+    amount:
+      allOf:
+        - $ref: '#/NonNegativeAmount'
+      description: 個人金額。收入、一般支出、他人代付為該筆金額（> 0）；代墊付款為自己分攤（≥ 0）。
+    paymentTotal:
+      type: integer
+      nullable: true
+      description: 代墊付款的付款合計 = amount + Σ shares.amount；其他種類為 null。
+    shares:
+      type: array
+      description: 代墊付款各對象分攤；其他種類為空陣列。
+      items:
+        $ref: '#/TransactionShare'
+    paidByOther:
+      type: object
+      allOf:
+        - $ref: '#/PaidByOtherPayer'
+      nullable: true
+      description: 他人代付的代付對象與待歸還往來；其他種類為 null。
+    refundableAmount:
+      allOf:
+        - $ref: '#/NonNegativeAmount'
+      description: 可退款金額（一般支出 = amount；代墊付款 = paymentTotal；收入與他人代付 = 0）。
+    refundedTotal:
+      allOf:
+        - $ref: '#/NonNegativeAmount'
+      description: 累計已退款（FR-039）。
+    refunds:
+      type: array
+      items:
+        $ref: '#/Refund'
+    linkedPeriod:
+      type: object
+      allOf:
+        - $ref: '#/LinkedPeriodRef'
+      nullable: true
+      description: 連到的固定支出或分期的期（最多一期，FR-077）。
+    statementRow:
+      type: object
+      allOf:
+        - $ref: '#/StatementRowRef'
+      nullable: true
+      description: 連結或補記此交易的帳單列（最多一列）。
+    reconciliationStatus:
+      $ref: '#/ReconciliationStatus'
+    channel:
+      $ref: '#/EntryChannel'
+    createdAt:
+      $ref: '#/Timestamp'
+    updatedAt:
+      $ref: '#/Timestamp'
+    version:
+      $ref: '#/Version'
+DebtSide:
+  type: string
+  enum:
+    - receivable
+    - payable
+  description: receivable＝待收回（lent、advanced）；payable＝待歸還（borrowed、paid_by_other、refund_payable）。
+DebtManagedBy:
+  type: string
+  enum:
+    - manual
+    - split_payment
+    - paid_by_other
+    - refund_overpaid
+  description: 往來的來源，由方向決定（lent／borrowed＝manual）。只有 manual 可直接修改或刪除；其他來源的原始金額只能經原付款或退款改變（Debt I4、FR-033）。
+Debt:
+  type: object
+  description: 往來摘要。剩餘金額 = 原始金額 − Σ 結清 − Σ 退款抵減（FR-022、FR-042）。
+  required:
+    - debtId
+    - counterparty
+    - direction
+    - side
+    - managedBy
+    - originalAmount
+    - settledAmount
+    - refundOffsetAmount
+    - remainingAmount
+    - status
+    - occurredOn
+    - dueOn
+    - overdue
+    - description
+    - sourceTransactionId
+    - sourceRefundId
+    - version
+  properties:
+    debtId:
+      type: string
+      format: uuid
+    counterparty:
+      $ref: '#/CounterpartyRef'
+    direction:
+      $ref: '#/DebtDirection'
+    side:
+      $ref: '#/DebtSide'
+    managedBy:
+      $ref: '#/DebtManagedBy'
+    originalAmount:
+      $ref: '#/Amount'
+    settledAmount:
+      $ref: '#/NonNegativeAmount'
+    refundOffsetAmount:
+      $ref: '#/NonNegativeAmount'
+    remainingAmount:
+      $ref: '#/NonNegativeAmount'
+    status:
+      type: string
+      enum:
+        - open
+        - settled
+      description: 由剩餘金額推導；settled ⇔ remainingAmount = 0（Debt I5），使用者不能直接改狀態。
+    occurredOn:
+      $ref: '#/Date'
+    dueOn:
+      type: string
+      allOf:
+        - $ref: '#/Date'
+      nullable: true
+    overdue:
+      type: boolean
+      description: 有到期日、到期日早於 Asia/Taipei 今天且仍未結清。
+    description:
+      type: string
+      nullable: true
+    sourceTransactionId:
+      type: string
+      format: uuid
+      nullable: true
+      description: managedBy 為 split_payment、paid_by_other 時的原付款；refund_overpaid 時為退款所屬原消費。
+    sourceRefundId:
+      type: string
+      format: uuid
+      nullable: true
+      description: managedBy 為 refund_overpaid 時建立此往來的退款。
+    version:
+      $ref: '#/Version'
+PlanKind:
+  type: string
+  enum:
+    - fixed
+    - installment
+  description: fixed＝固定支出；installment＝分期。
+PeriodStatus:
+  type: string
+  enum:
+    - pending
+    - posted
+    - skipped
+  description: 待處理／已入帳／略過・取消（FR-076）。
+PlanPeriodItem:
+  type: object
+  description: 固定支出或分期的一期（含所屬計畫摘要），供總覽與固定與分期頁使用。
+  required:
+    - periodId
+    - planId
+    - planName
+    - planKind
+    - sequence
+    - periodMonth
+    - dueDate
+    - plannedAmount
+    - status
+    - postingMethod
+    - transactionId
+    - transactionAmount
+  properties:
+    periodId:
+      type: string
+      format: uuid
+    planId:
+      type: string
+      format: uuid
+    planName:
+      type: string
+    planKind:
+      $ref: '#/PlanKind'
+    sequence:
+      type: integer
+      minimum: 1
+    periodMonth:
+      $ref: '#/Month'
+    dueDate:
+      allOf:
+        - $ref: '#/Date'
+      description: 期日期 = min(每月日期, 當月最後一天)（Plan I1、FR-044）。
+    plannedAmount:
+      $ref: '#/Amount'
+    status:
+      $ref: '#/PeriodStatus'
+    postingMethod:
+      type: string
+      enum:
+        - transaction
+        - carried_over
+      nullable: true
+      description: 已入帳的方式：transaction＝連到一筆交易；carried_over＝接續既有分期時標記已處理、沒有交易（FR-050）。
+    transactionId:
+      type: string
+      format: uuid
+      nullable: true
+    transactionAmount:
+      type: integer
+      nullable: true
+      description: 已入帳交易的金額；連結既有交易時可能不同於 plannedAmount。

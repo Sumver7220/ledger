@@ -1,0 +1,7 @@
+/* 分析：月份比較與支出結構同高，圖表填滿；支出結構的三種依據疊在同一格，高度取最長的那份。 */
+.analysis-body { align-items: stretch; }
+.analysis-body .analysis-chart { flex: 1 1 auto; }
+.analysis-body .analysis-chart-plot { flex: 1 1 auto; min-height: 180px; height: auto; }
+.analysis-breakdown-stack { display: grid; }
+.analysis-breakdown-layer { grid-area: 1 / 1; min-width: 0; }
+.analysis-breakdown-layer[data-active="false"] { visibility: hidden; }

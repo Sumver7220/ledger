@@ -1,0 +1,354 @@
+PlanStatus:
+  type: string
+  enum:
+    - active
+    - paused
+    - ended
+  description: 啟用／暫停／結束。轉換：active ⇄ paused；active／paused → ended；ended 不可恢復（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+InstallmentProgress:
+  type: object
+  description: 分期進度（FR-047）。已處理期數 = 已入帳期數（含接續標記）；略過的期是否算已處理待澄清，暫定不算。
+  required:
+    - processedPeriods
+    - remainingPeriods
+    - expectedRemainingAmount
+  properties:
+    processedPeriods:
+      type: integer
+      minimum: 0
+    remainingPeriods:
+      type: integer
+      minimum: 0
+    expectedRemainingAmount:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: Σ 未處理期的預計金額。
+Plan:
+  type: object
+  description: 固定支出或分期計畫。計畫與各期本身不計入收支統計，只有入帳交易計入（Plan I6、FR-074）。
+  required:
+    - planId
+    - kind
+    - name
+    - category
+    - paymentSource
+    - paymentMethod
+    - status
+    - statusEffectiveMonth
+    - dayOfMonth
+    - startMonth
+    - endMonth
+    - plannedAmount
+    - totalAmount
+    - totalPeriods
+    - progress
+    - version
+    - createdAt
+    - updatedAt
+  properties:
+    planId:
+      type: string
+      format: uuid
+    kind:
+      $ref: ./shared.yaml#/PlanKind
+    name:
+      type: string
+    category:
+      $ref: ./shared.yaml#/CategoryRef
+    paymentSource:
+      $ref: ./shared.yaml#/PaymentSourceRef
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/PaymentMethod
+      nullable: true
+    status:
+      $ref: '#/PlanStatus'
+    statusEffectiveMonth:
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: 目前狀態從哪個月份起生效；之前的期不受影響（FR-079）。
+    dayOfMonth:
+      type: integer
+      minimum: 1
+      maximum: 31
+      description: 每月日期；當月沒有該日時排在月底（FR-044）。
+    startMonth:
+      $ref: ./shared.yaml#/Month
+    endMonth:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      nullable: true
+      description: 固定支出的結束月份（選填）；分期為最後一期的月份。
+    plannedAmount:
+      type: integer
+      minimum: 1
+      nullable: true
+      description: 固定支出目前的每期預計金額；分期為 null。
+    totalAmount:
+      type: integer
+      minimum: 1
+      nullable: true
+      description: 分期總金額；固定支出為 null。
+    totalPeriods:
+      type: integer
+      minimum: 1
+      nullable: true
+      description: 分期總期數；固定支出為 null。
+    progress:
+      type: object
+      allOf:
+        - $ref: '#/InstallmentProgress'
+      nullable: true
+      description: 分期進度；固定支出為 null。
+    version:
+      $ref: ./shared.yaml#/Version
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+    updatedAt:
+      $ref: ./shared.yaml#/Timestamp
+PlanDetail:
+  allOf:
+    - $ref: '#/Plan'
+    - type: object
+      required:
+        - periods
+      properties:
+        periods:
+          type: array
+          description: 分期為全部期數；固定支出為開始月份至 throughMonth 的各期（含尚未處理者）。
+          items:
+            $ref: ./shared.yaml#/PlanPeriodItem
+PlansBoard:
+  type: object
+  description: GetPlansBoard。
+  required:
+    - month
+    - pendingThisMonth
+    - upcoming
+    - plans
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    pendingThisMonth:
+      type: array
+      description: 所選月份及之前仍待處理、且在計畫有效期間內的期。
+      items:
+        $ref: ./shared.yaml#/PlanPeriodItem
+    handledThisMonth:
+      type: array
+      description: 所選月份已處理（入帳、連結、接續標記或略過）的期，讓重新整理後仍看得到本月已記過哪些。
+      items:
+        $ref: ./shared.yaml#/PlanPeriodItem
+    upcoming:
+      type: array
+      description: 所選月份之後的未來預覽（預設 3 個月，暫定；FR-046 待澄清）。
+      items:
+        $ref: ./shared.yaml#/PlanPeriodItem
+    plans:
+      type: array
+      items:
+        $ref: '#/Plan'
+SchedulePreview:
+  type: object
+  description: PreviewPlanSchedule。
+  required:
+    - dates
+    - note
+  properties:
+    dates:
+      type: array
+      items:
+        type: object
+        required:
+          - month
+          - dueDate
+          - movedToMonthEnd
+        properties:
+          month:
+            $ref: ./shared.yaml#/Month
+          dueDate:
+            $ref: ./shared.yaml#/Date
+          movedToMonthEnd:
+            type: boolean
+            description: 當月沒有指定日期、排到月底時為 true。
+    note:
+      type: string
+      description: 月底調整規則說明，例如「當月沒有 31 日時，排在當月最後一天」。
+CreateFixedPlanRequest:
+  type: object
+  description: CreateFixedPlan。不產生任何交易（FR-075）。
+  required:
+    - name
+    - plannedAmount
+    - categoryId
+    - paymentSourceId
+    - dayOfMonth
+    - startMonth
+    - active
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 80
+    plannedAmount:
+      $ref: ./shared.yaml#/Amount
+    categoryId:
+      type: string
+      format: uuid
+      description: 未封存的支出分類。
+    paymentSourceId:
+      type: string
+      format: uuid
+    paymentMethod:
+      $ref: ./shared.yaml#/PaymentMethod
+    dayOfMonth:
+      type: integer
+      description: 1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+    startMonth:
+      $ref: ./shared.yaml#/Month
+    endMonth:
+      $ref: ./shared.yaml#/Month
+    active:
+      type: boolean
+      description: false 時建立為 paused。
+CarryOverInput:
+  type: object
+  description: 接續既有分期（FR-050）。processedPeriods > 0 時 backfillTransactions 必須明確給值，否則 422 `BACKFILL_CHOICE_REQUIRED`。
+  required:
+    - processedPeriods
+  properties:
+    processedPeriods:
+      type: integer
+      minimum: 0
+      description: 前 N 期已處理；> 總期數時 422 `PROCESSED_EXCEEDS_TOTAL`。
+    backfillTransactions:
+      type: boolean
+      description: |
+        false：前 N 期以 carried_over 標記為已入帳，不產生交易。
+        true：為前 N 期各建立一筆支出（來源 installment_plan，記帳日期 = 期日期）並連結。
+CreateInstallmentPlanRequest:
+  type: object
+  description: |
+    CreateInstallmentPlan。購買當下不產生支出（FR-048）。
+    periodAmounts 省略時由系統以 totalAmount ÷ totalPeriods 均分，尾差放在最後一期（暫定，FR-049 待澄清；與 FR-087 差額由最後一期吸收一致）。
+    提供 periodAmounts 時長度須 = totalPeriods 且合計 = totalAmount，否則 422 `INSTALLMENT_SUM_MISMATCH`。
+  required:
+    - name
+    - totalAmount
+    - totalPeriods
+    - startMonth
+    - dayOfMonth
+    - categoryId
+    - paymentSourceId
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 80
+    totalAmount:
+      $ref: ./shared.yaml#/Amount
+    totalPeriods:
+      type: integer
+      description: 正整數，否則 422 `PERIOD_COUNT_INVALID`。
+    startMonth:
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: 第 1 期的月份。
+    dayOfMonth:
+      type: integer
+      description: 每期扣款日 1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+    periodAmounts:
+      type: array
+      items:
+        $ref: ./shared.yaml#/Amount
+    categoryId:
+      type: string
+      format: uuid
+    paymentSourceId:
+      type: string
+      format: uuid
+    paymentMethod:
+      $ref: ./shared.yaml#/PaymentMethod
+    carryOver:
+      $ref: '#/CarryOverInput'
+ChangePlanStatusRequest:
+  type: object
+  required:
+    - targetStatus
+  properties:
+    targetStatus:
+      $ref: '#/PlanStatus'
+    effectiveMonth:
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: 從哪個月份起生效，預設 Asia/Taipei 本月。只影響該月份及之後的期；已入帳期保留（FR-079）。
+ChangePlanAmountRequest:
+  type: object
+  description: |
+    ChangePlanAmount。
+    - scope = this_period：只改 sequence 那一期。
+    - scope = future：從 sequence 那一期起的所有待處理期（固定支出同時改計畫的每期預計金額）。
+    - 被調整的期須為待處理，否則 409 `POSTED_PERIOD_AMOUNT_LOCKED`（Plan I5）。
+    - 分期：總金額不變，差額由最後一期吸收；最後一期已入帳 → 409 `LAST_PERIOD_POSTED`；吸收後 ≤ 0 → 422 `LAST_PERIOD_INSUFFICIENT`（FR-087）。
+  required:
+    - scope
+    - sequence
+    - newAmount
+  properties:
+    scope:
+      type: string
+      enum:
+        - this_period
+        - future
+    sequence:
+      type: integer
+      minimum: 1
+    newAmount:
+      $ref: ./shared.yaml#/Amount
+PostPeriodRequest:
+  type: object
+  description: |
+    PostPeriod（記下本次）。建立一筆支出（來源 fixed_plan／installment_plan）並連到本期，整組成功或失敗。
+    分期且 actualAmount 不同於預計金額時，視為只改本次，差額由最後一期吸收，受 ChangePlanAmount 的分期規則限制。
+  properties:
+    actualAmount:
+      allOf:
+        - $ref: ./shared.yaml#/Amount
+      description: 預設為該期預計金額。
+    transactionDate:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      description: 預設為期日期。
+    note:
+      type: string
+      maxLength: 500
+LinkPeriodRequest:
+  type: object
+  description: |
+    LinkTransactionToPeriod。交易須為一般支出（422 `LINK_REQUIRES_EXPENSE`），且未連到其他期（409 `TRANSACTION_ALREADY_LINKED_TO_PERIOD`）。
+    不新增支出。交易金額不同於預計金額時，不調整各期預計金額（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+  required:
+    - transactionId
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+PeriodActionResult:
+  type: object
+  required:
+    - period
+    - plan
+    - transaction
+  properties:
+    period:
+      $ref: ./shared.yaml#/PlanPeriodItem
+    plan:
+      $ref: '#/Plan'
+    transaction:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/Transaction
+      nullable: true
+      description: 記下本次新建或連結的交易；略過時為 null。

@@ -1,0 +1,191 @@
+# 原型資料接續、完整備份匯出與還原。
+dataImports:
+  post:
+    summary: 開始資料匯入
+    description: |
+      StartDataImport。規則見 StartDataImportRequest。建立預覽中的作業，確認前帳本不受任何影響（DataImport I1）。
+      完整備份時 preview.replaceSummary 提示將被取代的現有資料筆數。
+    operationId: startDataImport
+    tags:
+      - 資料匯入與備份
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: ../components/schemas/資料匯入與備份.yaml#/StartDataImportRequest
+    responses:
+      '201':
+        description: 預覽中的作業。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - FILE_UNREADABLE
+      - BACKUP_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+dataImportById:
+  get:
+    summary: 查看資料匯入預覽與結果
+    description: GetDataImportPreview。
+    operationId: getDataImport
+    tags:
+      - 資料匯入與備份
+    parameters:
+      - $ref: ../components/parameters.yaml#/importId
+    responses:
+      '200':
+        description: 作業內容。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - ACCESS_DENIED
+      - DATA_IMPORT_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+setDataImportChoices:
+  put:
+    summary: 選擇匯入對應
+    description: SetDataImportChoices。作業須為預覽中（409 `DATA_IMPORT_CLOSED`）。
+    operationId: setDataImportChoices
+    tags:
+      - 資料匯入與備份
+    parameters:
+      - $ref: ../components/parameters.yaml#/importId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/資料匯入與備份.yaml#/DataImportChoices
+    responses:
+      '200':
+        description: 已記錄選擇。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - DATA_IMPORT_NOT_FOUND
+      - DATA_IMPORT_CLOSED
+      - MONTH_INVALID
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+confirmDataImport:
+  post:
+    summary: 確認資料匯入
+    description: |
+      ConfirmDataImport。整批寫入，任一部分失敗則整批不寫入（FR-063、CP5）。
+      - 作業不是預覽中 → 409 `DATA_IMPORT_CLOSED`。
+      - 原型有共用預算但未選套用月份 → 422 `BUDGET_MONTH_CHOICE_REQUIRED`。
+      - 有固定／分期項目未確認進度與起始月份 → 422 `PLAN_PROGRESS_CHOICE_REQUIRED`。
+      - 原型接續且同一來源指紋已完成過 → 409 `DATA_ALREADY_IMPORTED`（此批資料已匯入）。
+      - 原型接續：寫入收支（來源 data_import）、選定月份的預算、已確認進度的計畫；產出差異報告並保留原始備份。
+      - 完整備份：以備份內容整本取代帳本的分類、付款來源、對象、收支、退款、往來、結清、預算、計畫與帳單匯入紀錄。
+    operationId: confirmDataImport
+    tags:
+      - 資料匯入與備份
+    parameters:
+      - $ref: ../components/parameters.yaml#/importId
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    responses:
+      '200':
+        description: 已完成，含差異報告。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - DATA_IMPORT_NOT_FOUND
+      - DATA_IMPORT_CLOSED
+      - BUDGET_MONTH_CHOICE_REQUIRED
+      - PLAN_PROGRESS_CHOICE_REQUIRED
+      - DATA_ALREADY_IMPORTED
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得所有頁面資料。
+cancelDataImport:
+  post:
+    summary: 取消資料匯入
+    description: CancelDataImport。作業須為預覽中（409 `DATA_IMPORT_CLOSED`）；帳本不變。
+    operationId: cancelDataImport
+    tags:
+      - 資料匯入與備份
+    parameters:
+      - $ref: ../components/parameters.yaml#/importId
+    responses:
+      '200':
+        description: 已取消。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - DATA_IMPORT_NOT_FOUND
+      - DATA_IMPORT_CLOSED
+    x-realtime-note: 此操作不需要即時通道同步。
+exportBackup:
+  get:
+    summary: 匯出完整備份
+    description: ExportBackup。回應以附件下載（Content-Disposition 為 attachment），檔名 `personal-ledger-backup-YYYY-MM-DD.json`。
+    operationId: exportBackup
+    tags:
+      - 資料匯入與備份
+    responses:
+      '200':
+        description: 帳本完整備份。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/資料匯入與備份.yaml#/FullBackup
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。

@@ -1,0 +1,417 @@
+# 信用卡／付款來源帳單 CSV 的匯入、預覽與逐列對帳。
+statementImports:
+  get:
+    summary: 查看帳單匯入紀錄
+    description: 列出已建立的匯入批次，供回頭查看與重試（FR-053）。
+    operationId: listStatementImports
+    tags:
+      - 帳單對帳
+    parameters:
+      - name: paymentSourceId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: 批次清單，依建立時間降序。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImportList
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  post:
+    summary: 開始匯入帳單
+    description: |
+      StartStatementImport。建立預覽中的批次，不寫入任何交易。
+      同一付款來源已處理過的列在預覽中標為 duplicate（US9-AC2）。
+      列識別 = 正規化後（日期、金額、摘要）的內容雜湊加上同檔案內相同內容的出現序號，兩筆真實的同日同額消費不會被當成重複。
+    operationId: startStatementImport
+    tags:
+      - 帳單對帳
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: ../components/schemas/帳單對帳.yaml#/StartStatementImportRequest
+    responses:
+      '201':
+        description: 預覽中的批次。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - FILE_UNREADABLE
+      - STATEMENT_COLUMNS_MISSING
+    x-realtime-note: 此操作不需要即時通道同步。
+statementImportById:
+  get:
+    summary: 查看帳單匯入批次
+    description: GetImportBatch。各列原始內容、判定、處理狀態、連結目標、原因與候選交易。
+    operationId: getStatementImport
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+    responses:
+      '200':
+        description: 批次與各列。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 取消帳單預覽
+    description: CancelStatementPreview。刪除尚未確認的批次、各列與上傳內容；已確認的批次不能刪除。
+    operationId: cancelStatementImport
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+    responses:
+      '204':
+        description: 已刪除預覽。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - BATCH_ALREADY_CONFIRMED
+    x-realtime-note: 此操作不需要即時通道同步。
+adjustColumnMapping:
+  put:
+    summary: 修正欄位對應
+    description: AdjustColumnMapping。只限預覽中的批次（409 `BATCH_ALREADY_CONFIRMED`，「批次已確認，不可修改對應」）；預覽依新對應重算。
+    operationId: adjustColumnMapping
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/帳單對帳.yaml#/ColumnMapping
+    responses:
+      '200':
+        description: 重算後的預覽。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - BATCH_ALREADY_CONFIRMED
+      - STATEMENT_COLUMNS_MISSING
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步。
+confirmStatementImport:
+  post:
+    summary: 確認匯入帳單
+    description: |
+      ConfirmStatementImport。各列判定並保存，不自動建立任何交易（FR-053、FR-054）：
+      同來源且金額完全相等的候選 → suspected_match；無候選 → pending；退款列 → refund_pending；
+      非法日期或金額含小數 → unprocessable 並附原因；先前已處理過 → duplicate 並沿用前次結果。
+      已確認的批次 → 409 `BATCH_ALREADY_CONFIRMED`（「批次已確認」）。
+    operationId: confirmStatementImport
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    responses:
+      '200':
+        description: 已確認，回傳各列結果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - BATCH_ALREADY_CONFIRMED
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得帳單對帳與總覽待處理事項。
+retryStatementImport:
+  post:
+    summary: 重試帳單列
+    description: RetryImportRows。只重新判定 unprocessable 的列；已處理的列與其交易不變。批次須已確認（409 `BATCH_NOT_CONFIRMED`）。
+    operationId: retryStatementImport
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+    responses:
+      '200':
+        description: 重新判定後的批次。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementImport
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+    x-realtime-note: 此操作不需要即時通道同步。
+linkStatementRow:
+  post:
+    summary: 帳單列連到既有交易
+    description: LinkImportRow。規則見 LinkRowRequest；列已連結、交易已對帳，不新增個人消費（US9-AC3）。
+    operationId: linkStatementRow
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/rowId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/帳單對帳.yaml#/LinkRowRequest
+    responses:
+      '200':
+        description: 已連結。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - IMPORT_ROW_NOT_FOUND
+      - RECORD_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+      - ROW_ALREADY_PROCESSED
+      - PAYMENT_SOURCE_MISMATCH
+      - AMOUNT_MISMATCH
+      - TRANSACTION_ALREADY_RECONCILED
+    x-realtime-note: 此操作不需要即時通道同步。
+backfillStatementRow:
+  post:
+    summary: 帳單列補記
+    description: BackfillImportRow。規則見 BackfillRowRequest；再次補記同一列不產生第二筆（US9-AC7）。
+    operationId: backfillStatementRow
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/rowId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/帳單對帳.yaml#/BackfillRowRequest
+    responses:
+      '201':
+        description: 已補記，回傳新建的交易。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - IMPORT_ROW_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+      - ROW_ALREADY_PROCESSED
+      - CATEGORY_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄與預算。
+ignoreStatementRow:
+  post:
+    summary: 忽略帳單列
+    description: IgnoreImportRow。列為待處理、疑似相符或退款待處理，尚未連結、補記或轉為退款（409 `ROW_ALREADY_PROCESSED`）；帳本收支不變。找不到原消費的退款列也以此結案，不再計入待處理。
+    operationId: ignoreStatementRow
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/rowId
+    responses:
+      '200':
+        description: 已忽略。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - IMPORT_ROW_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+      - ROW_ALREADY_PROCESSED
+    x-realtime-note: 此操作不需要即時通道同步。
+undoStatementRow:
+  post:
+    summary: 復原帳單列
+    description: >-
+      UndoImportRow。把已連結、已補記、已忽略或已轉退款的列退回處理前的判定（待處理、疑似相符或退款待處理），
+      其他狀態回 409 `ROW_NOT_PROCESSED`。已連結：解除連結，交易保留並回到未對帳。已補記：刪除補記的支出，
+      規則同刪除交易（有退款時 409 `HAS_REFUNDS`），連到的期回到待處理。已轉退款：刪除該筆退款，原消費保留。
+      已忽略：只改狀態。整組成功或失敗。
+    operationId: undoStatementRow
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/rowId
+    responses:
+      '200':
+        description: 已復原；`row.status` 為復原後的判定，`transaction` 為 null。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - IMPORT_ROW_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+      - ROW_NOT_PROCESSED
+      - HAS_REFUNDS
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得帳單、總覽與紀錄。
+resolveRefundRow:
+  post:
+    summary: 帳單退款列連到原消費
+    description: ResolveRefundRow。規則見 ResolveRefundRowRequest；列、退款、原消費與往來整組成功或失敗。
+    operationId: resolveRefundRow
+    tags:
+      - 帳單對帳
+    parameters:
+      - $ref: ../components/parameters.yaml#/batchId
+      - $ref: ../components/parameters.yaml#/rowId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/帳單對帳.yaml#/ResolveRefundRowRequest
+    responses:
+      '200':
+        description: 已轉為退款。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - IMPORT_BATCH_NOT_FOUND
+      - IMPORT_ROW_NOT_FOUND
+      - RECORD_NOT_FOUND
+      - BATCH_NOT_CONFIRMED
+      - ROW_NOT_PENDING_REFUND
+      - REFUND_ONLY_FOR_EXPENSE
+      - REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER
+      - EXCEEDS_REFUNDABLE
+      - REFUND_ALLOCATION_MISMATCH
+      - REFUND_ALLOCATION_EXCEEDS_SHARE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、往來與預算。

@@ -1,0 +1,140 @@
+"use client";
+
+import { GuardedLink as Link, useNavigationGuard } from "@/components/navigation-guard";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ArrowLeftRight, Ellipsis, House, List, Plus, Search } from "lucide-react";
+import { Button, TextInput } from "@mantine/core";
+import { authClient } from "@/lib/auth-client";
+import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-sheets";
+import { ColorSchemeMenu } from "@/components/color-scheme-menu";
+import { requestRecordsRestart } from "@/lib/records-restart";
+import { requestAnalysisRestart } from "@/lib/analysis-restart";
+
+// 每次帶日期打開記帳表單都換一個編號，同一天再開也會重新帶入。
+let entryDateRequest = 0;
+
+export function LedgerNavigation({ name }: { name: string }) {
+  const router = useRouter();
+  const { confirmNavigation } = useNavigationGuard();
+  const pathname = usePathname();
+  const moreIsCurrent = ["/analysis", "/budgets", "/scheduled", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const [sheet, setSheet] = useState<"entry" | "more" | null>(null);
+  const [draftKept, setDraftKept] = useState(false);
+  const [entryType, setEntryType] = useState("支出");
+  const [advanceType, setAdvanceType] = useState("我先付款");
+  const [debtDirection, setDebtDirection] = useState<"lent" | "borrowed">("lent");
+  const [saved, setSaved] = useState<SavedEntry | null>(null);
+  // 其他頁面完成動作後要跨頁顯示的提示（例如刪除後回到清單）。
+  const [notice, setNotice] = useState<string | null>(null);
+  // 從月曆空日期打開時帶入的日期（002 FR-014）；id 讓同一天再開一次也會重新帶入。
+  const [entryDate, setEntryDate] = useState<{ date: string; id: number } | null>(null);
+  const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date()).slice(0, 7);
+  // 登入過期時，所有頁面的請求都會回 401。各頁只會顯示載入失敗，重試也不會成功，所以集中在這裡導回登入頁。
+  useEffect(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const response = await originalFetch(input, init);
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (response.status === 401 && url.includes("/api/v1/")) router.replace("/sign-in?expired=1");
+      return response;
+    };
+    return () => { window.fetch = originalFetch; };
+  }, [router]);
+  useEffect(() => {
+    if (!saved && !notice) return;
+    const timeout = window.setTimeout(() => { setSaved(null); setNotice(null); }, 6000);
+    return () => window.clearTimeout(timeout);
+  }, [saved, notice]);
+  useEffect(() => {
+    const show = (event: Event) => {
+      const message = (event as CustomEvent<{ message?: string } | null>).detail?.message;
+      if (!message) return;
+      setSaved(null);
+      setNotice(message);
+    };
+    window.addEventListener("ledger:notice", show);
+    return () => window.removeEventListener("ledger:notice", show);
+  }, []);
+  useEffect(() => {
+    const open = (event: Event) => {
+      const detail = (event as CustomEvent<{ entryType?: string; debtDirection?: "lent" | "borrowed"; date?: string } | null>).detail;
+      setEntryDate(detail?.date ? { date: detail.date, id: ++entryDateRequest } : null);
+      if (detail?.entryType) setEntryType(detail.entryType);
+      if (detail?.debtDirection) setDebtDirection(detail.debtDirection);
+      setSaved(null);
+      setSheet("entry");
+    };
+    window.addEventListener("ledger:open-entry", open);
+    return () => window.removeEventListener("ledger:open-entry", open);
+  }, []);
+  function openEntry() {
+    setSaved(null);
+    setEntryDate(null);
+    // 上次沒存的內容還在時，類型也要維持原樣。
+    if (!draftKept) setEntryType("支出");
+    setSheet("entry");
+  }
+  function signOut() {
+    confirmNavigation(() => { void authClient.signOut().then(() => router.replace("/sign-in")); });
+  }
+  return <>
+    {/* 桌面只有一層頁首：全站共用的記帳、搜尋與帳號都放在側欄，畫面最上面只留各頁的頁首帶。 */}
+    <aside className="desktop-sidebar" aria-label="桌面導覽側欄">
+      <Link className="brand" href="/overview"><span className="brand-mark">記</span><span>日常記帳</span></Link>
+      <div className="sidebar-actions">
+        <Button type="button" className="desktop-entry-button" fullWidth onClick={openEntry}>＋ 記一筆</Button>
+        {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複（高度仍保留，導覽不會跳動）。 */}
+        {!pathname.startsWith("/records") && <form className="sidebar-search" role="search" aria-label="搜尋紀錄" onSubmit={(event) => {
+          event.preventDefault();
+          const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+          if (query) confirmNavigation(() => router.push(`/records?month=all&q=${encodeURIComponent(query)}`));
+        }}>
+          <TextInput name="q" type="search" aria-label="搜尋所有紀錄" placeholder="搜尋紀錄" leftSection={<Search size={16} strokeWidth={1.8} aria-hidden="true" />} />
+        </form>}
+      </div>
+      <nav aria-label="主要導覽" className="desktop-navigation">
+        <Link aria-current={pathname === "/overview" ? "page" : undefined} href="/overview">本月總覽</Link>
+        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href="/records" onNavigate={requestRecordsRestart}>所有紀錄</Link>
+        <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}>月預算</Link>
+        <Link aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances">往來款</Link>
+        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href="/scheduled">固定與分期</Link>
+        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href="/analysis" onNavigate={requestAnalysisRestart}>分析</Link>
+        <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile">帳單對帳</Link>
+      </nav>
+      <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings">設定</Link>
+      <div className="sidebar-account"><span title={name}>{name}</span><ColorSchemeMenu /><Button variant="subtle" color="gray" onClick={signOut}>登出</Button></div>
+    </aside>
+    {/* 手機的頂列：品牌、外觀與登出。桌面不顯示。 */}
+    <header className="topbar">
+      <Link className="brand mobile-brand" href="/overview"><span className="brand-mark">記</span><span>日常記帳</span></Link>
+      <div className="account"><ColorSchemeMenu /><Button variant="subtle" onClick={signOut}>登出</Button></div>
+    </header>
+    <nav className="mobile-navigation" aria-label="主要導覽">
+      <Link aria-label="總覽" aria-current={pathname === "/overview" ? "page" : undefined} href="/overview"><House strokeWidth={1.8} aria-hidden="true" />總覽</Link>
+      <Link aria-label="紀錄" aria-current={pathname.startsWith("/records") ? "page" : undefined} href="/records" onNavigate={requestRecordsRestart}><List strokeWidth={1.8} aria-hidden="true" />紀錄</Link>
+      <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={1.8} aria-hidden="true" />記帳</button>
+      <Link aria-label="往來" aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances"><ArrowLeftRight strokeWidth={1.8} aria-hidden="true" />往來</Link>
+      <button type="button" aria-label="更多" aria-current={moreIsCurrent ? "true" : undefined} aria-expanded={sheet === "more"} onClick={() => setSheet(sheet === "more" ? null : "more")}><Ellipsis strokeWidth={1.8} aria-hidden="true" />更多</button>
+    </nav>
+    {sheet === "more" && <MoreSheet month={month} pathname={pathname} onClose={() => setSheet(null)} />}
+    {(sheet === "entry" || draftKept) && <EntrySheet
+      open={sheet === "entry"}
+      initialDate={entryDate}
+      entryType={entryType} onEntryTypeChange={setEntryType}
+      advanceType={advanceType} onAdvanceTypeChange={setAdvanceType}
+      debtDirection={debtDirection} onDebtDirectionChange={setDebtDirection}
+      onDismiss={(hasInput) => { setSheet(null); setDraftKept(hasInput); }}
+      onCancel={() => { setSheet(null); setDraftKept(false); }}
+      onSaved={(entry) => { setSheet(null); setDraftKept(false); setNotice(null); setSaved(entry); router.refresh(); }}
+    />}
+    {saved && <div className="save-toast" role="status">
+      <span>已儲存「{saved.title}」NT$ {saved.amount.toLocaleString("zh-TW")}</span>
+      <button type="button" onClick={() => { setSaved(null); setSheet("entry"); }}>再記一筆</button>
+    </div>}
+    {!saved && notice && <div className="save-toast" role="status">
+      <span>{notice}</span>
+      <button type="button" onClick={() => setNotice(null)}>知道了</button>
+    </div>}
+  </>;
+}

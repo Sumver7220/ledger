@@ -1,0 +1,92 @@
+# 按月份獨立的總預算、分類預算與預計收入。
+budgetByMonth:
+  get:
+    summary: 查看月預算
+    description: GetBudgetStatus。
+    operationId: getBudgetStatus
+    tags:
+      - 預算
+    parameters:
+      - $ref: ../components/parameters.yaml#/monthPath
+    responses:
+      '200':
+        description: 該月預算與使用狀況。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/預算.yaml#/BudgetStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+  put:
+    summary: 設定月預算
+    description: |
+      SetMonthlyBudget。規則見 SetMonthlyBudgetRequest。
+      該月尚未設定時以 If-Match "0" 建立；已設定時帶 BudgetStatus.version。版本不符回 409 `VERSION_CONFLICT`。
+    operationId: setMonthlyBudget
+    tags:
+      - 預算
+    parameters:
+      - $ref: ../components/parameters.yaml#/monthPath
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/預算.yaml#/SetMonthlyBudgetRequest
+    responses:
+      '200':
+        description: 已儲存，回傳該月預算狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/預算.yaml#/BudgetStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - MONTH_INVALID
+      - CATEGORY_UNAVAILABLE
+      - BUDGET_AMOUNT_INVALID
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽與預算。
+copyPreviousMonthBudget:
+  post:
+    summary: 複製上月預算
+    description: |
+      CopyPreviousMonthBudget。以上一個月的設定為路徑月份的起點，之後兩月各自獨立（FR-013）。
+      上月沒有設定 → 409 `NO_PREVIOUS_BUDGET`；目標月份已有設定 → 409 `BUDGET_ALREADY_EXISTS`，不覆蓋
+      （兩者皆阻止2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。預算 0 視為有設定，照常複製。已封存分類的預算不複製。
+    operationId: copyPreviousMonthBudget
+    tags:
+      - 預算
+    parameters:
+      - $ref: ../components/parameters.yaml#/monthPath
+    responses:
+      '201':
+        description: 已複製，回傳目標月份預算狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/預算.yaml#/BudgetStatus
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - MONTH_INVALID
+      - NO_PREVIOUS_BUDGET
+      - BUDGET_ALREADY_EXISTS
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽與預算。

@@ -1,0 +1,426 @@
+# 固定支出與分期計畫，以及每一期的記下本次、連結既有交易與略過。
+plans:
+  get:
+    summary: 查看固定與分期
+    description: GetPlansBoard。
+    operationId: getPlansBoard
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/monthQuery
+    responses:
+      '200':
+        description: 本月待處理、未來預覽與計畫列表。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlansBoard
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+previewPlanSchedule:
+  get:
+    summary: 預覽固定支出日期
+    description: PreviewPlanSchedule。只依輸入計算，不讀寫帳本。
+    operationId: previewPlanSchedule
+    tags:
+      - 固定與分期
+    parameters:
+      - name: dayOfMonth
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: startMonth
+        in: query
+        required: false
+        description: 預設 Asia/Taipei 本月。
+        schema:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+      - name: count
+        in: query
+        required: false
+        description: 預覽次數，預設 6、上限 24（暫定；FR-045 待澄清）。
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 24
+          default: 6
+    responses:
+      '200':
+        description: 接下來各次的日期。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/SchedulePreview
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - DAY_OF_MONTH_INVALID
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步。
+createFixedPlan:
+  post:
+    summary: 建立固定支出
+    description: CreateFixedPlan。規則見 CreateFixedPlanRequest。
+    operationId: createFixedPlan
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/CreateFixedPlanRequest
+    responses:
+      '201':
+        description: 已建立。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - DAY_OF_MONTH_INVALID
+      - MONTH_INVALID
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。
+createInstallmentPlan:
+  post:
+    summary: 建立分期／接續既有分期
+    description: CreateInstallmentPlan。規則見 CreateInstallmentPlanRequest；選擇補建時計畫、各期與交易整組成功或失敗。
+    operationId: createInstallmentPlan
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/CreateInstallmentPlanRequest
+    responses:
+      '201':
+        description: 已建立，periods 列出全部期數。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - PERIOD_COUNT_INVALID
+      - DAY_OF_MONTH_INVALID
+      - INSTALLMENT_SUM_MISMATCH
+      - PROCESSED_EXCEEDS_TOTAL
+      - BACKFILL_CHOICE_REQUIRED
+      - CATEGORY_UNAVAILABLE
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽與預算。
+planById:
+  get:
+    summary: 查看計畫與各期
+    description: 取得單一計畫與各期，供版本衝突後重新載入。
+    operationId: getPlan
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - name: throughMonth
+        in: query
+        required: false
+        description: 固定支出列到哪個月份，預設 Asia/Taipei 本月 + 3 個月。
+        schema:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+    responses:
+      '200':
+        description: 計畫與各期。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 刪除計畫
+    description: DeletePlan。計畫與各期移除；過去已入帳的交易保留為一般交易（FR-078）。
+    operationId: deletePlan
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '204':
+        description: 已刪除。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - VERSION_CONFLICT
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。
+changePlanStatus:
+  post:
+    summary: 暫停／恢復／結束計畫
+    description: ChangePlanStatus。不合法的轉換回 409 `PLAN_STATUS_TRANSITION_INVALID`。
+    operationId: changePlanStatus
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/ChangePlanStatusRequest
+    responses:
+      '200':
+        description: 已變更。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - VERSION_CONFLICT
+      - PLAN_STATUS_TRANSITION_INVALID
+      - MONTH_INVALID
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。
+changePlanAmount:
+  post:
+    summary: 調整計畫金額
+    description: ChangePlanAmount。規則見 ChangePlanAmountRequest。
+    operationId: changePlanAmount
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/ChangePlanAmountRequest
+    responses:
+      '200':
+        description: 已調整。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - PERIOD_NOT_FOUND
+      - VERSION_CONFLICT
+      - AMOUNT_INVALID
+      - POSTED_PERIOD_AMOUNT_LOCKED
+      - LAST_PERIOD_POSTED
+      - LAST_PERIOD_INSUFFICIENT
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、預算。
+postPeriod:
+  post:
+    summary: 記下本次
+    description: |
+      PostPeriod。規則見 PostPeriodRequest。
+      - 該期已入帳 → 409 `PERIOD_ALREADY_POSTED`；已略過 → 409 `PERIOD_ALREADY_SKIPPED`。同鍵重送回前次結果（CP4）。
+      - 該期不在計畫有效期間（暫停、結束、超出起訖或期數）→ 409 `PERIOD_OUT_OF_PLAN_RANGE`。
+      - 同一期連按兩次或跨入口同時確認，只有一筆有效支出（FR-077、SC-004）。
+    operationId: postPeriod
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/sequence
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/PostPeriodRequest
+    responses:
+      '201':
+        description: 本期已入帳，回傳新建的交易。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PeriodActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - PERIOD_NOT_FOUND
+      - PERIOD_ALREADY_POSTED
+      - PERIOD_ALREADY_SKIPPED
+      - PERIOD_OUT_OF_PLAN_RANGE
+      - AMOUNT_INVALID
+      - LAST_PERIOD_POSTED
+      - LAST_PERIOD_INSUFFICIENT
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽、紀錄與預算。
+linkPeriod:
+  post:
+    summary: 連結既有交易到本期
+    description: LinkTransactionToPeriod。規則見 LinkPeriodRequest；該期須為待處理。
+    operationId: linkPeriod
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/sequence
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/LinkPeriodRequest
+    responses:
+      '200':
+        description: 本期已入帳，不新增支出。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PeriodActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TARGET_REQUIRED
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - PERIOD_NOT_FOUND
+      - RECORD_NOT_FOUND
+      - PERIOD_ALREADY_POSTED
+      - PERIOD_ALREADY_SKIPPED
+      - PERIOD_OUT_OF_PLAN_RANGE
+      - LINK_REQUIRES_EXPENSE
+      - TRANSACTION_ALREADY_LINKED_TO_PERIOD
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。
+skipPeriod:
+  post:
+    summary: 略過本期
+    description: SkipPeriod。該期須為待處理；略過的期不計支出（FR-076）。
+    operationId: skipPeriod
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/sequence
+    responses:
+      '200':
+        description: 本期已略過。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PeriodActionResult
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - PERIOD_NOT_FOUND
+      - PERIOD_ALREADY_POSTED
+      - PERIOD_ALREADY_SKIPPED
+      - PERIOD_OUT_OF_PLAN_RANGE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。

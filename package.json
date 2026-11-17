@@ -1,0 +1,59 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && prisma migrate deploy && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "create-user": "tsx scripts/create-user.ts",
+    "build:shortcut": "tsx scripts/shortcut/build-shortcut.ts",
+    "check:specs": "node scripts/check-specs.mjs",
+    "test:backend": "npm run check:specs && node --import tsx scripts/with-test-database.ts -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
+    "test:backend:run": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
+    "test:frontend": "npm run check:specs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
+    "test:frontend:run": "bddgen && playwright test",
+    "test:unit": "node scripts/run-vitest.mjs run",
+    "test:verification": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config playwright.verification.config.ts",
+    "test:performance": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config playwright.performance.config.ts",
+    "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:backend && npm run test:frontend",
+    "gen:api": "openapi-typescript specs/truth/contracts/openapi.yaml -o src/contracts/api.ts"
+  },
+  "dependencies": {
+    "@mantine/core": "^9.7.4",
+    "@mantine/dates": "^9.7.4",
+    "@mantine/hooks": "^9.7.4",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "1.7.14",
+    "csv-parse": "7.0.3",
+    "lucide-react": "^1.66.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "18.0.9",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "openapi-typescript": "7.13.0",
+    "playwright-bdd": "9.2.1",
+    "prisma": "7.10.1",
+    "tsx": "4.23.15",
+    "typescript": "^5",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  }
+}

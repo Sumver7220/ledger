@@ -1,0 +1,411 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Ellipsis, Trash2 } from "lucide-react";
+import { ActionIcon, Button, Checkbox, Menu, Modal, Radio, Select, TextInput } from "@mantine/core";
+import { AmountInput } from "@/components/amount-input";
+import { amountRule, useNumberField, validateAll, wholeNumberRule } from "@/components/use-number-field";
+import { checkWholeNumber } from "@/lib/amount-input";
+import { MonthPickerInput } from "@mantine/dates";
+import type { Schemas } from "@/contracts";
+import { PeriodPostForm } from "@/components/period-post-form";
+import { MonthSwitcher } from "@/components/month-switcher";
+import { distributeInstallmentAmount } from "@/domain/installment-financials";
+import { ntd, shortDate, taipeiToday } from "@/lib/format";
+import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
+import { formatLedgerMonth } from "@/lib/ledger-month";
+import { paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
+import { categoryPath } from "@/lib/categories";
+import { detailHref } from "@/lib/detail-return";
+import { CategoryPicker } from "@/components/category-picker";
+
+type Category = Schemas["Category"];
+type PaymentSource = Schemas["PaymentSource"];
+type Period = Schemas["PlanPeriodItem"];
+type Plan = Schemas["Plan"];
+type Board = Schemas["PlansBoard"];
+type PostedPeriod = Period & { postingMethod: string | null; transactionId: string | null; transactionAmount: number | null };
+type ExpenseRecord = { transactionId: string; kind: string; title: string; amount: number; transactionDate: string };
+
+const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
+const UPCOMING_PREVIEW = 6;
+const monthPickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
+const daysLate = (due: string, today: string) => Math.round((Date.parse(today) - Date.parse(due)) / 86_400_000);
+
+function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message: string, posted?: PostedPeriod) => Promise<void> }) {
+  const [panel, setPanel] = useState<"post" | "link" | "skip" | null>(null);
+  const [candidates, setCandidates] = useState<ExpenseRecord[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const late = daysLate(period.dueDate, taipeiToday());
+
+  async function openLink() {
+    setError("");
+    const response = await fetch("/api/v1/records?recordType=expense", { cache: "no-store" }).catch(() => null);
+    const result = await response?.json().catch(() => null);
+    if (!response?.ok || !Array.isArray(result?.items)) { setError(result?.error?.message ?? "目前無法讀取支出紀錄，請稍後再試。"); return; }
+    const expenses = (result.items as Array<{ transaction?: ExpenseRecord }>).flatMap((item) => item.transaction?.kind === "expense" ? [item.transaction] : []);
+    // 同一個月的排前面，通常要連的就是它。
+    const sameMonth = (item: ExpenseRecord) => item.transactionDate.startsWith(period.periodMonth);
+    setCandidates([...expenses.filter(sameMonth), ...expenses.filter((item) => !sameMonth(item))]);
+    setSelected(null);
+    setPanel("link");
+  }
+
+  async function send(action: "link" | "skip", init: RequestInit, message: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/v1/plans/${period.planId}/periods/${period.sequence}/${action}`, { method: "POST", ...init }).catch(() => null);
+      if (!response) { setError(CONNECTION_FAILED); return; }
+      const result = await response.json().catch(() => null);
+      if (!response.ok) { setError(result?.error?.message ?? "目前無法處理這一期，請稍後再試。"); return; }
+      setPanel(null);
+      await onChanged(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <article className="plan-period-row" data-period-month={period.periodMonth}>
+    <div className="plan-row-main">
+      <strong>{period.planName}</strong>
+      <small>{period.planKind === "installment" ? `分期第 ${period.sequence} 期` : "固定支出"}・{shortDate(period.dueDate)}・待處理{late > 0 && <span className="plan-overdue">・已逾期 {late} 天</span>}</small>
+    </div>
+    <strong className="plan-row-amount">{ntd(period.plannedAmount)}</strong>
+    {!panel && <div className="plan-period-actions">
+      <Button type="button" variant="light" color="ledger" onClick={() => { setError(""); setPanel("post"); }}>記下本次</Button>
+      <Button type="button" variant="subtle" color="gray" onClick={() => void openLink()}>連結既有支出</Button>
+      <Button type="button" variant="subtle" color="gray" onClick={() => { setError(""); setPanel("skip"); }}>略過</Button>
+    </div>}
+    {panel === "post" && <PeriodPostForm<{ period?: PostedPeriod }> period={period} onCancel={() => setPanel(null)} onPosted={(message, result) => void onChanged(message, result.period)} />}
+    {panel === "link" && <div className="period-link-picker">
+      <Select label="選擇要連結的支出" searchable value={selected} onChange={setSelected} placeholder="選擇支出" nothingFoundMessage="找不到符合的支出" data={candidates.map((item) => ({ value: item.transactionId, label: `${shortDate(item.transactionDate)}・${item.title}・${ntd(item.amount)}` }))} />
+      {candidates.length === 0 && <small>目前沒有可連結的支出。</small>}
+      <div className="plan-form-actions">
+        <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
+        <Button type="button" loading={busy} disabled={!selected} onClick={() => void send("link", { headers: { "content-type": "application/json" }, body: JSON.stringify({ transactionId: selected }) }, `已把既有支出連到「${period.planName}」這一期，沒有新增支出。`)}>確認連結</Button>
+      </div>
+    </div>}
+    {error && panel !== "skip" && <p className="form-error plan-row-error" role="alert">{error}</p>}
+    <Modal opened={panel === "skip"} onClose={() => setPanel(null)} title="略過這一期？">
+      <p className="plan-modal-text">「{period.planName}」{formatLedgerMonth(period.periodMonth)}這一期不會新增支出，也不會再出現在待處理。</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="plan-modal-actions">
+        <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
+        <Button type="button" loading={busy} onClick={() => void send("skip", {}, `已略過「${period.planName}」這一期，沒有新增支出。`)}>確認略過</Button>
+      </div>
+    </Modal>
+  </article>;
+}
+
+function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPeriod?: Period; month: string; onChanged: (message: string) => Promise<void> }) {
+  const [panel, setPanel] = useState<"amount" | "end" | "delete" | null>(null);
+  const amount = useNumberField("", amountRule(1));
+  const [scope, setScope] = useState<"this_period" | "future">("future");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const installment = plan.kind === "installment";
+  const progress = plan.progress;
+
+  async function send(path: string, init: RequestInit, message: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/v1/plans/${plan.planId}${path}`, { ...init, headers: { ...init.headers, "if-match": String(plan.version) } }).catch(() => null);
+      if (!response) { setError(CONNECTION_FAILED); return; }
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(result?.error?.message ?? "目前無法更新計畫，請稍後再試。");
+        if (response.status === 409) await onChanged("");
+        return;
+      }
+      setPanel(null);
+      await onChanged(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const json = { "content-type": "application/json" };
+  const changeStatus = (targetStatus: "active" | "paused" | "ended", message: string) =>
+    send("/status", { method: "POST", headers: json, body: JSON.stringify({ targetStatus, effectiveMonth: month }) }, message);
+
+  function submitAmount(event: FormEvent) {
+    event.preventDefault();
+    if (!nextPeriod || busy) return;
+    const newAmount = amount.validate();
+    if (newAmount === null) return;
+    const chosenScope = installment ? "this_period" : scope;
+    void send("/amount", { method: "POST", headers: json, body: JSON.stringify({ scope: chosenScope, sequence: nextPeriod.sequence, newAmount }) }, `已調整「${plan.name}」的金額。`);
+  }
+
+  return <article className={`plan-row${plan.status === "active" ? "" : " plan-row-inactive"}`}>
+    <div className="plan-row-main">
+      <strong>{plan.name}{plan.status !== "active" && <span className="plan-status">{plan.status === "paused" ? "暫停中" : "已結束"}</span>}</strong>
+      <small>{installment ? "分期" : "固定支出"}・{categoryPath(plan.category)}・每月 {plan.dayOfMonth} 日・{formatLedgerMonth(plan.startMonth)}{plan.endMonth ? `至 ${formatLedgerMonth(plan.endMonth)}` : "起"}</small>
+      {installment && progress && <>
+        <div className="plan-progress" aria-hidden="true"><i style={{ width: `${(progress.processedPeriods / Math.max(plan.totalPeriods ?? 1, 1)) * 100}%` }} /></div>
+        <small>已處理 {progress.processedPeriods}／{plan.totalPeriods}、剩餘 {progress.remainingPeriods} 期、預計剩餘 {ntd(progress.expectedRemainingAmount)}</small>
+      </>}
+    </div>
+    <div className="plan-row-side">
+      <strong className="plan-row-amount">{installment ? ntd(plan.totalAmount ?? 0) : `${ntd(plan.plannedAmount ?? 0)} / 月`}</strong>
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target><ActionIcon variant="subtle" color="gray" size={36} aria-label={`管理「${plan.name}」`}><Ellipsis size={18} strokeWidth={1.8} aria-hidden="true" /></ActionIcon></Menu.Target>
+        <Menu.Dropdown>
+          {plan.status !== "ended" && <Menu.Item disabled={!nextPeriod} onClick={() => { amount.reset(nextPeriod?.plannedAmount ?? ""); setScope("future"); setError(""); setPanel("amount"); }}>調整金額</Menu.Item>}
+          {plan.status === "active" && <Menu.Item onClick={() => void changeStatus("paused", `「${plan.name}」已暫停。`)}>暫停</Menu.Item>}
+          {plan.status === "paused" && <Menu.Item onClick={() => void changeStatus("active", `「${plan.name}」已恢復。`)}>恢復</Menu.Item>}
+          {plan.status !== "ended" && <Menu.Item onClick={() => { setError(""); setPanel("end"); }}>結束計畫</Menu.Item>}
+          <Menu.Item c="var(--color-error)" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} onClick={() => { setError(""); setPanel("delete"); }}>刪除計畫</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </div>
+    {panel === "amount" && nextPeriod && <form className="plan-amount-form" aria-label={`調整「${plan.name}」的金額`} onSubmit={submitAmount}>
+      <AmountInput label="新的金額" {...amount.props} />
+      {installment
+        ? <p className="action-row-hint">只改 {formatLedgerMonth(nextPeriod.periodMonth)}，差額由最後一期吸收，總額不變。</p>
+        : <Radio.Group label="套用範圍" value={scope} onChange={(value) => setScope(value as typeof scope)}><div className="plan-scope-options"><Radio value="future" label={`${formatLedgerMonth(nextPeriod.periodMonth)}和之後都改`} /><Radio value="this_period" label={`只改 ${formatLedgerMonth(nextPeriod.periodMonth)}`} /></div></Radio.Group>}
+      <div className="plan-form-actions">
+        <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
+        <Button type="submit" loading={busy}>儲存</Button>
+      </div>
+    </form>}
+    {error && panel !== "end" && panel !== "delete" && <p className="form-error plan-row-error" role="alert">{error}</p>}
+    <Modal opened={panel === "end" || panel === "delete"} onClose={() => setPanel(null)} title={panel === "end" ? "結束這個計畫？" : "刪除這個計畫？"}>
+      <p className="plan-modal-text">{panel === "end" ? `「${plan.name}」之後不會再產生待處理的期，已入帳的支出會保留。結束後不能恢復。` : `「${plan.name}」會被刪除，過去已入帳的支出會保留。`}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="plan-modal-actions">
+        <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
+        {panel === "end"
+          ? <Button type="button" loading={busy} onClick={() => void changeStatus("ended", `「${plan.name}」已結束。`)}>確認結束</Button>
+          : <Button type="button" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} loading={busy} onClick={() => void send("", { method: "DELETE" }, `「${plan.name}」已刪除，已入帳的支出保留。`)}>確認刪除</Button>}
+      </div>
+    </Modal>
+  </article>;
+}
+
+function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
+  kind: "fixed" | "installment";
+  categories: Category[];
+  sources: PaymentSource[];
+  onCancel: () => void;
+  onCreated: (message: string) => Promise<void>;
+}) {
+  const installment = kind === "installment";
+  const saveKey = useIdempotencyKey();
+  const [startMonth, setStartMonth] = useState(() => taipeiToday().slice(0, 7));
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  // 扣款日、期數超出範圍時顯示錯誤，不再被夾到邊界（例如 35 日變成 31 日）。
+  const day = useNumberField(1, wholeNumberRule(1, 31, "扣款日"));
+  const [endMonth, setEndMonth] = useState("");
+  const plannedAmount = useNumberField("", amountRule(1));
+  const totalAmount = useNumberField("", amountRule(1));
+  const totalPeriods = useNumberField("", wholeNumberRule(1, 360, "總期數"));
+  const processed = useNumberField(0, wholeNumberRule(0, 360, "已付期數"));
+  const [backfill, setBackfill] = useState<boolean | null>(null);
+  const [preview, setPreview] = useState<Array<{ month: string; dueDate: string; movedToMonthEnd: boolean }>>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  // 手動選過付款方式後，換來源不覆蓋；沒選過就跟著來源類型（信用卡→信用卡）。
+  const [methodChoice, setMethodChoice] = useState<string | null>(null);
+  const methodValue = methodChoice ?? suggestedPaymentMethod(sources.find((item) => item.paymentSourceId === sourceId)?.sourceType);
+  const processedCheck = checkWholeNumber(processed.value, { min: 0, max: 360, label: "已付期數" });
+  const processedCount = processedCheck.ok ? processedCheck.value : 0;
+  const dayCheck = checkWholeNumber(day.value, { min: 1, max: 31, label: "扣款日" });
+  const validDay = dayCheck.ok;
+  const dayValue = dayCheck.ok ? dayCheck.value : null;
+
+  useEffect(() => {
+    if (installment || dayValue === null) return;
+    let active = true;
+    void fetch(`/api/v1/plans/schedule-preview?dayOfMonth=${dayValue}&startMonth=${startMonth}&count=4`).catch(() => null).then(async (response) => {
+      const result = response?.ok ? await response.json() as Schemas["SchedulePreview"] : null;
+      if (active && result) setPreview(result.dates);
+    });
+    return () => { active = false; };
+  }, [installment, dayValue, startMonth]);
+
+  const totalCheck = checkWholeNumber(totalAmount.value, { min: 1, max: 2_000_000_000, label: "分期總額" });
+  const periodsCheck = checkWholeNumber(totalPeriods.value, { min: 1, max: 360, label: "總期數" });
+  const amounts = installment && totalCheck.ok && periodsCheck.ok && periodsCheck.value <= totalCheck.value ? distributeInstallmentAmount(totalCheck.value, periodsCheck.value) : null;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    // 依畫面順序驗證數字欄位；有錯就全部標示、聚焦第一個，不送出。
+    const values = validateAll(installment ? [totalAmount, totalPeriods, day, processed] : [plannedAmount, day]);
+    if (!values) { setError(""); return; }
+    if (installment && processedCount > 0 && backfill === null) { setError("請選擇是否補建歷史交易"); return; }
+    const fields = new FormData(event.currentTarget);
+    const common = { name: String(fields.get("name")), categoryId: String(fields.get("categoryId")), paymentSourceId: String(fields.get("paymentSourceId")), paymentMethod: String(fields.get("paymentMethod")), dayOfMonth: installment ? values[2]! : values[1]!, startMonth };
+    const endpoint = installment ? "/api/v1/plans/installments" : "/api/v1/plans/fixed";
+    const payload = JSON.stringify(installment
+      ? { ...common, totalAmount: values[0], totalPeriods: values[1], carryOver: { processedPeriods: values[3], backfillTransactions: values[3]! > 0 ? backfill : false } }
+      : { ...common, plannedAmount: values[0], endMonth: endMonth || undefined, active: fields.get("active") === "on" });
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": saveKey.keyFor(endpoint + payload) }, body: payload }).catch(() => null);
+      if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
+      const result = await response.json().catch(() => null);
+      if (!response.ok) { setError(result?.error?.message ?? "目前無法建立計畫，請稍後再試。"); return; }
+      saveKey.clear();
+      await onCreated(`${installment ? "分期" : "固定支出"}計畫已建立${installment && backfill ? "，並補建了前面的支出。" : "，還沒有新增支出紀錄。"}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel plan-create-panel" role="region" aria-label={installment ? "新增分期" : "新增固定支出"}>
+    <h2>{installment ? "新增分期" : "新增固定支出"}</h2>
+    <form className="form-stack plan-create-form" onSubmit={(event) => void submit(event)}>
+      <TextInput className={installment ? "plan-create-wide" : undefined} name="name" label="名稱" required maxLength={80} placeholder={installment ? "例如：筆記型電腦" : "例如：影音訂閱"} />
+      {installment
+        ? <><AmountInput label="分期總額" {...totalAmount.props} /><AmountInput label="總期數" {...totalPeriods.props} /></>
+        : <AmountInput name="plannedAmount" label="每期預計金額" {...plannedAmount.props} />}
+      {amounts && <p className="plan-create-note">每期 {ntd(amounts[0]!)}{amounts.at(-1) !== amounts[0] ? `，尾差放在最後一期 ${ntd(amounts.at(-1)!)}` : ""}</p>}
+      <CategoryPicker name="categoryId" required categories={categories} value={categoryId} onChange={setCategoryId} />
+      <Select name="paymentSourceId" label="付款來源" required placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} value={sourceId} onChange={setSourceId} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} />
+      <Select name="paymentMethod" label="付款方式" allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethods} />
+      <AmountInput label="扣款日" aria-label="扣款日" {...day.props} />
+      <MonthPickerInput label="開始月份" value={`${startMonth}-01`} onChange={(value) => { if (value) setStartMonth(value.slice(0, 7)); }} {...monthPickerProps} />
+      {!installment && <>
+        <MonthPickerInput className="scheduled-end-month" label="結束月份（選填）" clearable value={endMonth ? `${endMonth}-01` : null} onChange={(value) => setEndMonth(value?.slice(0, 7) ?? "")} {...monthPickerProps} />
+      </>}
+      {installment && <>
+        <AmountInput label="已付期數" {...processed.props} onChange={(value) => { processed.props.onChange(value); setBackfill(null); }} />
+        {processedCount > 0 && <Radio.Group className="plan-create-wide" label={`已付 ${processedCount} 期，要怎麼處理？`} value={backfill === null ? "" : backfill ? "backfill" : "mark"} onChange={(value) => setBackfill(value === "backfill")}>
+          <div className="plan-scope-options"><Radio value="mark" label="不補建，只標記已處理" /><Radio value="backfill" label={`補建前 ${processedCount} 期的支出`} /></div>
+        </Radio.Group>}
+      </>}
+      {!installment && <>
+        <Checkbox className="plan-create-wide" name="active" defaultChecked label="啟用計畫" />
+        <div className="plan-create-wide">
+          <div className="schedule-preview" aria-label="日期預覽">{preview.length && validDay ? preview.map((item) => <span key={item.month}>{shortDate(item.dueDate)}{item.movedToMonthEnd ? "（月底）" : ""}</span>) : <span>{validDay ? "正在計算接下來的扣款日期…" : "扣款日要在 1 到 31 之間。"}</span>}</div>
+          <p className="plan-create-note">沒有該日的月份會排在當月最後一天</p>
+        </div>
+      </>}
+      {error && <p className="form-error plan-create-wide" role="alert">{error}</p>}
+      <div className="plan-form-actions plan-create-wide">
+        <Button type="button" variant="default" onClick={onCancel}>取消</Button>
+        <Button type="submit" loading={busy}>儲存</Button>
+      </div>
+    </form>
+  </section>;
+}
+
+export function FixedPlanWorkspace() {
+  const router = useRouter();
+  const [month, setMonth] = useState(() => taipeiToday().slice(0, 7));
+  const [board, setBoard] = useState<Board | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [sources, setSources] = useState<PaymentSource[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [posted, setPosted] = useState<PostedPeriod[]>([]);
+  const [creating, setCreating] = useState<"fixed" | "installment" | null>(null);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
+  const latestLoad = useRef(0);
+
+  const load = useCallback(async () => {
+    const loadId = ++latestLoad.current;
+    const [plansResponse, settingsResponse] = await Promise.all([
+      fetch(`/api/v1/plans?month=${month}`, { cache: "no-store" }).catch(() => null),
+      fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null),
+    ]);
+    if (loadId !== latestLoad.current) return;
+    if (plansResponse?.status === 401) { router.replace("/sign-in"); return; }
+    const plans = plansResponse?.ok ? await plansResponse.json().catch(() => null) as Board | null : null;
+    if (loadId !== latestLoad.current) return;
+    if (!plans) { setLoadFailed(true); return; }
+    setLoadFailed(false);
+    setBoard(plans);
+    if (settingsResponse?.ok) {
+      const settings = await settingsResponse.json() as Schemas["Settings"];
+      if (loadId !== latestLoad.current) return;
+      setCategories(settings.categories.filter((item) => item.kind === "expense" && !item.archived));
+      setSources(settings.paymentSources.filter((item) => !item.archived));
+    }
+  }, [month, router]);
+
+  useEffect(() => {
+    void Promise.resolve().then(load);
+    window.addEventListener("ledger:updated", load);
+    return () => window.removeEventListener("ledger:updated", load);
+  }, [load]);
+
+  // 切換月份時，新資料回來前不把舊月份的待處理留在新月份底下。
+  const current = board?.month === month ? board : null;
+  const pending = current?.pendingThisMonth ?? [];
+  // 伺服器回傳本月已處理的期；剛入帳、還沒重新載入的也一起列出（以 periodId 去重）。
+  const handledHere = [...(current?.handledThisMonth ?? []), ...posted.filter((item) => item.periodMonth === month)]
+    .filter((item, index, list) => list.findIndex((other) => other.periodId === item.periodId) === index);
+  const pendingTotal = pending.reduce((sum, item) => sum + item.plannedAmount, 0);
+  const installments = current?.plans.filter((plan) => plan.kind === "installment" && plan.status !== "ended") ?? [];
+  const installmentRemaining = installments.reduce((sum, plan) => sum + (plan.progress?.expectedRemainingAmount ?? 0), 0);
+  const monthWord = formatLedgerMonth(month);
+
+  const refreshAfter = useCallback(async (message: string) => {
+    if (message) setNotice(message);
+    await load();
+  }, [load]);
+
+  return <main id="main-content" tabIndex={-1} className="page-wrap scheduled-page">
+    <div className="page-heading">
+      <div><h1>固定與分期</h1><p>先排好日期和預計金額；要等入帳後才會算進支出。</p></div>
+      <div className="scheduled-heading-actions">
+        {!creating && <><MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="查看月份" onChange={(next) => { if (next) { setNotice(""); setPosted([]); setMonth(next); } }} /><Button type="button" variant="light" color="ledger" onClick={() => setCreating("fixed")}>新增固定支出</Button><Button type="button" variant="default" onClick={() => setCreating("installment")}>新增分期</Button></>}
+      </div>
+    </div>
+
+    {loadFailed && <div className="notice-banner" role="alert"><p>目前無法載入固定與分期。</p><Button type="button" variant="default" onClick={() => { setLoadFailed(false); void load(); }}>重新載入</Button></div>}
+    {notice && <p className="form-success plan-notice" role="status">{notice}</p>}
+
+    {creating && <CreatePlanForm key={creating} kind={creating} categories={categories} sources={sources} onCancel={() => setCreating(null)} onCreated={async (message) => { setCreating(null); await refreshAfter(message); }} />}
+
+    {!creating && !current && !loadFailed && <p role="status" className="plan-loading">載入固定與分期中…</p>}
+
+    {!creating && current && current.plans.length === 0 && <section className="panel"><div className="empty-state"><h2>還沒有固定支出或分期</h2><p>例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。</p></div></section>}
+
+    {!creating && current && current.plans.length > 0 && <>
+      <section className="panel plan-summary" aria-label="固定與分期摘要">
+        <div className="budget-figures">
+          <div className="budget-figure"><span className="budget-figure-label">待處理合計</span><strong className="plan-figure-value">{ntd(pendingTotal)}</strong><p>{pending.length} 筆還沒入帳</p></div>
+          <div className="budget-figure"><span className="budget-figure-label">分期預計剩餘</span><strong className="plan-figure-value">{ntd(installmentRemaining)}</strong><p>{installments.length ? `${installments.length} 個分期進行中` : "沒有進行中的分期"}</p></div>
+        </div>
+      </section>
+
+      <section className="panel plan-panel" aria-label="待處理">
+        <div className="plan-panel-heading"><h2>{monthWord}待處理</h2></div>
+        {pending.length === 0 && handledHere.length === 0
+          ? <p className="plan-empty">這個月沒有待處理的固定支出或分期。</p>
+          : <div className="plan-list">
+            {pending.map((period) => <PeriodRow key={period.periodId} period={period} onChanged={async (message, result) => { if (result) setPosted((items) => [...items, result]); await refreshAfter(message); }} />)}
+            {handledHere.map((period) => <article className="plan-period-row" data-period-month={period.periodMonth} key={period.periodId}>
+              <div className="plan-row-main"><strong>{period.planName}</strong><small>{shortDate(period.dueDate)}・{period.status === "skipped" ? "已略過" : period.postingMethod === "carried_over" ? "已標記處理" : "已入帳"}</small></div>
+              <strong className="plan-row-amount">{ntd(period.transactionAmount ?? period.plannedAmount)}</strong>
+              {period.transactionId && <Link className="text-link plan-period-link" href={detailHref(period.transactionId, "/scheduled")}>查看支出</Link>}
+            </article>)}
+          </div>}
+      </section>
+
+      <div className="plan-columns">
+        <section className="panel plan-panel" aria-label="所有計畫">
+          <div className="plan-panel-heading"><h2>所有計畫</h2><span className="plan-count">{current.plans.length} 個</span></div>
+          <div className="plan-list">{current.plans.map((plan) => <PlanRow key={plan.planId} plan={plan} month={month} nextPeriod={[...pending, ...current.upcoming].find((period) => period.planId === plan.planId)} onChanged={refreshAfter} />)}</div>
+        </section>
+        <section className="panel plan-panel" aria-label="接下來">
+          <div className="plan-panel-heading"><h2>接下來</h2></div>
+          {current.upcoming.length
+            ? <div className="plan-list">{(showAllUpcoming ? current.upcoming : current.upcoming.slice(0, UPCOMING_PREVIEW)).map((period) => <article className="plan-upcoming-row" key={period.periodId}><div className="plan-row-main"><strong>{period.planName}</strong><small>{shortDate(period.dueDate)}</small></div><strong className="plan-row-amount">{ntd(period.plannedAmount)}</strong></article>)}{current.upcoming.length > UPCOMING_PREVIEW && <Button className="plan-more" type="button" variant="subtle" color="gray" aria-expanded={showAllUpcoming} onClick={() => setShowAllUpcoming(!showAllUpcoming)}>{showAllUpcoming ? "收合" : `顯示全部 ${current.upcoming.length} 筆`}</Button>}</div>
+            : <p className="plan-empty">接下來沒有排定的扣款。</p>}
+        </section>
+      </div>
+    </>}
+  </main>;
+}

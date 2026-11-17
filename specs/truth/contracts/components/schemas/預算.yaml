@@ -1,0 +1,160 @@
+BudgetLine:
+  type: object
+  description: |
+    一條預算進度（總預算或某分類）。預算使用與本月支出同口徑（FR-018）：個人消費 − 本月認列退款，可為負。
+    未設定時 budgetAmount = null，且 usageRatio、progressPercent、overspentAmount、remaining 皆為 null，不得顯示為「預算 0 元、已超支」（FR-015）。
+    預算 0 是有設定，代表本月不該花（003 FR-001～FR-003）：usageRatio = null（不計算百分比）、progressPercent = used > 0 ? 100 : 0、
+    overspentAmount = max(used, 0)、remaining = −used。判斷是否未設定一律看 budgetAmount 是否為 null。
+  required:
+    - budgetAmount
+    - used
+    - refunds
+    - usageRatio
+    - progressPercent
+    - overspentAmount
+    - remaining
+    - netNegative
+  properties:
+    budgetAmount:
+      type: integer
+      minimum: 0
+      nullable: true
+      description: null 為未設定；0 為本月不該花。
+    used:
+      allOf:
+        - $ref: ./shared.yaml#/SignedAmount
+      description: 預算使用 = 該月（該分類）個人消費 − 退款。
+    refunds:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 該月認列的退款，另列顯示（FR-040）。
+    usageRatio:
+      type: number
+      nullable: true
+      description: 實際百分比 = used ÷ budgetAmount × 100，可超過 100（FR-016），取小數一位；未設定或預算 0 時為 null。
+    progressPercent:
+      type: number
+      nullable: true
+      minimum: 0
+      maximum: 100
+      description: 進度條寬度 = clamp(usageRatio, 0, 100)；預算 0 時 used > 0 為 100、否則 0；未設定時為 null。
+    overspentAmount:
+      type: integer
+      minimum: 0
+      nullable: true
+      description: 超支金額 = max(used − budgetAmount, 0)。
+    remaining:
+      type: integer
+      nullable: true
+      description: budgetAmount − used；超支時為負。
+    netNegative:
+      type: boolean
+      description: used < 0 時為 true，畫面顯示「退款超過當月消費」與淨額（FR-040）。
+CategoryBudgetLine:
+  allOf:
+    - type: object
+      required:
+        - category
+      properties:
+        category:
+          $ref: ./shared.yaml#/CategoryRef
+    - $ref: '#/BudgetLine'
+BudgetStatus:
+  type: object
+  description: GetBudgetStatus。categories 列出所有未封存支出分類，以及當月有預算或有使用的已封存分類。
+  required:
+    - month
+    - configured
+    - version
+    - total
+    - categories
+    - categoryBudgetSum
+    - categorySumExceedsTotal
+    - expectedIncome
+    - actualIncome
+    - upcomingInstallments
+    - previousMonthCopyable
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    configured:
+      type: boolean
+      description: 該月是否已有任何預算設定。
+    version:
+      type: integer
+      minimum: 0
+      description: 該月預算版本；尚未設定時為 0（SetMonthlyBudget 以 If-Match "0" 建立）。
+    total:
+      $ref: '#/BudgetLine'
+    categories:
+      type: array
+      items:
+        $ref: '#/CategoryBudgetLine'
+    categoryBudgetSum:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 已設定的分類預算合計。
+    categorySumExceedsTotal:
+      type: boolean
+      description: 分類預算合計大於總預算時為 true，畫面提醒（FR-017）；總預算未設定時為 false。
+    expectedIncome:
+      type: integer
+      minimum: 0
+      nullable: true
+      description: 預計收入（規劃值）；null 表示未設定（FR-014）。
+    actualIncome:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 該月實際已記帳收入。
+    upcomingInstallments:
+      type: object
+      description: 該月尚未入帳的分期預計支出，另列顯示、不計入預算使用（FR-051、US8-AC5）。
+      required:
+        - amount
+        - periods
+      properties:
+        amount:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        periods:
+          type: array
+          items:
+            $ref: ./shared.yaml#/PlanPeriodItem
+    previousMonthCopyable:
+      type: boolean
+      description: 上月有預算設定且本月尚未設定時為 true。
+CategoryBudgetInput:
+  type: object
+  required:
+    - categoryId
+    - amount
+  properties:
+    categoryId:
+      type: string
+      format: uuid
+      description: 必須是支出分類，否則 422 `CATEGORY_UNAVAILABLE`。
+    amount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+SetMonthlyBudgetRequest:
+  type: object
+  description: |
+    SetMonthlyBudget。整月取代：未列出的分類預算與給 null 的欄位都視為未設定（FR-015）。只改路徑指定的月份（FR-012）。
+    總預算、分類預算與預計收入都須為 ≥ 0 的整數，否則 422 `BUDGET_AMOUNT_INVALID`；支出預算 0 代表本月不該花，與 null（未設定）不同（2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+    分類預算合計大於總預算時仍儲存，回應 categorySumExceedsTotal = true（FR-017）。
+  required:
+    - totalBudget
+    - categoryBudgets
+    - expectedIncome
+  properties:
+    totalBudget:
+      type: integer
+      minimum: 0
+      nullable: true
+    categoryBudgets:
+      type: array
+      description: 同一分類只能出現一次。
+      items:
+        $ref: '#/CategoryBudgetInput'
+    expectedIncome:
+      type: integer
+      minimum: 0
+      nullable: true

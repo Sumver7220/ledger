@@ -1,0 +1,209 @@
+Category:
+  type: object
+  required:
+    - categoryId
+    - name
+    - kind
+    - parentCategoryId
+    - archived
+    - version
+  properties:
+    categoryId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    kind:
+      $ref: ./shared.yaml#/CategoryKind
+    parentCategoryId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 子類別所屬的父分類；null 表示這是大類。子類別只有一層，且與父分類同為支出或收入。
+    archived:
+      type: boolean
+    archivedAt:
+      type: string
+      format: date-time
+      nullable: true
+    version:
+      $ref: ./shared.yaml#/Version
+PaymentSourceType:
+  type: string
+  enum:
+    - cash
+    - credit_card
+    - bank_account
+    - e_wallet
+    - other
+  description: 付款來源的類型；不保存帳戶期初餘額（FR-005、PaymentSource I2）。
+PaymentSource:
+  type: object
+  required:
+    - paymentSourceId
+    - name
+    - sourceType
+    - archived
+    - version
+  properties:
+    paymentSourceId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    sourceType:
+      $ref: '#/PaymentSourceType'
+    archived:
+      type: boolean
+    version:
+      $ref: ./shared.yaml#/Version
+LedgerDefaults:
+  type: object
+  description: 新增支出時未填欄位帶入的預設值（US1-AC3）。null 表示未設定。
+  required:
+    - category
+    - paymentMethod
+    - paymentSource
+  properties:
+    category:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/CategoryRef
+      nullable: true
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/PaymentMethod
+      nullable: true
+    paymentSource:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/PaymentSourceRef
+      nullable: true
+Settings:
+  type: object
+  description: GetSettings。LINE 綁定狀態由後續 LINE plan 加入；本版不回傳未完成的功能（FR-085）。
+  required:
+    - ledgerVersion
+    - defaults
+    - categories
+    - paymentSources
+  properties:
+    ledgerVersion:
+      $ref: ./shared.yaml#/Version
+    defaults:
+      $ref: '#/LedgerDefaults'
+    categories:
+      type: array
+      description: 收入與支出分類，含已封存者。
+      items:
+        $ref: '#/Category'
+    paymentSources:
+      type: array
+      description: 付款來源，含已封存者。
+      items:
+        $ref: '#/PaymentSource'
+UpdateLedgerDefaultsRequest:
+  type: object
+  description: 整組取代預設值；欄位給 null 表示清除。
+  required:
+    - defaultCategoryId
+    - defaultPaymentMethod
+    - defaultPaymentSourceId
+  properties:
+    defaultCategoryId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 必須是未封存的支出分類。
+    defaultPaymentMethod:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/PaymentMethod
+      nullable: true
+    defaultPaymentSourceId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 必須是未封存的付款來源。
+CreateCategoryRequest:
+  type: object
+  required:
+    - name
+    - kind
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 40
+    kind:
+      $ref: ./shared.yaml#/CategoryKind
+    parentCategoryId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 建立為這個分類的子類別。父分類須為同類型、使用中的大類，否則 422 `CATEGORY_PARENT_INVALID`。
+RenameCategoryRequest:
+  type: object
+  required:
+    - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 40
+CreatePaymentSourceRequest:
+  type: object
+  required:
+    - name
+    - sourceType
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 40
+    sourceType:
+      $ref: '#/PaymentSourceType'
+UpdatePaymentSourceRequest:
+  type: object
+  description: 至少提供一個欄位。
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 40
+    archive:
+      type: boolean
+      description: true 表示封存，封存後不能用於新紀錄與新帳單匯入，既有紀錄關聯不變；false 表示恢復已封存的來源（未封存時 409 `PAYMENT_SOURCE_NOT_ARCHIVED`）。
+InviteStatus:
+  type: string
+  description: none＝沒有邀請或已作廢；active＝可使用；expired＝已過期；used＝已有人用它註冊。
+  enum:
+    - none
+    - active
+    - expired
+    - used
+Invite:
+  type: object
+  description: 註冊邀請。註冊時於 Better Auth `/api/auth/sign-up/email` 的請求內容帶 `inviteCode`，註冊成功即用掉。
+  required:
+    - status
+  properties:
+    status:
+      $ref: '#/InviteStatus'
+    code:
+      type: string
+      description: 6 碼大寫英數（不含 0、O、1、I、L）。status 為 none 時沒有。
+      pattern: ^[A-HJKMNP-Z2-9]{6}$
+    createdAt:
+      type: string
+      format: date-time
+    expiresAt:
+      type: string
+      format: date-time
+    usedAt:
+      type: string
+      format: date-time
+    usedByEmail:
+      type: string
+      nullable: true

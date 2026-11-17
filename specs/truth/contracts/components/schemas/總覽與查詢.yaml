@@ -1,0 +1,806 @@
+RecordsFilter:
+  type: object
+  description: 帶入「所有紀錄」的篩選條件；欄位與 GET /records 查詢參數同名（FR-010）。
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    from:
+      $ref: ./shared.yaml#/Date
+    to:
+      $ref: ./shared.yaml#/Date
+    recordType:
+      type: string
+      enum:
+        - income
+        - expense
+        - debt
+    categoryId:
+      type: string
+      format: uuid
+    paymentSourceId:
+      type: string
+      format: uuid
+    channel:
+      $ref: ./shared.yaml#/EntryChannel
+    reconciliationStatus:
+      $ref: ./shared.yaml#/ReconciliationStatus
+    categoryScope:
+      type: string
+      enum:
+        - direct
+    merchant:
+      type: string
+      minLength: 1
+      maxLength: 120
+    noMerchant:
+      type: string
+      enum:
+        - '1'
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+MonthTotals:
+  type: object
+  description: |
+    統計口徑（FR-073）：
+    expense = Σ 當月個人消費 − Σ 當月認列退款（可為負）；income = Σ 當月收入；net = income − expense。
+    往來本金與結清一律不計入（FR-025）。
+  required:
+    - expense
+    - grossExpense
+    - refunds
+    - income
+    - net
+    - refundExceedsExpense
+  properties:
+    expense:
+      $ref: ./shared.yaml#/SignedAmount
+    grossExpense:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 退款抵減前的個人消費合計。
+    refunds:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    income:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    net:
+      allOf:
+        - $ref: ./shared.yaml#/SignedAmount
+      description: 本月淨收支；不是銀行餘額或可動用資金（FR-006）。
+    refundExceedsExpense:
+      type: boolean
+      description: expense < 0 時為 true，畫面顯示「退款超過當月消費」與淨額（FR-040）。
+Overview:
+  type: object
+  description: GetOverview。依 FR-084 的優先順序提供各區塊與對應明細條件。
+  required:
+    - month
+    - isCurrentMonth
+    - totals
+    - budget
+    - actionItems
+    - debtSummary
+    - recentTransactions
+    - drillDowns
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    isCurrentMonth:
+      type: boolean
+      description: 所選月份不是 Asia/Taipei 本月時為 false，畫面須明確顯示所選月份（FR-007）。
+    totals:
+      $ref: '#/MonthTotals'
+    budget:
+      type: object
+      required:
+        - totalBudget
+        - remaining
+      properties:
+        totalBudget:
+          type: integer
+          nullable: true
+          description: 該月總預算；未設定為 null，畫面不顯示剩餘（FR-015）。
+        remaining:
+          type: integer
+          nullable: true
+          description: totalBudget − totals.expense；未設定為 null。
+    actionItems:
+      type: object
+      description: 需要處理的事項。各提醒都不計入收支統計（FR-074）。
+      required:
+        - windowDays
+        - monthPendingTotal
+        - fixedPeriods
+        - installmentPeriods
+        - statementRowsToReview
+        - dueDebts
+      properties:
+        monthPendingTotal:
+          type: integer
+          description: 所選月份到期、仍待處理的固定支出與分期預計金額合計。只用於提醒，不計入支出、預算使用或任何統計（FR-074）。
+        windowDays:
+          type: integer
+          description: 「近期」與「即將到期」的天數範圍（暫定 7 天；FR-028、FR-046 待澄清）。
+        fixedPeriods:
+          type: array
+          description: 到期日在 Asia/Taipei 今天 + windowDays 以內、仍待處理的固定支出期（含已過期未處理者）。
+          items:
+            $ref: ./shared.yaml#/PlanPeriodItem
+        installmentPeriods:
+          type: array
+          description: 同上規則的分期待處理期。
+          items:
+            $ref: ./shared.yaml#/PlanPeriodItem
+        statementRowsToReview:
+          type: object
+          required:
+            - suspectedMatch
+            - pending
+            - refundPending
+          properties:
+            suspectedMatch:
+              type: integer
+            pending:
+              type: integer
+            refundPending:
+              type: integer
+        dueDebts:
+          type: array
+          description: 到期日在今天 + windowDays 以內、仍未結清的往來；已逾期者 overdue = true。
+          items:
+            $ref: ./shared.yaml#/Debt
+    debtSummary:
+      type: object
+      description: 截至 asOf 的未結清本金，不隨所選月份改變（FR-027、US4-AC7）。
+      required:
+        - asOf
+        - receivableTotal
+        - payableTotal
+      properties:
+        asOf:
+          $ref: ./shared.yaml#/Date
+        receivableTotal:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        payableTotal:
+          $ref: ./shared.yaml#/NonNegativeAmount
+    recentTransactions:
+      type: array
+      description: 所選月份最近少量交易（筆數屬介面設計細節，預設 5 筆）。
+      items:
+        $ref: ./shared.yaml#/TransactionSummary
+    drillDowns:
+      type: object
+      description: 各摘要點擊後帶入明細的條件（FR-010、US2-AC3）。
+      required:
+        - expense
+        - income
+      properties:
+        expense:
+          $ref: '#/RecordsFilter'
+        income:
+          $ref: '#/RecordsFilter'
+RecordItem:
+  type: object
+  description: |
+    所有紀錄列表中的一列；recordType = debt 時為往來，refund 時為退款，否則為收支。
+    退款列只出現在退款日期落在日期條件內、原消費為一般支出或代墊付款，且原消費符合其餘條件時；recordType 條件為 income 或 debt 時不出現。
+  required:
+    - recordType
+  properties:
+    recordType:
+      type: string
+      enum:
+        - income
+        - expense
+        - debt
+        - refund
+    transaction:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/RecordTransaction
+      nullable: true
+    debt:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/Debt
+      nullable: true
+    refund:
+      type: object
+      allOf:
+        - $ref: '#/RecordRefund'
+      nullable: true
+RecordRefund:
+  type: object
+  description: 所有紀錄中的退款列（FR-037）；金額以 selfAmount 抵減退款日期當天與當月的個人支出。
+  required:
+    - refundId
+    - refundDate
+    - amount
+    - selfAmount
+    - transactionId
+    - transactionTitle
+  properties:
+    refundId:
+      type: string
+      format: uuid
+    refundDate:
+      $ref: ./shared.yaml#/Date
+    amount:
+      $ref: ./shared.yaml#/Amount
+    selfAmount:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 分給自己的部分；一般支出時等於 amount。
+    transactionId:
+      type: string
+      format: uuid
+      description: 原消費。
+    transactionTitle:
+      type: string
+      description: 原消費的項目名稱。
+DailyTotals:
+  type: object
+  description: |
+    某一天的收支，與 totals 同口徑：
+    expense = Σ 當天符合條件收支的個人金額 − Σ 退款日期為當天、原消費符合其餘條件的退款 selfAmount（可為負）；income = Σ 當天收入。
+    往來本金不計入。
+  required:
+    - date
+    - expense
+    - income
+  properties:
+    date:
+      $ref: ./shared.yaml#/Date
+    expense:
+      $ref: ./shared.yaml#/SignedAmount
+    income:
+      $ref: ./shared.yaml#/NonNegativeAmount
+RecordsPage:
+  type: object
+  description: SearchRecords。
+  required:
+    - items
+    - count
+    - counts
+    - totals
+    - days
+    - today
+    - nextCursor
+  properties:
+    items:
+      type: array
+      description: 依各列日期由新到舊排列（收支為記帳日期、退款為退款日期、往來為發生日期）；同一天時後新增的在前（2026-11-08 定案）。
+      items:
+        $ref: '#/RecordItem'
+    count:
+      type: integer
+      minimum: 0
+      description: 符合條件的總筆數（不只本頁）；0 時畫面顯示無結果。等於 counts 四項之和。
+    counts:
+      $ref: '#/RecordsCounts'
+    totals:
+      type: object
+      description: |
+        收支合計，只計符合條件的收支，往來本金不計入（FR-009、US2-AC4）。
+        expense 採與總覽同口徑：Σ 符合條件收支的個人金額 − Σ 退款日期落在日期條件內、且原消費符合其餘條件的退款。
+      required:
+        - income
+        - expense
+        - refunds
+        - net
+      properties:
+        income:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        expense:
+          $ref: ./shared.yaml#/SignedAmount
+        refunds:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        net:
+          $ref: ./shared.yaml#/SignedAmount
+    days:
+      type: array
+      nullable: true
+      description: |
+        只在以 month 查詢且未帶 from／to 時提供，否則為 null。依日期遞增，只列出 expense 或 income 不為 0 的日期；
+        各日 expense、income 加總等於 totals.expense、totals.income。
+      items:
+        $ref: '#/DailyTotals'
+    today:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      description: 伺服器的今天（Asia/Taipei）。月曆預設選取與「今天」標示以此為準，不用瀏覽器時間（系統唯一的現在時間來源）。
+    nextCursor:
+      type: string
+      nullable: true
+AnalysisBreakdownItem:
+  type: object
+  required:
+    - key
+    - label
+    - grossExpense
+    - refunds
+    - expense
+  properties:
+    key:
+      type: string
+      nullable: true
+      description: 分類識別、付款來源識別或付款管道；null 表示未指定。
+    label:
+      type: string
+    grossExpense:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    refunds:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    expense:
+      $ref: ./shared.yaml#/SignedAmount
+    children:
+      type: array
+      description: 只在分類明細出現：子類別的金額會併入大類，這裡列出各子類別；直接記在大類上的金額以 key 等於大類識別的項目列出。沒有子類別時省略。
+      items:
+        type: object
+        required:
+          - key
+          - label
+          - grossExpense
+          - refunds
+          - expense
+        properties:
+          key:
+            type: string
+            nullable: true
+          label:
+            type: string
+          grossExpense:
+            $ref: ./shared.yaml#/NonNegativeAmount
+          refunds:
+            $ref: ./shared.yaml#/NonNegativeAmount
+          expense:
+            $ref: ./shared.yaml#/SignedAmount
+Analysis:
+  type: object
+  description: GetAnalysis。所有數字與總覽同口徑（FR-011、US2-AC1）；本金往來不混入收入支出。
+  required:
+    - range
+    - monthly
+    - byCategory
+    - byPaymentSource
+    - byPaymentMethod
+    - comparison
+    - totals
+  properties:
+    range:
+      type: object
+      required:
+        - fromMonth
+        - toMonth
+        - description
+      properties:
+        fromMonth:
+          $ref: ./shared.yaml#/Month
+        toMonth:
+          $ref: ./shared.yaml#/Month
+        description:
+          type: string
+          description: 統計範圍說明，例如「2026 年 5 月至 10 月，已記帳收支；不含往來本金」。
+    monthly:
+      type: array
+      description: 各月趨勢，含退款影響（FR-041）。
+      items:
+        allOf:
+          - type: object
+            required:
+              - month
+              - byCategory
+            properties:
+              month:
+                $ref: ./shared.yaml#/Month
+              byCategory:
+                type: array
+                description: 該月各分類金額，供比較表顯示最高分類。
+                items:
+                  type: object
+                  required:
+                    - category
+                    - amount
+                    - refunds
+                    - expense
+                  properties:
+                    category:
+                      type: string
+                    amount:
+                      $ref: ./shared.yaml#/NonNegativeAmount
+                    refunds:
+                      $ref: ./shared.yaml#/NonNegativeAmount
+                    expense:
+                      $ref: ./shared.yaml#/SignedAmount
+          - $ref: '#/MonthTotals'
+    byCategory:
+      type: array
+      items:
+        $ref: '#/AnalysisBreakdownItem'
+    byPaymentSource:
+      type: array
+      items:
+        $ref: '#/AnalysisBreakdownItem'
+    byPaymentMethod:
+      type: array
+      items:
+        $ref: '#/AnalysisBreakdownItem'
+    comparison:
+      type: object
+      description: toMonth 與前一個月的比較（US2-AC5）。
+      required:
+        - month
+        - previousMonth
+        - expense
+        - previousExpense
+        - changePercent
+      properties:
+        month:
+          $ref: ./shared.yaml#/Month
+        previousMonth:
+          $ref: ./shared.yaml#/Month
+        expense:
+          $ref: ./shared.yaml#/SignedAmount
+        previousExpense:
+          $ref: ./shared.yaml#/SignedAmount
+        changePercent:
+          type: number
+          nullable: true
+          description: (expense − previousExpense) ÷ previousExpense × 100 後以 Math.round 取整（半值往正方向，-2.5 → -2），與 GET /analysis/month 相同；previousExpense ≤ 0 時為 null。
+    totals:
+      $ref: '#/MonthTotals'
+    asOf:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      description: |
+        伺服器的今天（Asia/Taipei，N01）。畫面判定 toMonth 是否為未結束月份時以此為準，不用瀏覽器時間。
+        選填以相容舊回應；缺少時畫面不顯示需依今天判定的增減結論。
+RecordsCounts:
+  type: object
+  description: |
+    GET /records 完整條件下（不只本頁）的分項筆數（N01）。expense 為消費交易數（一般支出、代墊付款、他人代付），不含退款；
+    refund 為退款列數，含 selfAmount = 0 的退款；四項之和等於 count。
+  required:
+    - expense
+    - income
+    - refund
+    - debt
+  properties:
+    expense:
+      type: integer
+      minimum: 0
+    income:
+      type: integer
+      minimum: 0
+    refund:
+      type: integer
+      minimum: 0
+    debt:
+      type: integer
+      minimum: 0
+SpendingFilter:
+  type: object
+  description: |
+    花費去向一列的精確下鑽條件（N01），欄位與 GET /records 查詢參數同名，可直接併入查詢；
+    日期（month 或 from／to）與 recordType = expense 由畫面依整月或比較期間另外帶入。
+    merchant／title 為該組的顯示名稱，伺服器比對時再以 SQL 正規化；分組身分以 SpendingGroup.key 為準。
+  properties:
+    categoryId:
+      type: string
+      format: uuid
+    categoryScope:
+      type: string
+      enum:
+        - direct
+    merchant:
+      type: string
+      minLength: 1
+      maxLength: 120
+    noMerchant:
+      type: string
+      enum:
+        - '1'
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+SpendingTotals:
+  type: object
+  description: 一段期間（或一個分組在該期間）的支出。expense = grossExpense − refunds，可為負。
+  required:
+    - grossExpense
+    - refunds
+    - expense
+    - expenseCount
+    - refundCount
+  properties:
+    grossExpense:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    refunds:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    expense:
+      $ref: ./shared.yaml#/SignedAmount
+    expenseCount:
+      type: integer
+      minimum: 0
+      description: 消費交易數；退款不算另一次購買。
+    refundCount:
+      type: integer
+      minimum: 0
+      description: 退款事件數，含 selfAmount = 0 的退款。
+SpendingPeriod:
+  type: object
+  required:
+    - from
+    - to
+    - totals
+  properties:
+    from:
+      $ref: ./shared.yaml#/Date
+    to:
+      $ref: ./shared.yaml#/Date
+    totals:
+      $ref: '#/SpendingTotals'
+SpendingComparison:
+  type: object
+  description: |
+    與上期的同期比較（N01 規格 3.4），與整月值分開計算。
+    basis = full_month：所選月份已過完，本期為所選整月、上期為上個月整月。
+    basis = month_to_date：所選月份為本月，本期為 1 日至 asOf，上期為上月 1 日至同日（上月沒有同日時取上月最後一天）。
+  required:
+    - basis
+    - current
+    - previous
+    - difference
+    - changePercent
+    - previousState
+  properties:
+    basis:
+      type: string
+      enum:
+        - full_month
+        - month_to_date
+    current:
+      $ref: '#/SpendingPeriod'
+    previous:
+      allOf:
+        - $ref: '#/SpendingPeriod'
+        - type: object
+          required:
+            - month
+          properties:
+            month:
+              $ref: ./shared.yaml#/Month
+    difference:
+      allOf:
+        - $ref: ./shared.yaml#/SignedAmount
+      description: current.totals.expense − previous.totals.expense。
+    changePercent:
+      type: integer
+      nullable: true
+      description: difference ÷ previous.totals.expense × 100 後以 Math.round 取整（半值往正方向，-2.5 → -2），與 GET /analysis 的 comparison.changePercent 相同；只在 previous.totals.expense > 0 時提供。
+    previousState:
+      type: string
+      enum:
+        - positive
+        - zero
+        - negative
+        - no_records
+      description: |
+        positive：上期淨額 > 0。zero：上期有消費或退款事件但淨額為 0。negative：上期退款多於消費。
+        no_records：上期消費筆數與退款筆數皆為 0。
+SpendingGroup:
+  type: object
+  description: |
+    花費去向的一列。key 為穩定分組鍵，格式：category:<分類識別>、category:<大類識別>:direct（大類未細分，只出現在 children）、
+    merchant:value:<正規化商家>、merchant:missing（未填商家）、title:value:<正規化項目>。
+    保留鍵 missing 與真實名稱不相撞（真實商家 "missing" 為 merchant:value:missing）。
+    label：分類用分類名稱（含封存）、大類未細分為「{大類}（未細分）」、未填商家為「未填商家」；
+    商家／項目取所選月最近一筆交易的寫法（去除同一組前後空白、保留大小寫與內部空白），沒有時取上期比較期間，再沒有時取退款原消費；同日依建立時間、識別遞減。
+  required:
+    - key
+    - label
+    - filter
+    - month
+    - comparisonCurrent
+    - comparisonPrevious
+    - difference
+    - inSelectedMonth
+    - previousOnly
+    - share
+  properties:
+    key:
+      type: string
+    label:
+      type: string
+    filter:
+      $ref: '#/SpendingFilter'
+    month:
+      allOf:
+        - $ref: '#/SpendingTotals'
+      description: 所選整月（含 asOf 之後日期）的該組數字。
+    comparisonCurrent:
+      type: integer
+      nullable: true
+      description: 該組在 comparison.current 期間的淨額；沒有比較（未來月份）時為 null。
+    comparisonPrevious:
+      type: integer
+      nullable: true
+      description: 該組在 comparison.previous 期間的淨額；沒有比較時為 null。
+    difference:
+      type: integer
+      nullable: true
+      description: comparisonCurrent − comparisonPrevious；沒有比較時為 null。
+    inSelectedMonth:
+      type: boolean
+      description: 該組在所選整月有消費或退款事件（含淨額 0、負值或 selfAmount = 0 的退款）。
+    previousOnly:
+      type: boolean
+      description: 所選整月沒有事件、只在上期比較期間有事件。
+    share:
+      type: integer
+      nullable: true
+      minimum: 0
+      maximum: 100
+      description: 該組整月淨額占整月淨額的百分比（Math.round 取整）；shareAvailable 為 false 或子列時為 null。
+    children:
+      type: array
+      description: 只在分類列、且該大類確實用到子類別時提供；直接記在大類上的以 category:<大類識別>:direct 列出。子列互斥拆解父列，不與父列重複加總。
+      items:
+        $ref: '#/SpendingGroup'
+MonthlySpending:
+  type: object
+  description: GetMonthlySpending（N01）。
+  required:
+    - month
+    - asOf
+    - monthState
+    - monthPeriod
+    - includesFutureDated
+    - totals
+    - comparison
+    - shareAvailable
+    - groups
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    asOf:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      description: 伺服器的今天（Asia/Taipei）；比較期間與「未來日期」的唯一判定基準。
+    monthState:
+      type: string
+      enum:
+        - past
+        - current
+        - future
+    monthPeriod:
+      type: object
+      required:
+        - from
+        - to
+      properties:
+        from:
+          $ref: ./shared.yaml#/Date
+        to:
+          $ref: ./shared.yaml#/Date
+    includesFutureDated:
+      type: boolean
+      description: 所選整月含 asOf 之後日期的消費或退款。
+    totals:
+      allOf:
+        - $ref: '#/SpendingTotals'
+      description: 所選整月；expense 等於 GET /overview 同月 totals.expense。
+    comparison:
+      allOf:
+        - $ref: '#/SpendingComparison'
+      nullable: true
+      description: monthState = future 時為 null。
+    shareAvailable:
+      type: object
+      description: 只列出本次要求的分組模式。月淨額 > 0 且該模式頂層沒有負淨額列時為 true（N01 規格 3.5）。
+      properties:
+        category:
+          type: boolean
+        merchant:
+          type: boolean
+        title:
+          type: boolean
+    groups:
+      type: object
+      description: 只含本次要求的分組模式；每個陣列為完整分組，伺服器預設先列 inSelectedMonth，再依整月淨額遞減、key 遞增。
+      properties:
+        category:
+          type: array
+          items:
+            $ref: '#/SpendingGroup'
+        merchant:
+          type: array
+          items:
+            $ref: '#/SpendingGroup'
+        title:
+          type: array
+          items:
+            $ref: '#/SpendingGroup'
+ChangeImpactRequest:
+  type: object
+  description: GetChangeImpact。查詢修改或刪除前會影響的關聯資料（FR-072、CP8），不改動任何資料。
+  required:
+    - targetType
+    - targetId
+    - action
+  properties:
+    targetType:
+      type: string
+      enum:
+        - transaction
+        - debt
+        - settlement
+        - refund
+        - plan
+    targetId:
+      type: string
+      format: uuid
+    parentId:
+      type: string
+      format: uuid
+      description: settlement 時為往來識別、refund 時為原消費識別。
+    action:
+      type: string
+      enum:
+        - edit
+        - delete
+    proposed:
+      type: object
+      additionalProperties: true
+      description: action = edit 時要修改的欄位，形狀同對應的修改請求。
+ChangeImpact:
+  type: object
+  required:
+    - blocked
+    - blockingReasons
+    - effects
+  properties:
+    blocked:
+      type: boolean
+      description: true 表示實際送出此操作會被拒絕。
+    blockingReasons:
+      type: array
+      items:
+        type: object
+        required:
+          - code
+          - message
+        properties:
+          code:
+            $ref: ./shared.yaml#/ErrorCode
+          message:
+            type: string
+            description: 例如「已有退款，請先處理退款」。
+    effects:
+      type: array
+      description: 操作成功時會連帶發生的變化。
+      items:
+        type: object
+        required:
+          - type
+          - message
+        properties:
+          type:
+            type: string
+            enum:
+              - refund
+              - debt
+              - settlement
+              - period
+              - statement_row
+              - statistics
+          refId:
+            type: string
+            format: uuid
+            nullable: true
+          message:
+            type: string
+            description: 例如「2026 年 12 月那一期會回到待處理」「帳單 "書店" 這一列會回到待處理」。

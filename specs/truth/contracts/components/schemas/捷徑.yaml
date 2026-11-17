@@ -1,0 +1,194 @@
+ShortcutToken:
+  type: object
+  description: 一組捷徑設定碼的紀錄。設定碼本身只在產生時出現一次，之後只看得到時間。
+  required:
+    - tokenId
+    - createdAt
+    - lastUsedAt
+  properties:
+    tokenId:
+      type: string
+      format: uuid
+    createdAt:
+      type: string
+      format: date-time
+    lastUsedAt:
+      type: string
+      format: date-time
+      nullable: true
+      description: 最後一次用這組設定碼讀選項或記帳的時間；還沒用過時為 null。
+ShortcutSetup:
+  type: object
+  required:
+    - installUrl
+    - tokens
+  properties:
+    installUrl:
+      type: string
+      nullable: true
+      description: 加入捷徑的連結（iCloud 分享連結）；網站沒有設定時為 null。
+    tokens:
+      type: array
+      description: 還沒撤銷的設定碼，新的在前。
+      items:
+        $ref: '#/ShortcutToken'
+CreatedShortcutToken:
+  type: object
+  required:
+    - token
+    - setupCode
+  properties:
+    token:
+      $ref: '#/ShortcutToken'
+    setupCode:
+      type: string
+      description: '`{網站網址}|{金鑰}`，例如 `https://ledger.example.com|lsk_…`。只出現這一次。'
+ShortcutOptions:
+  type: object
+  required:
+    - categories
+    - categoryMenus
+    - paymentSources
+    - defaults
+  properties:
+    categoryMenus:
+      type: object
+      description: |
+        兩層分類選單，依收支分開：`expense` 是支出分類、`income` 是收入分類。捷徑先選收入或支出，再用對應的選單。
+        選單中的值都是分類標籤，可以原樣送回記帳。
+      required:
+        - expense
+        - income
+      properties:
+        expense:
+          $ref: '#/CategoryMenu'
+        income:
+          $ref: '#/CategoryMenu'
+    categories:
+      type: array
+      description: |
+        未封存支出分類的標籤（一層），依設定頁順序：大類後面緊接它的子類別，子類別寫成「餐飲 › 早餐」。
+        標籤相同時，第 2 個起加「（2）」「（3）」，依建立順序編號。保留給舊版捷徑使用。
+      items:
+        type: string
+    paymentSources:
+      type: array
+      description: 未封存付款來源的標籤，依名稱排列；名稱相同時同上加序號。
+      items:
+        type: string
+    defaults:
+      type: object
+      required:
+        - category
+        - paymentSource
+      properties:
+        category:
+          type: string
+          nullable: true
+          description: 記帳預設分類的標籤；沒有或已封存時為 null。
+        paymentSource:
+          type: string
+          nullable: true
+          description: 記帳預設付款來源的標籤；沒有或已封存時為 null。
+CategoryMenu:
+  type: object
+  description: 一種收支的兩層分類選單。
+  required:
+    - groups
+    - subcategories
+  properties:
+    groups:
+      type: array
+      description: 第一層：未封存的大類標籤，依設定頁順序。
+      items:
+        type: string
+    subcategories:
+      type: object
+      description: |
+        第二層，鍵為 groups 的大類標籤。大類有未封存的子類別時，值的第一個是大類本身（只記到大類），
+        後面接各子類別的標籤（「餐飲 › 早餐」），順序同設定頁；沒有子類別時為空陣列，捷徑直接用大類。
+      additionalProperties:
+        type: array
+        items:
+          type: string
+ShortcutEntryRequest:
+  type: object
+  required:
+    - amount
+  properties:
+    kind:
+      type: string
+      enum:
+        - expense
+        - income
+      default: expense
+      description: 支出或收入；沒有時為支出。收入不記付款方式，帶 paymentSource 或 card 時不使用。
+    amount:
+      description: |
+        整數元，或 Apple Pay 交易的金額文字（例如 `NT$1,234.00`、`$85`、`85 元`）。小數部分必須為 0。
+        帶 NT$、$、TWD、元 以外的貨幣（US$、JP¥、¥、€、£、HK$ 等）時拒絕 422 `FOREIGN_CURRENCY`。
+      oneOf:
+        - type: integer
+        - type: string
+    title:
+      type: string
+      maxLength: 120
+      description: 品項（紀錄的項目）。沒有時用商家。
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家，存進紀錄的商家欄位。Apple Pay 自動化送 Wallet 交易的商家；手動記帳可以留空。
+    category:
+      type: string
+      description: 分類標籤，須是 kind 對應的 categoryMenus 中的值（支出也可用 categories 中的值）。
+    paymentSource:
+      type: string
+      description: 付款來源標籤（ShortcutOptions.paymentSources 其中之一）。只用於支出。
+    card:
+      type: string
+      maxLength: 120
+      description: |
+        Apple Pay 交易的卡片名稱。忽略大小寫與空白後，付款來源名稱的每個詞都出現在卡片名稱中（或反過來）就算對應；
+        有多個對應時取名稱最長的一個，仍無法分出時視為對應不到。只用於支出。
+    transactionDate:
+      type: string
+      format: date
+      description: 記帳日期；沒有時為今天（Asia/Taipei）。
+    note:
+      type: string
+      maxLength: 500
+ShortcutEntryResult:
+  type: object
+  required:
+    - message
+    - transaction
+  properties:
+    message:
+      type: string
+      description: |
+        給捷徑顯示的簡短結果：收支、金額與分類，例如「已記下 支出 $120 餐飲 › 早餐」「已記下 收入 $5,000 獎金」。
+        Apple Pay 的卡片對應不到付款來源時，後面接「。卡片「…」沒有對應的付款來源，請到網站補上」。
+    transaction:
+      $ref: ./shared.yaml#/TransactionSummary
+ShortcutErrorResponse:
+  type: object
+  description: 捷徑端點的錯誤；與 ErrorResponse 相同，另在最上層帶 `message` 方便捷徑直接顯示。
+  required:
+    - error
+    - message
+  properties:
+    message:
+      type: string
+      description: 給捷徑顯示的錯誤說明。
+    error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          $ref: ./shared.yaml#/ErrorCode
+        message:
+          type: string
+        retryable:
+          type: boolean

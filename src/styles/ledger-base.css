@@ -1,0 +1,416 @@
+/* Mantine's package styles are intentionally kept outside the legacy CSS layer. */
+body {
+  color: var(--color-ink);
+  background: var(--color-bg);
+}
+
+/* Keep the ledger app inside the viewport; each region shares the available height. */
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ledger-shell {
+  display: grid;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.desktop-sidebar {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  position: static !important;
+  width: auto !important;
+  min-height: 0;
+}
+
+.topbar {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.app-main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0 !important;
+  height: 100%;
+  margin: 0 !important;
+  overflow: hidden;
+}
+
+.page-wrap {
+  width: min(1180px, calc(100% - 48px));
+  height: 100%;
+  min-height: 0;
+  padding: clamp(12px, 2.4dvh, 28px) 0;
+  overflow: hidden auto;
+}
+
+.overview-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 18px 28px;
+  overflow-y: auto;
+}
+.overview-page > .page-heading { margin: 0; }
+.overview-page .page-heading h1 { margin-top: 0; }
+.overview-page .muted { color: var(--color-muted-strong); }
+.budget-overview-panel { padding: 20px 22px; }
+.budget-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.budget-figure { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+.budget-figure + .budget-figure { padding-left: 24px; border-left: 1px solid var(--color-line); }
+.budget-figure h2, .budget-figure-label { margin: 0; color: var(--color-muted-strong); font-size: 14px; font-weight: 600; }
+.budget-figure h2 a::after { content: ""; position: absolute; inset: 0; }
+.budget-figure:has(h2 a:hover) h2 a, .budget-figure h2 a:focus-visible { color: var(--color-primary-strong); text-decoration: underline; text-underline-offset: 3px; }
+.budget-figure > p { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
+.budget-expense-value, .budget-remaining-value { font-size: clamp(24px, 3vw, 32px); font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.budget-unset { font-weight: 600; color: var(--color-ink) !important; }
+.budget-figure > .budget-pending { margin-top: 2px; color: var(--color-clay); font-weight: 600; }
+.text-link { color: var(--color-primary-strong); font-weight: 600; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.budget-overview-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget-overview-progress { height: 8px; overflow: hidden; margin: 16px 0 8px; border-radius: 99px; background: var(--color-line); }
+.budget-overview-progress span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); }
+.budget-overview-progress span.over { background: var(--color-warn); }
+.budget-overview-foot { min-height: 28px; color: var(--color-muted-strong); font-size: 13px; }
+.overview-spending { padding: 18px 22px; }
+.overview-spending .section-title { margin-bottom: 6px; }
+.overview-spending .section-title h2 { font-size: 16px; }
+/* 載入、失敗、說明與三列同高，資料回來時下方區塊不跳動。 */
+.overview-spending-body { min-height: 132px; }
+.overview-spending-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--color-muted-strong); }
+.overview-spending-message p, p.overview-spending-message { margin: 0; }
+.overview-financial-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
+.overview-financial-item { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 18px; }
+.overview-financial-item + .overview-financial-item { border-left: 1px solid var(--color-line); }
+.overview-financial-item > span { color: var(--color-muted-strong); font-size: 13px; }
+.overview-financial-item > strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.overview-financial-item > small { color: var(--color-muted-strong); font-size: 12px; }
+.overview-financial-item[href]:hover > span, .overview-financial-item[href]:focus-visible > span { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+.overview-page .callout { margin: 0; }
+.action-panel { padding: 18px 22px; }
+.action-panel .section-title, .overview-detail-grid .section-title { margin-bottom: 10px; }
+.overview-page .section-title h2 { margin-bottom: 0; }
+.action-panel .section-title h2, .overview-detail-grid .section-title h2 { font-size: 16px; }
+.action-list { display: flex; flex-direction: column; }
+.action-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(92px, auto); align-items: center; gap: 6px 18px; min-height: 58px; padding: 9px 0; border-bottom: 1px solid var(--color-line); }
+.action-row:last-child { border-bottom: 0; }
+.action-row-main { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.action-row-main strong { flex: 1 1 100%; overflow-wrap: anywhere; }
+.action-row-main span { color: var(--color-muted-strong); font-size: 13px; }
+.action-row-main .overdue { color: var(--color-clay); font-weight: 650; }
+.action-row-amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.action-row-go { justify-self: end; color: var(--color-primary-strong); font-size: 14px; font-weight: 600; white-space: nowrap; }
+a.action-row:hover .action-row-main strong, a.record-row:hover .record-main strong { color: var(--color-primary-strong); }
+.action-row-form { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 10px; padding: 6px 12px 12px; border-radius: 10px; background: var(--color-bg); }
+.action-row-form-actions { display: flex; gap: 8px; }
+.action-row-form > p { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.action-row-hint { color: var(--color-muted-strong); }
+.action-notice { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.notice-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--color-notice-line); border-radius: 12px; color: var(--color-notice-ink); background: var(--color-notice-soft); }
+.notice-banner p { margin: 0; }
+.overview-page > .page-heading { flex-wrap: wrap; align-items: center; }
+.overview-detail-grid .record-row > strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.action-empty { margin: 0; padding: 12px 0 4px; color: var(--color-muted-strong); }
+.overview-detail-grid { grid-template-columns: minmax(220px, .72fr) minmax(0, 1.28fr); gap: 18px; margin-top: 0 !important; }
+.overview-detail-grid > .panel { min-width: 0; padding: 18px 20px; }
+.overview-detail-grid .record-row { min-height: 58px; }
+.overview-detail-grid .record-amount { min-width: 120px; }
+.overview-detail-grid .empty-state { padding: 22px 12px; }
+.overview-detail-grid .empty-state > span { display: none; }
+.overview-detail-grid .empty-state h3 { margin-top: 0; }
+.overview-detail-grid .empty-state p { margin-bottom: 14px; }
+.overview-detail-grid .footnote { display: block; margin: 12px 0 0; color: var(--color-muted-strong); }
+.overview-page > .footnote { margin: -8px 2px 0; }
+.transaction-page > .page-heading { margin-bottom: 12px; }
+/* 明細返回連結（F07）：所有寬度（含寬螢幕觸控）至少 44px 高的點擊範圍，不用負邊距疊到標題上。 */
+.transaction-page .transaction-back-link { min-height: var(--tap-min); margin-bottom: 0; }
+/* 「退款＋項目」按鈕：長項目名稱換行，不撐出畫面。 */
+.refund-open-button { max-width: 100%; height: auto; min-height: var(--button-height); padding-block: 6px; }
+.refund-open-button .mantine-Button-label { white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.transaction-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .85fr); align-content: start; align-items: start; gap: 14px; width: min(100%, 900px); padding: 20px; }
+.transaction-meta { display: grid; grid-column: 1 / -1; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); align-items: baseline; gap: 7px 14px; margin: 0; padding: 0 0 12px; border-bottom: 1px solid var(--color-line); }
+.transaction-meta dt { color: var(--color-muted-strong); font-size: 13px; }
+.transaction-meta dd { min-width: 0; margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.transaction-detail > section { min-width: 0; margin: 0; }
+.transaction-detail > section h2 { margin: 0 0 8px; font-size: 17px; }
+.transaction-amount.editing { grid-column: 1 / -1; }
+.transaction-edit-actions { display: flex; gap: 8px; }
+.transaction-amount > p { margin: 0 0 12px; font-size: clamp(24px, 3vw, 32px); font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.transaction-amount > .transaction-split-total { font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.transaction-refunds { padding-left: 20px; border-left: 1px solid var(--color-line); }
+.transaction-refunds > p { margin: 0 0 10px; color: var(--color-muted-strong); }
+.refund-list { display: flex; flex-direction: column; margin: 0 0 12px; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
+.refund-list > li { padding: 6px 0; border-bottom: 1px solid var(--color-line); }
+.refund-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-variant-numeric: tabular-nums; }
+.refund-line > span { display: flex; flex-direction: column; min-width: 0; font-weight: 600; }
+.refund-line small { color: var(--color-muted-strong); font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
+.refund-actions { display: flex; flex: 0 0 auto; gap: 2px; }
+.refund-confirm { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: var(--color-bg); }
+.refund-confirm p { margin: 0; font-size: 14px; }
+.transaction-detail section .form-error, .transaction-detail section .form-success { margin-top: 8px; }
+.transaction-detail > .transaction-delete { justify-self: start; }
+
+@media (max-width: 920px) {
+  .transaction-detail .mantine-Button-root { min-height: var(--tap-min); }
+}
+
+@media (max-width: 640px) {
+  .transaction-detail { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 12px; }
+  .transaction-meta { grid-template-columns: max-content minmax(0, 1fr); gap: 5px 10px; }
+  .transaction-refunds { padding: 12px 0 0; border-top: 1px solid var(--color-line); border-left: 0; }
+}
+
+@media (max-width: 920px) {
+  .desktop-entry-button { display: none !important; }
+  .mobile-brand > span:last-child { display: inline !important; }
+  .overview-page { gap: 12px; padding-block: 12px 24px; overflow: visible; }
+  .overview-page > .page-heading { margin-bottom: 0; }
+  .overview-page .page-heading h1 { margin-block: 0 3px; }
+  .overview-page .page-heading > div > p:last-child { display: block; }
+  .overview-page .budget-overview-panel, .overview-page .overview-spending { padding: 16px; }
+  .overview-page .action-panel { padding: 14px; }
+  .overview-page .overview-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 0 !important; }
+  .overview-page .overview-detail-grid > .panel { padding: 14px; }
+  .overview-page .overview-detail-grid .empty-state { padding: 18px 8px; }
+  .action-row .mantine-Button-root,
+  .notice-banner .mantine-Button-root,
+  .empty-state .mantine-Button-root,
+  .topbar .account .mantine-Button-root { min-height: var(--tap-min); }
+  .overview-page .text-link,
+  .mobile-brand { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+}
+
+@media (max-width: 920px) {
+  .ledger-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr) calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app-main {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .page-wrap {
+    width: min(100% - 28px, 600px);
+    padding: clamp(8px, 1.6dvh, 16px) 0;
+  }
+
+  .mobile-navigation {
+    position: static !important;
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+
+  body { padding-bottom: 0 !important; }
+  .entry-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 9px; padding-block: 8px; }
+  .entry-section h3,
+  .entry-section .entry-transaction-date,
+  .entry-section .split-share-row,
+  .entry-section > .mantine-Button-root { grid-column: 1 / -1; }
+}
+
+@media (max-height: 700px) {
+  .page-wrap { padding-block: 8px; }
+  .page-heading { margin-bottom: 12px; }
+  .page-heading h1 { font-size: clamp(18px, 3dvh, 22px); }
+  .totals-grid { gap: 10px; margin-bottom: 12px; }
+  .stat-card { min-height: 0; padding: 12px 14px; gap: 5px; }
+  .panel { padding: 14px 16px; }
+  .section-title { margin-bottom: 10px; }
+  .empty-state { padding-block: 16px; }
+  .totals-grid .stat-card { min-height: 72px; }
+  .form-stack { gap: 9px; }
+  .panel h2 { margin-bottom: 10px; }
+  .overview-page { gap: 12px; }
+  .overview-page > .page-heading { margin-bottom: 0; }
+  .overview-page > .page-heading > div > p:last-child { display: block; }
+  .overview-page .overview-detail-grid { gap: 10px; }
+  .overview-page .overview-detail-grid > .panel { padding: 12px; }
+  .overview-page .overview-detail-grid .record-row { min-height: 48px; }
+}
+
+@media (max-width: 920px) and (max-height: 600px) {
+  .entry-sheet { padding: 8px 12px 0; }
+  .entry-sheet-scroll > h2 { margin-bottom: 8px; font-size: 18px; }
+  .entry-type-tabs { margin-bottom: 8px; padding: 3px; }
+  .entry-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; padding: 6px 0; }
+  .entry-section h3 { grid-column: 1 / -1; }
+  .entry-section .entry-transaction-date { grid-column: 1 / -1; }
+  .entry-section { gap: 3px 8px; padding-block: 4px; }
+  .entry-section h3 { display: none; }
+  .entry-section:has(.split-share-row) > p { display: none; }
+  .entry-sheet-actions { padding-block: 4px; }
+}
+
+/* Responsive finishing pass: let the ledger scroll naturally instead of clipping
+   useful sections to a single viewport, especially on phones. */
+@media (max-width: 920px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .ledger-shell {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: 56px minmax(0, 1fr) calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+
+  .app-main {
+    height: auto;
+    min-height: calc(100dvh - 120px);
+    overflow: visible;
+  }
+
+  .page-wrap {
+    height: auto;
+    min-height: 0;
+    padding: 18px 0 28px;
+    overflow: visible;
+  }
+
+  .overview-page .records-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .overview-page .records-layout > .recent-panel { display: block; }
+  .overview-page .footnote { display: block; }
+  .overview-page .empty-state { padding: 18px 8px; }
+  .overview-page .empty-state > span,
+  .overview-page .empty-state p,
+  .overview-page .empty-state .mantine-Button-root { display: initial; }
+  .overview-page .empty-state > span { display: grid; }
+  .overview-page .empty-state p { display: block; }
+  .overview-page .record-row { min-height: 56px; }
+  .overview-page .records-layout > .panel h2 { font-size: 17px; white-space: normal; }
+  .overview-page .records-layout > .panel .section-title { align-items: center; }
+  .overview-page > .recent-panel .section-title .muted { font-size: 12px; }
+
+  .records-layout,
+  .budget-grid { grid-template-columns: minmax(0, 1fr); }
+  .topbar .account { gap: 6px; font-size: 13px; }
+  .mobile-navigation { position: fixed !important; }
+}
+
+@media (max-width: 640px) {
+  .page-wrap { width: calc(100% - 32px); padding-top: 16px; }
+  .page-heading { align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .page-heading h1 { font-size: clamp(18px, 5vw, 20px); }
+  .page-heading p { font-size: 13px; }
+  .overview-page > .page-heading { align-items: flex-start; }
+  .overview-page { gap: 10px; }
+  .overview-page .page-heading { gap: 8px; }
+  .overview-page .budget-overview-panel, .overview-page .overview-spending { padding: 14px; }
+  .overview-page .budget-figures { gap: 12px; }
+  .overview-page .budget-figure + .budget-figure { padding-left: 12px; }
+  .overview-page .budget-figure > p { font-size: 12px; }
+  .overview-page .budget-expense-value,
+  .overview-page .budget-remaining-value { font-size: clamp(18px, 5.6vw, 24px); }
+  .action-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .action-row > .action-row-main { grid-row: span 2; }
+  .action-row > .action-row-amount { align-self: end; }
+  .action-row > .mantine-Button-root { align-self: start; justify-self: end; }
+  .action-row-form { grid-template-columns: minmax(0, 1fr); }
+  .action-row-form-actions .mantine-Button-root[type="submit"] { flex: 1; }
+  .overview-page .overview-financial-item { padding: 10px 12px; }
+  .overview-page .overview-financial-item > strong { font-size: 17px; }
+  .overview-page .overview-financial-item > small { font-size: 12px; }
+  .overview-page .section-title { align-items: center; }
+  .overview-page .section-title h2 { font-size: 16px; }
+  .overview-page .section-title .muted { font-size: 12px; text-align: right; }
+  .overview-page .overview-detail-grid .record-amount { min-width: 0; font-size: 14px; white-space: nowrap; }
+  .overview-page .overview-detail-grid .footnote { font-size: 12px; }
+  .panel { padding: 16px; }
+  .record-row { gap: 10px; }
+  .record-amount { min-width: auto; font-size: 13px; }
+  .record-main strong { font-size: 14px; }
+  .record-main span { font-size: 12px; }
+  .two-fields,
+  .budget-input-grid { grid-template-columns: minmax(0, 1fr); }
+  .mobile-navigation { min-height: calc(68px + env(safe-area-inset-bottom)); }
+  .mobile-navigation a,
+  .mobile-navigation button { min-height: 48px; }
+}
+
+/* 記帳表單：預設值收成一行摘要，開啟就能輸入。 */
+.sheet-backdrop[hidden], .entry-section[hidden] { display: none; }
+.entry-defaults { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 6px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-ink); background: var(--color-bg); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.entry-defaults:hover { border-color: var(--color-line-strong); background: var(--color-primary-soft); }
+.entry-defaults-action { flex: 0 0 auto; color: var(--color-primary-strong); font-weight: 600; }
+.entry-sheet .mantine-Input-input::placeholder { color: var(--color-muted); opacity: 1; }
+.entry-sheet-actions .mantine-Button-root[type="submit"] { flex: 1; }
+
+/* 瀏覽器預設的焦點與選取色也跟著產品走。 */
+a:focus-visible, button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+::selection { color: var(--color-ink); background: var(--color-selection); }
+.desktop-navigation a[aria-current="page"], .sidebar-settings[aria-current="page"] { color: var(--color-primary-strong); }
+
+/* 儲存提示：放在拇指搆得到的下方，並提供連續記帳。 */
+.save-toast { top: auto; bottom: 24px; display: flex; max-width: calc(100vw - 32px); align-items: center; gap: 14px; padding: 6px 8px 6px 16px; }
+.save-toast span { min-width: 0; overflow-wrap: anywhere; }
+.save-toast button { flex: 0 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; color: inherit; background: rgb(0 0 0 / 14%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); font: inherit; font-weight: 700; cursor: pointer; } /* 加深而非提亮：白字對比只升不降；白色內框保留按鈕形狀。 */
+.save-toast button:hover { background: rgb(0 0 0 / 24%); }
+.save-toast button:focus-visible { outline-color: var(--color-on-primary); } /* 有色表面：焦點用 on-fill 色，不用深主色。 */
+
+@media (max-width: 920px) {
+  .mobile-navigation { align-items: stretch; background: var(--color-paper); }
+  .mobile-navigation a, .mobile-navigation button { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; border: 0; border-radius: 12px; color: var(--color-muted-strong); background: none; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  .mobile-navigation svg { width: 22px; height: 22px; }
+  .mobile-navigation a[aria-current="page"], .mobile-navigation button[aria-expanded="true"] { color: var(--color-primary-strong); font-weight: 700; }
+  .mobile-navigation .mobile-entry-action { margin-inline: 4px; color: var(--color-on-primary); background: var(--color-primary-fill); }
+  .mobile-navigation .mobile-entry-action:hover { background: var(--color-primary-fill-hover); }
+  /* 「更多」面板停在底部導覽上方，關閉鈕才不會被蓋住。 */
+  .mobile-navigation { height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+  .sheet-backdrop:not(.entry-backdrop) { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+  .action-row-form .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .action-row-form-actions .mantine-Button-root { min-height: var(--tap-min); }
+  .entry-backdrop { align-items: flex-end; }
+  .more-sheet { padding-bottom: 16px; }
+  .more-sheet > .mantine-Button-root { width: 100%; min-height: var(--tap-min); }
+  .save-toast { bottom: calc(80px + env(safe-area-inset-bottom)); width: max-content; }
+  .entry-type-tabs > button { min-height: var(--tap-min); }
+  .entry-sheet .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .entry-sheet .mantine-Button-root { min-height: var(--tap-min); }
+  .entry-sheet .mantine-SegmentedControl-label { min-height: 40px; display: flex; align-items: center; justify-content: center; }
+}
+
+@media (max-width: 920px) {
+  .records-page .row-actions .mantine-Button-root { min-width: var(--tap-min); min-height: var(--tap-min); }
+}
+
+@media (min-width: 641px) and (max-width: 920px) {
+  .mobile-navigation a,
+  .mobile-navigation button { min-height: var(--tap-min); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+
+/* 金額片段不在「NT$」與數字之間斷行。 */
+.nowrap { white-space: nowrap; }
+
+/* 只給螢幕閱讀器的文字。 */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

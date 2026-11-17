@@ -1,0 +1,483 @@
+DataImportKind:
+  type: string
+  enum:
+    - prototype
+    - full_backup
+  description: prototype＝原型 index.html 匯出的備份（接續）；full_backup＝正式版完整備份（還原）。
+StartDataImportRequest:
+  type: object
+  description: |
+    StartDataImport（multipart/form-data）。系統只讀取使用者提供的檔案，不寫回原型的 localStorage（FR-059）。
+    檔案須全部通過驗證（必要欄位齊全、金額為正整數、日期合法）；失敗時作業記為 rejected、帳本不變，
+    回 422 `BACKUP_INVALID`（備份內容損壞），details.importId 與 details.reasons 說明原因（US10-AC4、AC-15）。
+  required:
+    - kind
+    - file
+  properties:
+    kind:
+      $ref: '#/DataImportKind'
+    file:
+      type: string
+      format: binary
+PrototypeBackup:
+  type: object
+  description: |
+    可接受的原型備份格式（index.html 的 exportBackup）。原型可能沒有 schemaVersion；金額須為正整數元。
+    tx[].category／method／source 為名稱字串，匯入時依名稱對應或建立分類與付款來源。
+  required:
+    - tx
+    - rec
+    - inst
+    - budgets
+  properties:
+    schemaVersion:
+      type: integer
+    exportedAt:
+      type: string
+    tx:
+      type: array
+      items:
+        type: object
+        required:
+          - id
+          - title
+          - date
+          - amount
+        properties:
+          id:
+            oneOf:
+              - type: string
+              - type: number
+          title:
+            type: string
+          date:
+            type: string
+          amount:
+            type: number
+          kind:
+            type: string
+            enum:
+              - expense
+              - income
+          category:
+            type: string
+            nullable: true
+          method:
+            type: string
+            nullable: true
+          source:
+            type: string
+            nullable: true
+    rec:
+      type: array
+      description: 原型固定支出。
+      items:
+        type: object
+        required:
+          - title
+          - amount
+          - day
+        properties:
+          title:
+            type: string
+          amount:
+            type: number
+          day:
+            type: integer
+          kind:
+            type: string
+    inst:
+      type: array
+      description: 原型分期。
+      items:
+        type: object
+        required:
+          - title
+          - amount
+          - total
+          - part
+        properties:
+          title:
+            type: string
+          amount:
+            type: number
+          total:
+            type: integer
+          part:
+            type: integer
+            description: 原型的「目前第幾期」；接續時由使用者確認已處理期數，不推定過去每期已入帳（FR-062）。
+    budgets:
+      type: object
+      description: 原型共用預算（不分月份）；由使用者選擇套用月份（FR-061）。
+      properties:
+        total:
+          type: number
+        incomeExpected:
+          type: number
+          nullable: true
+        categories:
+          type: object
+          additionalProperties:
+            type: number
+    prefs:
+      type: object
+      nullable: true
+      properties:
+        category:
+          type: string
+        method:
+          type: string
+        source:
+          type: string
+DataImportPlanItem:
+  type: object
+  required:
+    - legacyKey
+    - kind
+    - name
+    - amount
+  properties:
+    legacyKey:
+      type: string
+      description: 原型項目在作業內的識別，例如 `inst:0`、`rec:1`。
+    kind:
+      $ref: ./shared.yaml#/PlanKind
+    name:
+      type: string
+    amount:
+      type: integer
+      description: 原型的每期金額。
+    dayOfMonth:
+      type: integer
+      nullable: true
+    totalPeriods:
+      type: integer
+      nullable: true
+    prototypeCurrentPart:
+      type: integer
+      nullable: true
+      description: 原型記錄的「目前第幾期」，只作參考。
+DataImportPreview:
+  type: object
+  description: 預覽內容（FR-060、FR-065）。
+  required:
+    - transactions
+    - plans
+    - budget
+    - unrecognized
+    - replaceSummary
+  properties:
+    transactions:
+      type: object
+      required:
+        - count
+        - expenseCount
+        - expenseTotal
+        - incomeCount
+        - incomeTotal
+      properties:
+        count:
+          type: integer
+        expenseCount:
+          type: integer
+        expenseTotal:
+          type: integer
+        incomeCount:
+          type: integer
+        incomeTotal:
+          type: integer
+    plans:
+      type: array
+      items:
+        $ref: '#/DataImportPlanItem'
+    budget:
+      type: object
+      nullable: true
+      description: 原型共用預算；完整備份時為 null（改看 replaceSummary）。
+      properties:
+        total:
+          type: integer
+          nullable: true
+        expectedIncome:
+          type: integer
+          nullable: true
+        categories:
+          type: object
+          additionalProperties:
+            type: integer
+    unrecognized:
+      type: array
+      description: 無法辨識的項目與原因；不匯入。
+      items:
+        type: object
+        required:
+          - location
+          - reason
+        properties:
+          location:
+            type: string
+            description: 例如 `tx[12]`。
+          reason:
+            type: string
+    replaceSummary:
+      type: object
+      nullable: true
+      description: 完整備份還原時，將被取代的現有資料筆數；原型接續時為 null。
+      required:
+        - transactions
+        - debts
+        - plans
+        - budgets
+        - message
+      properties:
+        transactions:
+          type: integer
+        debts:
+          type: integer
+        plans:
+          type: integer
+        budgets:
+          type: integer
+        message:
+          type: string
+          description: 例如「還原會取代現有的 3 筆收支」（US10-AC7）。
+DataImportPlanChoice:
+  type: object
+  required:
+    - legacyKey
+    - include
+  properties:
+    legacyKey:
+      type: string
+    include:
+      type: boolean
+      description: false 表示不匯入此項目。
+    startMonth:
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: include = true 時必填；固定支出的開始月份或分期第 1 期的月份。
+    dayOfMonth:
+      type: integer
+      minimum: 1
+      maximum: 31
+      description: 分期的每期扣款日（原型沒有此欄位）；固定支出沿用原型 day。
+    processedPeriods:
+      type: integer
+      minimum: 0
+      description: 分期 include = true 時必填；已處理期數以 carried_over 標記，不產生交易。
+DataImportChoices:
+  type: object
+  description: SetDataImportChoices。整組取代先前的選擇。
+  properties:
+    budgetMonth:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      nullable: true
+      description: 原型共用預算套用的月份（FR-061）；原型有預算時，確認前必須選擇。
+    plans:
+      type: array
+      items:
+        $ref: '#/DataImportPlanChoice'
+DataImportDiffReport:
+  type: object
+  description: 接續完成後的差異報告（FR-064）。
+  required:
+    - source
+    - imported
+    - differences
+  properties:
+    source:
+      type: object
+      required:
+        - transactionCount
+        - transactionTotal
+      properties:
+        transactionCount:
+          type: integer
+        transactionTotal:
+          type: integer
+    imported:
+      type: object
+      required:
+        - transactionCount
+        - transactionTotal
+      properties:
+        transactionCount:
+          type: integer
+        transactionTotal:
+          type: integer
+    unrecognized:
+      type: array
+      description: 原型資料中無法辨識、未匯入的項目。
+      items:
+        type: object
+        required:
+          - key
+        properties:
+          key:
+            type: string
+    differences:
+      type: array
+      description: 每一筆差異與說明；沒有差異時為空陣列。
+      items:
+        type: object
+        required:
+          - location
+          - explanation
+        properties:
+          location:
+            type: string
+          explanation:
+            type: string
+DataImport:
+  type: object
+  description: GetDataImportPreview。
+  required:
+    - importId
+    - kind
+    - status
+    - fileName
+    - alreadyImported
+    - preview
+    - pendingChoices
+    - choices
+    - diffReport
+    - version
+    - createdAt
+    - completedAt
+  properties:
+    importId:
+      type: string
+      format: uuid
+    kind:
+      $ref: '#/DataImportKind'
+    status:
+      type: string
+      enum:
+        - previewing
+        - cancelled
+        - rejected
+        - completed
+      description: 預覽中／已取消／已拒絕／已完成。
+    fileName:
+      type: string
+    alreadyImported:
+      type: boolean
+      description: 原型接續時，同一來源檔案指紋已完成過（預覽標示「此批資料已匯入」，US10-AC5）。
+    preview:
+      $ref: '#/DataImportPreview'
+    pendingChoices:
+      type: array
+      description: 確認前仍需選擇的事項，例如 `budgetMonth`、`plans:inst:0`。
+      items:
+        type: string
+    choices:
+      $ref: '#/DataImportChoices'
+    diffReport:
+      type: object
+      allOf:
+        - $ref: '#/DataImportDiffReport'
+      nullable: true
+      description: 完成後提供；原始備份保留於伺服器（FR-064）。
+    version:
+      $ref: ./shared.yaml#/Version
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+    completedAt:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Timestamp
+      nullable: true
+FullBackup:
+  type: object
+  description: |
+    ExportBackup 的正式版完整備份格式（JSON）。以 format + schemaVersion 與原型備份區分；
+    還原時須整份通過驗證，確認後整本取代帳本（FR-065）。各陣列元素保留識別與所有關聯欄位，可完整重建帳本。
+  required:
+    - format
+    - schemaVersion
+    - exportedAt
+    - ledger
+    - categories
+    - paymentSources
+    - counterparties
+    - transactions
+    - refunds
+    - debts
+    - settlements
+    - budgets
+    - plans
+    - statementImports
+  properties:
+    format:
+      type: string
+      enum:
+        - personal-ledger-backup
+    schemaVersion:
+      type: integer
+      enum:
+        - 2
+      description: 原型備份使用 schemaVersion 1 且沒有 format，正式版從 2 起。
+    exportedAt:
+      $ref: ./shared.yaml#/Timestamp
+    ledger:
+      type: object
+      description: 記帳預設值。
+      additionalProperties: true
+    categories:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    paymentSources:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    counterparties:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    transactions:
+      type: array
+      description: 收支（含代墊付款付款合計）。
+      items:
+        type: object
+        additionalProperties: true
+    refunds:
+      type: array
+      description: 退款與各對象分配。
+      items:
+        type: object
+        additionalProperties: true
+    debts:
+      type: array
+      description: 往來（含代墊、他人代付、退款應退還）。
+      items:
+        type: object
+        additionalProperties: true
+    settlements:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    budgets:
+      type: array
+      description: 各月份預算與分類預算。
+      items:
+        type: object
+        additionalProperties: true
+    plans:
+      type: array
+      description: 計畫、狀態變更與已具體化的各期。
+      items:
+        type: object
+        additionalProperties: true
+    statementImports:
+      type: array
+      description: 帳單匯入批次與各列處理結果。
+      items:
+        type: object
+        additionalProperties: true

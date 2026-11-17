@@ -1,0 +1,198 @@
+RecordTransactionRequest:
+  type: object
+  description: |
+    RecordTransaction（一般收入或支出）。支出未填 categoryId／paymentMethod／paymentSourceId 時帶入記帳預設值（US1-AC3）；
+    帶入後仍缺分類 → 422 `REQUIRED_FIELD_MISSING`。收入的分類可為 null，付款管道與來源不適用。
+  required:
+    - kind
+    - amount
+    - title
+    - transactionDate
+  properties:
+    kind:
+      type: string
+      enum:
+        - income
+        - expense
+    amount:
+      $ref: ./shared.yaml#/Amount
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    categoryId:
+      type: string
+      format: uuid
+      description: 須與 kind 同類型且未封存（Category I1、I2）。
+    paymentMethod:
+      $ref: ./shared.yaml#/PaymentMethod
+    paymentSourceId:
+      type: string
+      format: uuid
+      description: 須存在且未封存。
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家（選填），例如「全家」。只有一般收入與一般支出有商家。
+    note:
+      type: string
+      maxLength: 500
+EditTransactionRequest:
+  type: object
+  description: |
+    EditTransaction。只送要修改的欄位（至少一個）。
+    - 代墊付款不可在此改金額（422 `SPLIT_PAYMENT_REQUIRES_GROUP_EDIT`），改用 PUT /split-payments/{transactionId}；其他欄位可在此修改。
+    - 有退款的支出：新 amount ≥ 累計退款，否則 409 `AMOUNT_BELOW_REFUNDED`（FR-086）。
+    - 他人代付：新 amount ≥ 對應往來已歸還金額，否則 409 `AMOUNT_BELOW_REPAID`；成功時往來原始金額同步（FR-033）。
+    - kind 只能在 income 與 expense 間切換，且紀錄沒有退款、未連到期、未對帳；否則 409 `KIND_CHANGE_BLOCKED`。切換時 categoryId 必須同時改為新類型的分類。
+    - 改記帳日期到別月時，歸屬月份隨之改變。
+    - merchant 送 null 或空字串表示清除商家。代墊付款與他人代付沒有商家，帶 merchant 時 422 `VALIDATION_FAILED`。
+  minProperties: 1
+  properties:
+    kind:
+      type: string
+      enum:
+        - income
+        - expense
+    amount:
+      $ref: ./shared.yaml#/Amount
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    categoryId:
+      type: string
+      format: uuid
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/PaymentMethod
+      nullable: true
+    paymentSourceId:
+      type: string
+      format: uuid
+      nullable: true
+    merchant:
+      type: string
+      maxLength: 120
+      nullable: true
+    note:
+      type: string
+      maxLength: 500
+      nullable: true
+SplitShareInput:
+  type: object
+  required:
+    - counterparty
+    - amount
+  properties:
+    counterparty:
+      $ref: ./shared.yaml#/CounterpartyInput
+    amount:
+      $ref: ./shared.yaml#/Amount
+RecordSplitPaymentRequest:
+  type: object
+  description: |
+    RecordSplitPayment。整組建立個人消費（= selfShare）與每個對象一筆 advanced 往來（FR-029～FR-032）。
+    paymentTotal 必須 = selfShare + Σ shares.amount，否則 422 `SPLIT_TOTAL_MISMATCH`，不寫入任何消費或往來。
+    同一付款中同一對象只能出現一次。
+  required:
+    - paymentTotal
+    - selfShare
+    - shares
+    - title
+    - transactionDate
+  properties:
+    paymentTotal:
+      $ref: ./shared.yaml#/Amount
+    selfShare:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    shares:
+      type: array
+      minItems: 1
+      description: 至少一位代墊對象，否則 422 `SPLIT_SHARE_REQUIRED`；分攤額須 > 0，否則 422 `SPLIT_SHARE_AMOUNT_INVALID`。
+      items:
+        $ref: '#/SplitShareInput'
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    categoryId:
+      type: string
+      format: uuid
+      description: 支出分類；省略時帶入預設值。
+    paymentMethod:
+      $ref: ./shared.yaml#/PaymentMethod
+    paymentSourceId:
+      type: string
+      format: uuid
+    note:
+      type: string
+      maxLength: 500
+EditSplitShareInput:
+  type: object
+  description: 既有分攤以 debtId 指定；新增對象以 counterparty 指定。兩者擇一。
+  required:
+    - amount
+  properties:
+    debtId:
+      type: string
+      format: uuid
+    counterparty:
+      $ref: ./shared.yaml#/CounterpartyInput
+    amount:
+      $ref: ./shared.yaml#/Amount
+EditSplitPaymentRequest:
+  type: object
+  description: |
+    EditSplitPayment。整組取代付款合計、自己分攤與各對象分攤；未列出的既有分攤視為移除。任一條件不成立則全部維持舊值（CP5）。
+    - paymentTotal = selfShare + Σ shares.amount，否則 422 `SPLIT_TOTAL_MISMATCH`。
+    - 每個既有分攤的新金額 ≥ 該往來已結清 + 已退款抵減，否則 409 `SHARE_BELOW_SETTLED`。
+    - 被移除的分攤，其往來不得有結清或退款抵減，否則 409 `RELATED_DEBT_HAS_SETTLEMENTS`。
+    - paymentTotal ≥ 累計退款；selfShare 與各分攤 ≥ 已分配到它的累計退款，否則 409 `AMOUNT_BELOW_REFUNDED`（FR-086）。
+  required:
+    - paymentTotal
+    - selfShare
+    - shares
+  properties:
+    paymentTotal:
+      $ref: ./shared.yaml#/Amount
+    selfShare:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    shares:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/EditSplitShareInput'
+RecordPaidByOtherRequest:
+  type: object
+  description: RecordPaidByOther。整組建立個人消費與對代付對象的 paid_by_other 待歸還往來（FR-031、FR-035）。
+  required:
+    - payer
+    - amount
+    - title
+    - transactionDate
+  properties:
+    payer:
+      $ref: ./shared.yaml#/CounterpartyInput
+    amount:
+      $ref: ./shared.yaml#/Amount
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    categoryId:
+      type: string
+      format: uuid
+      description: 支出分類；省略時帶入預設值。
+    note:
+      type: string
+      maxLength: 500

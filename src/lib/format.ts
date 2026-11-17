@@ -1,0 +1,25 @@
+const money = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
+
+export const taipeiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
+
+export const plainAmount = (value: number) => money.format(Math.abs(value));
+
+export const ntd = (value: number) => `NT$ ${plainAmount(value)}`;
+
+// 退款超過消費時，已使用可能是負的。
+export const signedNtd = (value: number) => `${value < 0 ? "−" : ""}${ntd(value)}`;
+
+// 畫面上的日期一律寫成「11 月 25 日」；不是今年的才加上年份。
+export function shortDate(value: string) {
+  const label = `${Number(value.slice(5, 7))} 月 ${Number(value.slice(8, 10))} 日`;
+  return value.slice(0, 4) === taipeiToday().slice(0, 4) ? label : `${value.slice(0, 4)} 年 ${label}`;
+}
+
+// 月曆日期格的金額：一萬以上改以千為單位取整數寫成「15k」，一百萬以上寫成「1.2M」（002 FR-008）。
+export function calendarAmount(value: number): string {
+  const absolute = Math.abs(value);
+  if (absolute < 10_000) return money.format(absolute);
+  const thousands = Math.round(absolute / 1_000);
+  if (thousands < 1_000) return `${thousands}k`;
+  return `${Math.round(absolute / 100_000) / 10}M`;
+}

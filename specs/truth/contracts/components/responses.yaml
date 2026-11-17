@@ -1,0 +1,42 @@
+Unauthenticated:
+  description: 未登入或 session 已失效（UNAUTHENTICATED）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+AccessDenied:
+  description: 目標資料屬於其他使用者的帳本（ACCESS_DENIED，「無權存取此資料」，CP1）。帳本內容不變。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+NotFound:
+  description: 目標資料不存在（各資源的 *_NOT_FOUND）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+Unprocessable:
+  description: 輸入或業務規則不成立（欄位錯誤、金額不正確、合計不符等）。所有被涉及的資料維持不變（CP5）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+Conflict:
+  description: 與目前狀態衝突（版本衝突、已入帳、已有退款或結清、同鍵不同內容等）。所有被涉及的資料維持不變（CP5）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+PreconditionRequired:
+  description: 缺少 If-Match 版本（PRECONDITION_REQUIRED）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse
+ServiceUnavailable:
+  description: 暫時無法保存（SERVICE_UNAVAILABLE，retryable = true）。未提交任何資料，可用同一 Idempotency-Key 重試（CP7、FR-080）。
+  content:
+    application/json:
+      schema:
+        $ref: ./schemas/shared.yaml#/ErrorResponse

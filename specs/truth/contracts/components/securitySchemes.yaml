@@ -1,0 +1,9 @@
+sessionCookie:
+  type: apiKey
+  in: cookie
+  name: better-auth.session_token
+  description: Better Auth 的資料庫 session cookie（實際名稱依 Better Auth 設定，正式環境可能帶 `__Secure-` 前綴）。每個請求都完整驗證 session，帳本歸屬取自 session。
+shortcutToken:
+  type: http
+  scheme: bearer
+  description: iPhone 捷徑的設定碼金鑰（設定碼 `|` 之後的部分）。只能用在 `/shortcut/*`；帳本歸屬取自設定碼所屬帳號。撤銷後無效。

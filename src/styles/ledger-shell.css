@@ -1,0 +1,103 @@
+/* ── 版面骨架：頂列＋頁首帶＋內容＋頁尾帶 ──────────────────────────────
+   桌面：整個視窗捲動，捲軸在視窗最右邊從上到下一整條。側欄固定，頂列、頁首帶與頁尾帶
+   用 sticky 停在畫面上；內容隨視窗滿版，兩側只留 --page-gutter。
+   頁首帶一律一行、同一個高度：返回連結、標題、一行說明在左，月份或動作在右。 */
+.page-heading h1 { margin: 0; }
+.page-heading p { margin: 4px 0 0; color: var(--color-muted-strong); font-size: 14px; }
+.page-heading > div:first-child { min-width: 0; }
+.budget-message, .budget-callout { margin: 0; }
+.app-footer { display: flex; align-items: center; gap: 12px; color: var(--color-muted); font-size: 13px; }
+.app-footer p { margin: 0; }
+
+@media (min-width: 921px) {
+  html { height: auto; min-height: 100%; overflow: hidden auto; scroll-padding-block: 84px 52px; }
+  body { height: auto; min-height: 100%; overflow: visible; }
+  .ledger-shell { display: block; height: auto; min-height: 100dvh; padding-left: 230px; overflow: visible; }
+  .desktop-sidebar { position: fixed !important; inset: 0 auto 0 0; width: 230px !important; height: 100dvh; }
+  .topbar { display: none !important; }
+  .app-main { display: flex; flex-direction: column; height: auto; min-height: 100dvh !important; overflow: visible; }
+  .page-wrap, .overview-page {
+    display: flex; flex: 1 0 auto; flex-direction: column; gap: 16px;
+    width: 100%; height: auto; min-height: 0; margin: 0;
+    padding: 0 var(--page-gutter) 32px; overflow: visible;
+  }
+  .page-wrap > .page-heading {
+    position: sticky; z-index: 6; top: 0;
+    flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 24px;
+    min-height: 72px; margin: 0 calc(-1 * var(--page-gutter)) 8px;
+    padding: 20px var(--page-gutter) 12px;
+    border-bottom: 1px solid var(--color-line); background: var(--color-paper);
+  }
+  .page-wrap > .page-heading > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  .page-wrap > .page-heading h1 { font-size: 24px; line-height: 1.3; }
+  .page-wrap > .page-heading p { margin: 0; line-height: 1; }
+  .page-wrap > .page-heading .debt-back-link { align-self: center; margin: 0 -4px 0 -6px; }
+  /* 標題列固定從上方 20px 起，不受說明字型影響；右邊的動作對齊整條帶子的中線。 */
+  .page-wrap > .page-heading > :last-child:not(:first-child) { display: flex; flex: none; align-self: center; align-items: center; gap: 8px; margin-top: -8px; }
+  .app-footer { position: sticky; z-index: 6; bottom: 0; flex: none; min-height: 40px; padding: 8px var(--page-gutter); border-top: 1px solid var(--color-line); background: var(--color-paper); }
+  .save-toast { bottom: 56px; }
+}
+
+@media (max-width: 920px) {
+  .app-footer { padding: 14px 16px 18px; border-top: 1px solid var(--color-line); font-size: 12px; }
+}
+
+/* 月份切換：總覽、所有紀錄、月預算、固定與分期共用一個樣子。 */
+.month-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.month-switcher { display: inline-flex; flex: none; align-items: center; height: 36px; overflow: hidden; border: 1px solid var(--color-control); border-radius: 8px; background: var(--color-paper); }
+.month-switcher .mantine-ActionIcon-root { width: 34px; height: 34px; min-width: 34px; min-height: 34px; border-radius: 0; color: var(--color-muted-strong); }
+.month-switcher .mantine-ActionIcon-root:disabled { background: transparent; color: var(--color-muted); opacity: .45; }
+.month-switcher-label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-inline: 1px solid var(--color-line); color: var(--color-ink); font-size: 14px; }
+.month-switcher-label strong { min-width: 6.6em; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.month-switcher-label svg { flex: none; color: var(--color-muted-strong); }
+.month-switcher-label:hover, .month-switcher .mantine-ActionIcon-root:hover:not(:disabled) { background: var(--color-bg); }
+.month-switcher-label:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.month-picker-return { flex: none; }
+
+@media (max-width: 920px) {
+  .month-switcher { height: calc(var(--tap-min) + 2px); }
+  .month-switcher .mantine-ActionIcon-root, .month-switcher-label { height: var(--tap-min); }
+  .month-switcher .mantine-ActionIcon-root { width: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
+  .month-picker-return { min-height: var(--tap-min); }
+}
+@media (max-width: 640px) {
+  .page-heading { flex-wrap: wrap; }
+  .page-heading > .month-picker { width: 100%; justify-content: space-between; }
+  .page-heading > .month-picker .month-switcher { margin-left: auto; }
+}
+
+/* 手機：內容不多時，頁尾一樣落在底部導覽上方。 */
+@media (max-width: 920px) {
+  .app-main { display: flex; flex-direction: column; }
+  .app-main > .page-wrap { flex: 1 0 auto; }
+}
+
+/* 外觀切換：圖示跟著目前實際的配色，淺色顯示太陽、深色顯示月亮。 */
+.color-scheme-trigger { color: var(--color-muted-strong); }
+:root[data-mantine-color-scheme="dark"] .color-scheme-sun, :root:not([data-mantine-color-scheme="dark"]) .color-scheme-moon { display: none; }
+@media (max-width: 920px) {
+  .color-scheme-trigger { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
+}
+
+/* 桌面側欄：品牌、記一筆與搜尋、導覽、設定、帳號。 */
+@media (min-width: 921px) {
+  .desktop-sidebar { gap: 16px; padding-top: 20px; }
+  .desktop-sidebar .brand { min-height: 32px; }
+  .sidebar-actions { display: flex; min-height: 84px; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .sidebar-actions .desktop-entry-button { min-height: 40px; }
+  .sidebar-search .mantine-Input-input { background: var(--color-bg); }
+  .desktop-navigation { gap: 2px; }
+  .desktop-navigation a, .sidebar-settings { min-height: 42px; }
+  .sidebar-settings { margin-top: auto; border-top: 0; border-radius: 10px; }
+  .sidebar-account { display: flex; align-items: center; gap: 4px; padding: 8px 0 0 12px; border-top: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 14px; }
+  .sidebar-account > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar-account .mantine-Button-root { padding-inline: 10px; color: var(--color-muted-strong); }
+}
+@media (max-width: 920px) {
+  .sidebar-actions, .sidebar-account { display: none; }
+}
+@media (min-width: 921px) {
+  /* 矮螢幕時側欄自己捲動，設定與帳號不會被切掉。 */
+  .desktop-sidebar { overflow-y: auto; overscroll-behavior: contain; }
+}
+

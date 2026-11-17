@@ -1,0 +1,38 @@
+/* 元件庫的底色、文字與外框跟著帳本的色票走，淺色與深色都一樣。 */
+html:root[data-mantine-color-scheme] {
+  --mantine-color-body: var(--color-paper);
+  --mantine-color-text: var(--color-ink);
+  --mantine-color-default: var(--color-paper);
+  --mantine-color-default-hover: var(--color-bg);
+  --mantine-color-default-color: var(--color-ink);
+  --mantine-color-default-border: var(--color-control);
+  --mantine-color-placeholder: var(--color-muted);
+  --mantine-color-dimmed: var(--color-muted);
+  --mantine-color-error: var(--color-error);
+}
+
+/* 輸入框：control 邊界達 3:1；錯誤時邊界轉為錯誤色。
+   取得焦點一律用焦點色，並以 inset shadow 加粗成 2px，不改變欄位尺寸。
+   錯誤仍由欄位下方的文字與符號表示，避免紅框與焦點框混色。 */
+.mantine-Input-input { --input-bg: var(--color-paper); --input-bd: var(--color-control); --input-bd-focus: var(--color-focus); }
+html .mantine-Input-wrapper[data-error] .mantine-Input-input { --input-bd: var(--color-error); }
+html .mantine-Input-wrapper .mantine-Input-input:focus,
+html .mantine-Input-wrapper .mantine-Input-input:focus-within,
+html .mantine-Input-wrapper[data-error] .mantine-Input-input:focus,
+html .mantine-Input-wrapper[data-error] .mantine-Input-input:focus-within { --input-bd: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
+
+/* 鍵盤焦點：Mantine 預設用 primary filled，Dark 下對比不足；統一為 2px 焦點色、外距 2px。 */
+html .mantine-focus-auto:focus-visible,
+html .mantine-focus-always:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+html .mantine-SegmentedControl-input[data-focus-ring]:focus:focus-visible + .mantine-SegmentedControl-label { --segmented-control-outline: 2px solid var(--color-focus); }
+html .mantine-Switch-input:focus-visible + .mantine-Switch-track { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* 選單 hover 底色跟著帳本色票；Mantine Dark 預設灰 #424242 會讓錯誤色選項降到 4.5:1 以下。 */
+.mantine-Menu-item { --menu-item-hover: var(--color-bg); }
+
+/* 錯誤訊息前加警示符號：空字串 content + mask，不會被朗讀，只作為非顏色線索。 */
+.form-error, .mantine-InputWrapper-error { --error-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='7' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E"); }
+.form-error::before, .mantine-InputWrapper-error::before {
+  content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-inline-end: 0.35em; vertical-align: -0.16em;
+  background: currentColor; -webkit-mask: var(--error-icon) center / contain no-repeat; mask: var(--error-icon) center / contain no-repeat;
+}

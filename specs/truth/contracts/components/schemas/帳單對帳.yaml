@@ -1,0 +1,282 @@
+ColumnMapping:
+  type: object
+  description: 帳單欄位對應，值為 CSV 標題列中的欄位名稱。
+  required:
+    - date
+    - amount
+    - description
+  properties:
+    date:
+      type: string
+    amount:
+      type: string
+    description:
+      type: string
+StartStatementImportRequest:
+  type: object
+  description: |
+    StartStatementImport（multipart/form-data）。伺服器解析 UTF-8（含 BOM）、逗號或分號分隔的 CSV。
+    付款來源須存在且未封存（422 `PAYMENT_SOURCE_UNAVAILABLE`）；無法辨識或對應出日期、金額、摘要欄位時 422 `STATEMENT_COLUMNS_MISSING`。
+  required:
+    - paymentSourceId
+    - file
+  properties:
+    paymentSourceId:
+      type: string
+      format: uuid
+    file:
+      type: string
+      format: binary
+    columnMapping:
+      type: string
+      description: 選填，ColumnMapping 的 JSON 字串；省略時自動判斷。
+StatementRowStatus:
+  type: string
+  enum:
+    - pending
+    - suspected_match
+    - linked
+    - backfilled
+    - ignored
+    - refund_pending
+    - refund_resolved
+    - unprocessable
+    - duplicate
+  description: |
+    待處理／疑似相符／已連結／已補記／已忽略／退款待處理／已轉退款／無法處理／重複。
+    疑似相符不算已完成對帳（FR-054、StatementImport I2）。預覽中的批次顯示的是暫定判定，確認時才保存。
+StatementRow:
+  type: object
+  required:
+    - rowId
+    - rowNumber
+    - rawCells
+    - transactionDate
+    - amount
+    - nature
+    - description
+    - status
+    - reason
+    - previousResult
+    - transactionId
+    - refundId
+    - candidates
+  properties:
+    rowId:
+      type: string
+      format: uuid
+    rowNumber:
+      type: integer
+      minimum: 1
+      description: 在檔案中的資料列序號（不含標題列）。
+    rawCells:
+      type: object
+      additionalProperties:
+        type: string
+      description: 原始欄位內容，key 為欄位名稱。
+    transactionDate:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+      description: 正規化後日期（含民國日期）；非法日曆日期為 null。
+    amount:
+      type: integer
+      minimum: 1
+      nullable: true
+      description: 正規化後金額的絕對值；含小數或無法解析時為 null。
+    nature:
+      type: string
+      enum:
+        - charge
+        - refund
+      nullable: true
+      description: 負數或括號金額為 refund（FR-057），不轉成正數支出。
+    description:
+      type: string
+    status:
+      $ref: '#/StatementRowStatus'
+    reason:
+      type: string
+      nullable: true
+      description: 無法處理的原因，例如「日期不存在」「金額含小數」（FR-055、US9-AC8）；重複時為「已處理過」。
+    previousResult:
+      type: object
+      nullable: true
+      description: status = duplicate 時，同一付款來源先前處理過此列的結果；沿用、不再建立交易（AC-12）。
+      required:
+        - batchId
+        - rowId
+        - status
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        rowId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/StatementRowStatus'
+    transactionId:
+      type: string
+      format: uuid
+      nullable: true
+      description: linked 或 backfilled 時的交易。
+    refundId:
+      type: string
+      format: uuid
+      nullable: true
+      description: refund_resolved 時建立的退款。
+    candidates:
+      type: array
+      description: 待處理或疑似相符時，同付款來源、金額完全相等的候選交易（代墊付款以付款合計比對，FR-055、FR-056）；已對帳的交易不列入。
+      items:
+        $ref: ./shared.yaml#/TransactionSummary
+StatementRowCounts:
+  type: object
+  description: 各狀態的列數。
+  additionalProperties:
+    type: integer
+    minimum: 0
+StatementImportSummary:
+  type: object
+  required:
+    - batchId
+    - paymentSource
+    - fileName
+    - status
+    - rowCount
+    - dateFrom
+    - dateTo
+    - counts
+    - createdAt
+    - confirmedAt
+    - version
+  properties:
+    batchId:
+      type: string
+      format: uuid
+    paymentSource:
+      $ref: ./shared.yaml#/PaymentSourceRef
+    fileName:
+      type: string
+    status:
+      type: string
+      enum:
+        - previewing
+        - confirmed
+      description: 預覽中／已確認。
+    rowCount:
+      type: integer
+      minimum: 0
+    dateFrom:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+    dateTo:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+    counts:
+      $ref: '#/StatementRowCounts'
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+    confirmedAt:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Timestamp
+      nullable: true
+    version:
+      $ref: ./shared.yaml#/Version
+StatementImport:
+  description: GetImportBatch。預覽時呈現欄位、筆數、日期範圍與選定來源（FR-052）。
+  allOf:
+    - $ref: '#/StatementImportSummary'
+    - type: object
+      required:
+        - detectedColumns
+        - columnMapping
+        - rows
+      properties:
+        detectedColumns:
+          type: array
+          items:
+            type: string
+        columnMapping:
+          $ref: '#/ColumnMapping'
+        rows:
+          type: array
+          items:
+            $ref: '#/StatementRow'
+StatementImportList:
+  type: object
+  required:
+    - items
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/StatementImportSummary'
+LinkRowRequest:
+  type: object
+  description: |
+    LinkImportRow。列須為待處理或疑似相符（409 `ROW_ALREADY_PROCESSED`）；
+    目標交易的付款來源 = 批次來源（422 `PAYMENT_SOURCE_MISMATCH`）；列金額 = 目標金額，代墊付款用付款合計（422 `AMOUNT_MISMATCH`）；
+    目標交易未被其他帳單列連結（409 `TRANSACTION_ALREADY_RECONCILED`，一筆交易只對應一列2026-11-07 定案，見 specs/plans/003-zero-budget/spec.md 澄清紀錄）。
+  required:
+    - transactionId
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+BackfillRowRequest:
+  type: object
+  description: BackfillImportRow。建立一筆支出（來源 csv、付款來源 = 批次來源、記帳日期 = 列日期、金額 = 列金額）並標為已對帳。同一列不可再補記（409 `ROW_ALREADY_PROCESSED`）。
+  required:
+    - categoryId
+  properties:
+    categoryId:
+      type: string
+      format: uuid
+    title:
+      type: string
+      minLength: 1
+      maxLength: 120
+      description: 預設為列摘要。
+ResolveRefundRowRequest:
+  type: object
+  description: |
+    ResolveRefundRow。列須為退款待處理（409 `ROW_NOT_PENDING_REFUND`）。
+    以列日期為退款日期、列金額為退款金額，依 RefundRequest 規則建立退款；代墊付款須提供 selfAmount 與 allocations。
+  required:
+    - transactionId
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+      description: 原消費。
+    selfAmount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    allocations:
+      type: array
+      items:
+        $ref: ./shared.yaml#/RefundAllocationInput
+RowActionResult:
+  type: object
+  required:
+    - row
+    - batch
+    - transaction
+  properties:
+    row:
+      $ref: '#/StatementRow'
+    batch:
+      $ref: '#/StatementImportSummary'
+    transaction:
+      type: object
+      allOf:
+        - $ref: ./shared.yaml#/Transaction
+      nullable: true
+      description: 連結、補記或轉退款後的交易；忽略時為 null。

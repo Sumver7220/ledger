@@ -1,0 +1,18 @@
+export const paymentMethods = [
+  { value: "cash", label: "現金" },
+  { value: "credit_card", label: "信用卡" },
+  { value: "line_pay", label: "LINE Pay" },
+  { value: "bank_transfer", label: "銀行轉帳" },
+  { value: "other", label: "其他" },
+];
+
+export const paymentMethodLabel = (value: string | null | undefined) =>
+  paymentMethods.find((item) => item.value === value)?.label ?? "未指定";
+
+// 付款來源的類型決定預設付款方式；記帳面板與固定／分期表單共用，避免信用卡扣款被存成現金（F01、R01）。
+export function suggestedPaymentMethod(sourceType: string | null | undefined) {
+  if (sourceType === "credit_card") return "credit_card";
+  if (sourceType === "bank_account") return "bank_transfer";
+  if (sourceType === "cash" || !sourceType) return "cash";
+  return "other";
+}

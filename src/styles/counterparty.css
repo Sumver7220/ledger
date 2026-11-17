@@ -1,0 +1,37 @@
+/* 記帳表單的對象欄位：輸入現有的名字時，說清楚會記到誰。 */
+.counterparty-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.entry-section > .counterparty-field, .entry-section > .mantine-SegmentedControl-root { grid-column: 1 / -1; }
+.entry-section .split-share-row { align-items: start; }
+.counterparty-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; color: var(--color-muted-strong); font-size: 13px; }
+.counterparty-hint button { min-height: 28px; padding: 0; border: 0; color: var(--color-primary-strong); background: none; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@media (max-width: 920px) {
+  .debt-page .mantine-Button-root, .debt-detail-page .mantine-Button-root { min-height: var(--tap-min); }
+  .debt-back-link { min-height: var(--tap-min); }
+  .debt-detail-actions > .text-link { min-height: var(--tap-min); }
+  .settlement-form .mantine-Input-input, .settlement-edit-form .mantine-Input-input, .debt-edit-form .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .counterparty-hint button { min-height: var(--tap-min); }
+}
+@media (max-width: 640px) {
+  .debt-page, .debt-detail-page { gap: 12px; }
+  .debt-page > .page-heading { align-items: flex-start; }
+  .debt-page .budget-figures { gap: 12px; }
+  .debt-page .budget-figure + .budget-figure { padding-left: 12px; }
+  .debt-summary-value { font-size: clamp(18px, 5.6vw, 24px); }
+  /* 手機：動作收在金額下方的右欄，不另起一整行。 */
+  .debt-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main amount" "main action"; align-items: start; gap: 2px 12px; padding-inline: 2px; }
+  .debt-row-main { grid-area: main; }
+  .debt-row-amount { grid-area: amount; }
+  .debt-row-action { grid-area: action; }
+  .debt-row-action:empty { display: none; }
+  .debt-row-action .mantine-Button-root { padding-inline: 6px; }
+  .debt-figures { grid-template-columns: minmax(0, 1fr); }
+  .debt-figure-rest { padding-top: 12px; padding-left: 0; border-top: 1px solid var(--color-line); border-left: 0; }
+  .debt-figure > strong { font-size: 15px; }
+  .debt-figure-main > strong { font-size: clamp(24px, 7vw, 28px); }
+  .debt-edit-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 359px) {
+  .settlement-form-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
