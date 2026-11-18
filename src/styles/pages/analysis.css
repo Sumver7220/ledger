@@ -180,3 +180,13 @@
 .analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in srgb, var(--color-expense) 42%, var(--color-paper)); }
 .analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in srgb, var(--color-income) 42%, var(--color-paper)); }
 .analysis-chart-grid:not(.analysis-chart-zero) { border-top-style: dashed; }
+/* 桌面的單月去向：名稱與金額一行，佔比條和同期差額共用第二行，比較細節在第三行；
+   手機維持直排與 44px 點擊範圍。 */
+@media (min-width: 921px) {
+  .spending-list > .spending-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
+  .spending-list > .spending-row > .spending-row-main { grid-column: 1 / -1; min-height: 36px; }
+  .spending-list > .spending-row > .spending-share { grid-column: 1; margin: 0; }
+  .spending-list > .spending-row > .spending-row-meta { grid-column: 2; justify-content: flex-end; text-align: right; }
+  .spending-list > .spending-row > .spending-disclosure { grid-column: 1 / -1; }
+  .spending-list > .spending-row > .spending-disclosure > summary { min-height: 24px; padding-block: 4px; }
+}

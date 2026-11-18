@@ -126,10 +126,11 @@ Then(
       await expect(sideOption).toBeChecked();
       const visibleCards = page.locator(".debt-row");
       const sideRows = rows.filter((row) => row["方向"]?.trim() === direction);
-      assert.equal(await visibleCards.count(), sideRows.length, `往來款 ${direction} 畫面列數與 DataTable 不一致`);
+      // 切換方向後列表會重新載入；用會重試的 toHaveCount 等到畫面穩定，不在載入途中數列數。
+      await expect(visibleCards, `往來款 ${direction} 畫面列數與 DataTable 不一致`).toHaveCount(sideRows.length);
       const cardCandidates = visibleCards.filter({ hasText: name }).filter({ hasText: direction });
       const matchingCards = cardCandidates.filter({ hasText: new RegExp(`(?:^|\\D)${originalAmount.toLocaleString("en-US")}(?:\\D|$)`) });
-      assert.equal(await matchingCards.count(), 1, `畫面找不到唯一的「${name}」往來列`);
+      await expect(matchingCards, `畫面找不到唯一的「${name}」往來列`).toHaveCount(1);
       const text = (await matchingCards.innerText()).replace(/\s+/g, " ").trim();
       assert.ok(text.includes(name), `往來列沒有顯示對象「${name}」`);
       assert.ok(text.includes(money(originalAmount)), `「${name}」列原始金額與 GET /debts 不一致`);
