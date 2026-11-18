@@ -25,4 +25,4 @@ export const GET = withLedger(async (request, context) => {
   const modes = parseModes(params);
   if (months.length > 1 || !isMonth(month) || !modes) return jsonError(422, "RANGE_INVALID", "統計範圍不正確");
   return Response.json(await getMonthlySpending(context.ledger.id, spendingPeriods(month, asOf), modes));
-});
+}, { viewable: true });

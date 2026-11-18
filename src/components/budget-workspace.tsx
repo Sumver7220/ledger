@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import { FocusEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@mantine/core";
@@ -86,6 +87,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
   const [status, setStatus] = useState<BudgetStatus | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, setEditing] = useState(false);
+  const readOnly = useReadOnly();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -215,13 +217,13 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
         <div className="budget-form-actions"><Button type="button" variant="default" onClick={() => { setEditing(false); setFieldErrors({}); }}>取消</Button><Button type="submit" loading={busy}>{busy ? "儲存中…" : "儲存預算"}</Button></div>
       </form>
     </section> : !current.configured ? <section className="panel budget-empty">
-      <div className="empty-state"><h2>{monthLabel(month)}還沒有預算</h2><p>可以從空白開始，或複製上月設定後再調整。</p><div className="budget-choice-buttons"><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></div>{!current.previousMonthCopyable && <small className="muted">上月沒有可複製的預算。</small>}</div>
+      <div className="empty-state"><h2>{monthLabel(month)}還沒有預算</h2>{!readOnly && <><p>可以從空白開始，或複製上月設定後再調整。</p><div className="budget-choice-buttons"><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></div></>}{!readOnly && !current.previousMonthCopyable && <small className="muted">上月沒有可複製的預算。</small>}</div>
       <div className="budget-empty-summary"><span>已使用 <strong>{signedNtd(current.total.used)}</strong></span><span>實際收入 <strong>{ntd(current.actualIncome)}</strong></span></div>
     </section> : <>
       {current.categorySumExceedsTotal && <div className="budget-callout">分類預算合計 {plainAmount(current.categoryBudgetSum)} 大於總支出預算 {plainAmount(total?.budgetAmount ?? 0)}。</div>}
       <section className="budget-grid">
         <div className="budget-stack">
-          <article className="panel budget-total-panel"><div className="section-title"><h2>總支出預算</h2><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>編輯預算</Button></div>
+          <article className="panel budget-total-panel"><div className="section-title"><h2>總支出預算</h2>{!readOnly && <Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>編輯預算</Button>}</div>
             {total?.budgetAmount === null ? <div className="budget-unset">未設定總預算</div> : <>
               <div className="budget-figures">
                 <div className="budget-figure budget-used-figure"><span className="budget-figure-label">已使用</span><span className="budget-expense-value">{signedNtd(total?.used ?? 0)}</span></div>

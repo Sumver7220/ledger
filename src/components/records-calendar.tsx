@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import { RecordsDayList } from "@/components/records-day-list";
 import { RecordRow, recordKey } from "@/components/record-row";
 import { Button } from "@mantine/core";
@@ -42,6 +43,7 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
   onEdit: (transactionId: string) => void;
   onAddEntry: (date: string) => void;
 }) {
+  const readOnly = useReadOnly();
   const [year, monthNumber] = month.split("-").map(Number);
   const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
@@ -83,7 +85,7 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
       <div className="calendar-day-head"><h2>{dayTitle(selected)}</h2>{headParts.length > 0 && <span>{headParts.join("・")}</span>}</div>
       {dayItems ? dayItems.length
         ? <div className="record-list">{dayItems.map((item) => <RecordRow key={recordKey(item)} item={item} onEdit={onEdit} />)}</div>
-        : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3><Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button></div>
+        : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3>{!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>}</div>
         : <RecordsDayList key={`${filterKey}|${selected}`} filterKey={filterKey} selected={selected} onEdit={onEdit} onAddEntry={onAddEntry} />}
     </section>
   </div>;

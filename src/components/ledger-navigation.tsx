@@ -10,6 +10,7 @@ import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-shee
 import { ColorSchemeMenu } from "@/components/color-scheme-menu";
 import { requestRecordsRestart } from "@/lib/records-restart";
 import { requestAnalysisRestart } from "@/lib/analysis-restart";
+import { PartnerViewLink, usePartnerView } from "@/components/partner-view";
 
 // 每次帶日期打開記帳表單都換一個編號，同一天再開也會重新帶入。
 let entryDateRequest = 0;
@@ -18,6 +19,7 @@ export function LedgerNavigation({ name }: { name: string }) {
   const router = useRouter();
   const { confirmNavigation } = useNavigationGuard();
   const pathname = usePathname();
+  const { viewing } = usePartnerView();
   const moreIsCurrent = ["/analysis", "/budgets", "/scheduled", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const [sheet, setSheet] = useState<"entry" | "more" | null>(null);
   const [draftKept, setDraftKept] = useState(false);
@@ -58,6 +60,8 @@ export function LedgerNavigation({ name }: { name: string }) {
   }, []);
   useEffect(() => {
     const open = (event: Event) => {
+      // 唯讀時忽略各頁要求打開記帳表單（例如月曆的空日期）。
+      if (viewing) return;
       const detail = (event as CustomEvent<{ entryType?: string; debtDirection?: "lent" | "borrowed"; date?: string } | null>).detail;
       setEntryDate(detail?.date ? { date: detail.date, id: ++entryDateRequest } : null);
       if (detail?.entryType) setEntryType(detail.entryType);
@@ -67,7 +71,7 @@ export function LedgerNavigation({ name }: { name: string }) {
     };
     window.addEventListener("ledger:open-entry", open);
     return () => window.removeEventListener("ledger:open-entry", open);
-  }, []);
+  }, [viewing]);
   function openEntry() {
     setSaved(null);
     setEntryDate(null);
@@ -81,9 +85,10 @@ export function LedgerNavigation({ name }: { name: string }) {
   return <>
     {/* 桌面只有一層頁首：全站共用的記帳、搜尋與帳號都放在側欄，畫面最上面只留各頁的頁首帶。 */}
     <aside className="desktop-sidebar" aria-label="桌面導覽側欄">
-      <Link className="brand" href="/overview"><span className="brand-mark">記</span><span>日常記帳</span></Link>
+      <Link className="brand" href={"/overview"}><span className="brand-mark">記</span><span>日常記帳</span></Link>
       <div className="sidebar-actions">
-        <Button type="button" className="desktop-entry-button" fullWidth onClick={openEntry}>＋ 記一筆</Button>
+        {!viewing && <Button type="button" className="desktop-entry-button" fullWidth onClick={openEntry}>＋ 記一筆</Button>}
+        <PartnerViewLink />
         {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複（高度仍保留，導覽不會跳動）。 */}
         {!pathname.startsWith("/records") && <form className="sidebar-search" role="search" aria-label="搜尋紀錄" onSubmit={(event) => {
           event.preventDefault();
@@ -94,31 +99,31 @@ export function LedgerNavigation({ name }: { name: string }) {
         </form>}
       </div>
       <nav aria-label="主要導覽" className="desktop-navigation">
-        <Link aria-current={pathname === "/overview" ? "page" : undefined} href="/overview">本月總覽</Link>
-        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href="/records" onNavigate={requestRecordsRestart}>所有紀錄</Link>
+        <Link aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}>本月總覽</Link>
+        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}>所有紀錄</Link>
         <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}>月預算</Link>
-        <Link aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances">往來款</Link>
-        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href="/scheduled">固定與分期</Link>
-        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href="/analysis" onNavigate={requestAnalysisRestart}>分析</Link>
-        <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile">帳單對帳</Link>
+        {!viewing && <Link aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances">往來款</Link>}
+        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href={"/scheduled"}>固定與分期</Link>
+        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}>分析</Link>
+        {!viewing && <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile">帳單對帳</Link>}
       </nav>
-      <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings">設定</Link>
+      {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings">設定</Link>}
       <div className="sidebar-account"><span title={name}>{name}</span><ColorSchemeMenu /><Button variant="subtle" color="gray" onClick={signOut}>登出</Button></div>
     </aside>
     {/* 手機的頂列：品牌、外觀與登出。桌面不顯示。 */}
     <header className="topbar">
-      <Link className="brand mobile-brand" href="/overview"><span className="brand-mark">記</span><span>日常記帳</span></Link>
-      <div className="account"><ColorSchemeMenu /><Button variant="subtle" onClick={signOut}>登出</Button></div>
+      <Link className="brand mobile-brand" href={"/overview"}><span className="brand-mark">記</span><span>日常記帳</span></Link>
+      <div className="account"><PartnerViewLink /><ColorSchemeMenu /><Button variant="subtle" onClick={signOut}>登出</Button></div>
     </header>
     <nav className="mobile-navigation" aria-label="主要導覽">
-      <Link aria-label="總覽" aria-current={pathname === "/overview" ? "page" : undefined} href="/overview"><House strokeWidth={1.8} aria-hidden="true" />總覽</Link>
-      <Link aria-label="紀錄" aria-current={pathname.startsWith("/records") ? "page" : undefined} href="/records" onNavigate={requestRecordsRestart}><List strokeWidth={1.8} aria-hidden="true" />紀錄</Link>
-      <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={1.8} aria-hidden="true" />記帳</button>
-      <Link aria-label="往來" aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances"><ArrowLeftRight strokeWidth={1.8} aria-hidden="true" />往來</Link>
+      <Link aria-label="總覽" aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}><House strokeWidth={1.8} aria-hidden="true" />總覽</Link>
+      <Link aria-label="紀錄" aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}><List strokeWidth={1.8} aria-hidden="true" />紀錄</Link>
+      {!viewing && <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={1.8} aria-hidden="true" />記帳</button>}
+      {!viewing && <Link aria-label="往來" aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances"><ArrowLeftRight strokeWidth={1.8} aria-hidden="true" />往來</Link>}
       <button type="button" aria-label="更多" aria-current={moreIsCurrent ? "true" : undefined} aria-expanded={sheet === "more"} onClick={() => setSheet(sheet === "more" ? null : "more")}><Ellipsis strokeWidth={1.8} aria-hidden="true" />更多</button>
     </nav>
-    {sheet === "more" && <MoreSheet month={month} pathname={pathname} onClose={() => setSheet(null)} />}
-    {(sheet === "entry" || draftKept) && <EntrySheet
+    {sheet === "more" && <MoreSheet month={month} pathname={pathname} readOnly={viewing} onClose={() => setSheet(null)} />}
+    {!viewing && (sheet === "entry" || draftKept) && <EntrySheet
       open={sheet === "entry"}
       initialDate={entryDate}
       entryType={entryType} onEntryTypeChange={setEntryType}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,7 @@ const daysLate = (due: string, today: string) => Math.round((Date.parse(today) -
 
 function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message: string, posted?: PostedPeriod) => Promise<void> }) {
   const [panel, setPanel] = useState<"post" | "link" | "skip" | null>(null);
+  const readOnly = useReadOnly();
   const [candidates, setCandidates] = useState<ExpenseRecord[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -76,7 +78,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
       <small>{period.planKind === "installment" ? `分期第 ${period.sequence} 期` : "固定支出"}・{shortDate(period.dueDate)}・待處理{late > 0 && <span className="plan-overdue">・已逾期 {late} 天</span>}</small>
     </div>
     <strong className="plan-row-amount">{ntd(period.plannedAmount)}</strong>
-    {!panel && <div className="plan-period-actions">
+    {!readOnly && !panel && <div className="plan-period-actions">
       <Button type="button" variant="light" color="ledger" onClick={() => { setError(""); setPanel("post"); }}>記下本次</Button>
       <Button type="button" variant="subtle" color="gray" onClick={() => void openLink()}>連結既有支出</Button>
       <Button type="button" variant="subtle" color="gray" onClick={() => { setError(""); setPanel("skip"); }}>略過</Button>
@@ -104,6 +106,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
 
 function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPeriod?: Period; month: string; onChanged: (message: string) => Promise<void> }) {
   const [panel, setPanel] = useState<"amount" | "end" | "delete" | null>(null);
+  const readOnly = useReadOnly();
   const amount = useNumberField("", amountRule(1));
   const [scope, setScope] = useState<"this_period" | "future">("future");
   const [busy, setBusy] = useState(false);
@@ -153,7 +156,7 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
     </div>
     <div className="plan-row-side">
       <strong className="plan-row-amount">{installment ? ntd(plan.totalAmount ?? 0) : `${ntd(plan.plannedAmount ?? 0)} / 月`}</strong>
-      <Menu position="bottom-end" withinPortal>
+      {!readOnly && <Menu position="bottom-end" withinPortal>
         <Menu.Target><ActionIcon variant="subtle" color="gray" size={36} aria-label={`管理「${plan.name}」`}><Ellipsis size={18} strokeWidth={1.8} aria-hidden="true" /></ActionIcon></Menu.Target>
         <Menu.Dropdown>
           {plan.status !== "ended" && <Menu.Item disabled={!nextPeriod} onClick={() => { amount.reset(nextPeriod?.plannedAmount ?? ""); setScope("future"); setError(""); setPanel("amount"); }}>調整金額</Menu.Item>}
@@ -162,7 +165,7 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
           {plan.status !== "ended" && <Menu.Item onClick={() => { setError(""); setPanel("end"); }}>結束計畫</Menu.Item>}
           <Menu.Item c="var(--color-error)" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} onClick={() => { setError(""); setPanel("delete"); }}>刪除計畫</Menu.Item>
         </Menu.Dropdown>
-      </Menu>
+      </Menu>}
     </div>
     {panel === "amount" && nextPeriod && <form className="plan-amount-form" aria-label={`調整「${plan.name}」的金額`} onSubmit={submitAmount}>
       <AmountInput label="新的金額" {...amount.props} />
@@ -301,6 +304,7 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
 
 export function FixedPlanWorkspace() {
   const router = useRouter();
+  const readOnly = useReadOnly();
   const [month, setMonth] = useState(() => taipeiToday().slice(0, 7));
   const [board, setBoard] = useState<Board | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -359,7 +363,7 @@ export function FixedPlanWorkspace() {
     <div className="page-heading">
       <div><h1>固定與分期</h1><p>先排好日期和預計金額；要等入帳後才會算進支出。</p></div>
       <div className="scheduled-heading-actions">
-        {!creating && <><MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="查看月份" onChange={(next) => { if (next) { setNotice(""); setPosted([]); setMonth(next); } }} /><Button type="button" variant="light" color="ledger" onClick={() => setCreating("fixed")}>新增固定支出</Button><Button type="button" variant="default" onClick={() => setCreating("installment")}>新增分期</Button></>}
+        {!creating && <><MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="查看月份" onChange={(next) => { if (next) { setNotice(""); setPosted([]); setMonth(next); } }} />{!readOnly && <><Button type="button" variant="light" color="ledger" onClick={() => setCreating("fixed")}>新增固定支出</Button><Button type="button" variant="default" onClick={() => setCreating("installment")}>新增分期</Button></>}</>}
       </div>
     </div>
 

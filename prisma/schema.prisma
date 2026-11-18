@@ -12,19 +12,23 @@ datasource db {
 }
 
 model User {
-  id             String          @id
-  name           String
-  email          String
-  emailVerified  Boolean         @default(false)
-  image          String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  sessions       Session[]
-  accounts       Account[]
-  ledger         Ledger?
-  invitesCreated Invite[]        @relation("InviteCreatedBy")
-  inviteUsed     Invite?         @relation("InviteUsedBy")
-  shortcutTokens ShortcutToken[]
+  id                    String          @id
+  name                  String
+  email                 String
+  emailVerified         Boolean         @default(false)
+  image                 String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  sessions              Session[]
+  accounts              Account[]
+  ledger                Ledger?
+  invitesCreated        Invite[]        @relation("InviteCreatedBy")
+  inviteUsed            Invite?         @relation("InviteUsedBy")
+  shortcutTokens        ShortcutToken[]
+  partnerInvitesCreated PartnerInvite[] @relation("PartnerInviteCreatedBy")
+  partnerInvitesUsed    PartnerInvite[] @relation("PartnerInviteUsedBy")
+  partnerPairsAsA       PartnerPair[]   @relation("PartnerPairUserA")
+  partnerPairsAsB       PartnerPair[]   @relation("PartnerPairUserB")
 
   @@unique([email])
   @@map("user")
@@ -48,6 +52,42 @@ model Invite {
 
   @@index([createdByUserId])
   @@map("invites")
+}
+
+// 互相查看帳本的配對邀請碼：與註冊邀請（invites）分開，24 小時到期，配對成功即用掉。
+model PartnerInvite {
+  id              String    @id @default(uuid()) @map("partner_invite_id") @db.Uuid
+  sequence        Int       @unique @default(autoincrement())
+  code            String    @unique
+  createdByUserId String    @map("created_by_user_id")
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(6)
+  usedByUserId    String?   @map("used_by_user_id")
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  createdBy User  @relation("PartnerInviteCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  usedBy    User? @relation("PartnerInviteUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdByUserId])
+  @@map("partner_invites")
+}
+
+// 互相查看的配對：user_a_id < user_b_id；解除時填 unpaired_at，不刪除。
+// 每人同時最多一組未解除的配對，由配對交易鎖住兩人的 user 列保證；兩欄另有部分唯一索引（見 migration）。
+model PartnerPair {
+  id         String    @id @default(uuid()) @map("partner_pair_id") @db.Uuid
+  userAId    String    @map("user_a_id")
+  userBId    String    @map("user_b_id")
+  pairedAt   DateTime  @map("paired_at") @db.Timestamptz(6)
+  unpairedAt DateTime? @map("unpaired_at") @db.Timestamptz(6)
+
+  userA User @relation("PartnerPairUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("PartnerPairUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@index([userAId])
+  @@index([userBId])
+  @@map("partner_pairs")
 }
 
 // iPhone 捷徑的設定碼：只存金鑰的 SHA-256，金鑰只在產生時出現一次。設定碼屬於帳號，只能讀捷徑選單與記帳。

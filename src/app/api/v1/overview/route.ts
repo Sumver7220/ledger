@@ -9,7 +9,7 @@ function currentTaipeiMonth() {
 
 export const GET = withLedger(async (request, context) => {
   const month = new URL(request.url).searchParams.get("month") ?? currentTaipeiMonth();
-  const result = await getOverview(context.ledger.id, month);
+  const result = await getOverview(context.ledger.id, month, { excludeDebts: context.viewingPartner });
   if (!result) return jsonError(422, "MONTH_INVALID", "月份不正確");
   return Response.json(result);
-});
+}, { viewable: true });

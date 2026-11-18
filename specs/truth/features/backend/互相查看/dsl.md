@@ -5,7 +5,7 @@
 ## 權威狀態
 
 - `partner_invites`：配對邀請碼。欄位 `code`、`created_by_user_id`、`created_at`、`expires_at`（產生後 24 小時）、`used_at`、`used_by_user_id`、`revoked_at`。與註冊邀請的 `invites` 是不同的表。
-- `partner_pairs`：配對。欄位 `user_a_id`、`user_b_id`（兩者排序後存，避免同一對存兩列）、`paired_at`、`unpaired_at`。一個帳號同時最多出現在一列 `unpaired_at` 為 null 的配對裡（資料庫以部分唯一索引保證）。
+- `partner_pairs`：配對。欄位 `user_a_id`、`user_b_id`（兩者排序後存，避免同一對存兩列）、`paired_at`、`unpaired_at`。一個帳號同時最多出現在一列 `unpaired_at` 為 null 的配對裡（配對時依序鎖住兩個帳號的 `user` 列後再檢查，`user_a_id`、`user_b_id` 各自另有未解除配對的部分唯一索引）。
 - 「可用的配對邀請碼」：`partner_invites` 中 `used_at`、`revoked_at` 為 null 且 `expires_at` 晚於今天時鐘的列。
 
 ## 操作前快照
@@ -67,6 +67,10 @@
 | `"{使用者}" 查看 "{擁有者}" 的 "{畫面}" 被拒絕，錯誤是 "{錯誤}"` | 同 When 的查看句型，加 `錯誤`：字串。 | 不支援 | 無 | `必查`：`呈現結果`：送出同 When 的查看請求，回應為 ErrorResponse，`message` 為錯誤原文、`code` 對應 ErrorCode 表。`不該發生`：回應不含擁有者任何交易的項目、金額或識別。 |
 | `看到的內容與 "{擁有者}" 自己看到的 "{畫面}" 相同` | `擁有者`、`畫面`：字串。 | 不支援 | 無 | `必查`：`呈現結果`：`world.lastResponse` 為 200。`再讀確認`：以擁有者 session、不帶 `ledgerId` 呼叫同一端點與同一查詢字串，兩份回應本體逐欄相同（`GET /settings` 也相同，包含記帳預設值）。`不該發生`：回應不含查看者自己任何交易的項目或識別。 |
 | `看到的內容與 "{擁有者}" 自己看到的 "{項目}" 明細相同` | `擁有者`、`項目`：字串。 | 不支援 | 無 | `必查`：同上，比較對象為擁有者 `GET /transactions/{id}` 的回應（含 `version`）。 |
+| `看到的紀錄只有 {項目清單}` | `項目清單`：以「、」分隔、各自加引號的收支項目。 | 不支援 | 無 | `必查`：`呈現結果`：`world.lastResponse` 為 200，`items` 恰為這些項目的收支（不比順序），沒有 `recordType = debt` 的列，`counts.debt` 為 0。`再讀確認`：擁有者自己的 `GET /records` 仍列出往來款（查看者看不到不代表資料不見）。 |
+| `回應中不含往來對象 "{對象}"` | `對象`：字串。 | 不支援 | 無 | `必查`：`不該發生`：`world.lastResponse` 的內容不含該對象名稱，也不含擁有者任何往來的識別。 |
+| `看到的總覽待收回與待歸還都是 0，也沒有到期的往來` | 無 | 不支援 | 無 | `必查`：`呈現結果`：`world.lastResponse` 為 200，`debtSummary.receivableTotal`、`debtSummary.payableTotal` 為 0，`actionItems.dueDebts` 為空陣列。 |
+| `看到的總覽收支與 "{擁有者}" 自己看到的相同` | `擁有者`：字串。 | 不支援 | 無 | `必查`：`再讀確認`：擁有者自己的 `GET /overview` 中 `totals`、`budget`、`recentTransactions`、`actionItems.fixedPeriods`、`actionItems.installmentPeriods` 與 `world.lastResponse` 相同。 |
 | `搜尋結果只有 "{項目}"` | `項目`：字串。 | 不支援 | 無 | `必查`：`呈現結果`：`world.lastResponse` 為 200，紀錄列表恰有一筆，項目為該值、識別為 `world.transactions[項目].id`。 |
 | `"{甲}" 和 "{乙}" 的帳本內容都與操作前相同` | `甲`、`乙`：字串。 | 不支援 | 無 | `必查`：`權威狀態`：對兩人的帳本各取一次快照，分別與 `world.beforeSnapshots[甲]`、`world.beforeSnapshots[乙]` 逐表比對，列數、欄位值與 `version` 都相同；排除範圍同共用的「帳本內容與操作前相同」。`不該發生`：任何一本帳本都沒有新增、修改或刪除帳務列。 |
 | `"{使用者}" 的帳上有 "{項目}"` | `使用者`、`項目`：字串。 | 不支援 | 無 | `必查`：`權威狀態`：`transactions` 中該使用者帳本、該項目且未刪除的列恰有 1 筆。`再讀確認`：使用者自己的 `GET /records?q=` 找得到。 |

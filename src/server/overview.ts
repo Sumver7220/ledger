@@ -10,7 +10,8 @@ function currentTaipeiMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
 }
 
-export async function getOverview(ledgerId: string, month: string) {
+/** excludeDebts：查看對方帳本時不含往來款（到期往來為空、待收回與待歸還為 0）。 */
+export async function getOverview(ledgerId: string, month: string, { excludeDebts = false }: { excludeDebts?: boolean } = {}) {
   const range = monthRange(month);
   if (!range) return null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(now());
@@ -46,7 +47,7 @@ export async function getOverview(ledgerId: string, month: string) {
   const grossExpense = expenses.reduce((sum, item) => sum + item.amount, 0);
   const refunds = refundsInMonth.reduce((sum, refund) => sum + refund.selfAmount, 0);
   const totals = ledgerTotals({ income, grossExpense, refunds });
-  const dueDebts = [...debts.receivable.items, ...debts.payable.items].filter((debt) => debt.remainingAmount > 0 && debt.dueOn && debt.dueOn <= dueThroughText);
+  const dueDebts = excludeDebts ? [] : [...debts.receivable.items, ...debts.payable.items].filter((debt) => debt.remainingAmount > 0 && debt.dueOn && debt.dueOn <= dueThroughText);
   const countFor = (status: string) => reviewCounts.find((row) => row.status === status)?._count._all ?? 0;
   return {
     month, isCurrentMonth: month === currentTaipeiMonth(),
@@ -60,7 +61,7 @@ export async function getOverview(ledgerId: string, month: string) {
       statementRowsToReview: { suspectedMatch: countFor("suspected_match"), pending: countFor("pending"), refundPending: countFor("refund_pending") },
       dueDebts,
     },
-    debtSummary: { asOf: debts.asOf, receivableTotal: debts.receivable.total, payableTotal: debts.payable.total },
+    debtSummary: { asOf: debts.asOf, receivableTotal: excludeDebts ? 0 : debts.receivable.total, payableTotal: excludeDebts ? 0 : debts.payable.total },
     recentTransactions: summaries.slice(0, 5),
     drillDowns: { expense: { month, recordType: "expense" }, income: { month, recordType: "income" } },
   };

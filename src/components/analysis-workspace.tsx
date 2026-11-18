@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -147,6 +148,7 @@ function BreakdownList({ items, kind, range }: { items: BreakdownItem[]; kind: B
  * 範圍不正確（起訖顛倒、超過 24 個月）時不送出請求，顯示提示與重設。
  */
 function TrendView({ range, onRangeChange, onReset, onOpenMonth }: { range: Range | null; onRangeChange: (range: Range) => void; onReset: (mode: "month" | "trend") => void; onOpenMonth: (month: string) => void }) {
+  const readOnly = useReadOnly();
   const [data, setData] = useState<Analysis | null>(null);
   // 錯誤跟著範圍：重設或換範圍後不沿用上一個範圍的錯誤。
   const rangeKey = range ? `${range.from}:${range.to}` : "";
@@ -210,7 +212,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth }: { range: Rang
 
     {current && shownRange && <>
       {!hasEntries
-        ? <section className="panel"><div className="empty-state"><h2>這段期間還沒有收支</h2><p>換一個範圍，或記下第一筆。</p><Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button></div></section>
+        ? <section className="panel"><div className="empty-state"><h2>這段期間還沒有收支</h2><p>換一個範圍，或記下第一筆。</p>{!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></section>
         : <>
           <section className="panel analysis-summary" aria-label="支出摘要">
             <div className="budget-figures">

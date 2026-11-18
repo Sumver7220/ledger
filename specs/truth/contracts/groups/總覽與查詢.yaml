@@ -2,7 +2,7 @@
 getOverview:
   get:
     summary: 查看總覽
-    description: GetOverview。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
+    description: GetOverview。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀），但不含往來款：`actionItems.dueDebts` 為空，`debtSummary` 的待收回與待歸還為 0。
     operationId: getOverview
     tags:
       - 總覽與查詢
@@ -29,7 +29,7 @@ searchRecords:
   get:
     summary: 搜尋所有紀錄
     description: |
-      可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
+      可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀），但不列往來款（沒有 recordType = debt 的列，`counts.debt` 為 0）。
       SearchRecords。條件可組合（FR-008）。month 與 from／to 擇一；from > to 時 422 `FILTER_INVALID`。
       recordType = expense 包含一般支出、代墊付款（自己分攤）與他人代付。
       退款以退款日期套用日期條件，以原消費套用其餘條件，列為 recordType = refund 的紀錄並計入 totals（FR-037、FR-073）。

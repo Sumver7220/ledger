@@ -47,11 +47,12 @@ function useSheetAccessibility(onClose: () => void, open = true) {
   return sheetRef;
 }
 
-export function MoreSheet({ month, pathname, onClose }: { month: string; pathname: string; onClose: () => void }) {
+export function MoreSheet({ month, pathname, readOnly = false, onClose }: { month: string; pathname: string; readOnly?: boolean; onClose: () => void }) {
   const sheetRef = useSheetAccessibility(onClose);
   const items = [
     ["分析", "/analysis"], ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
-    ["帳單對帳", "/reconcile"], ["設定", "/settings"],
+    // 查看對方帳本時只列開放的頁面。
+    ...(readOnly ? [] : [["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
   ];
 
   return <div className="sheet-backdrop" onClick={onClose}>

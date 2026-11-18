@@ -10,7 +10,7 @@ export const GET = withLedger(async (request, context, { params }: RouteContext)
   const plan = await prisma.plan.findFirst({ where: { id: planId, ledgerId: context.ledger.id }, include: { ...planInclude, periods: { orderBy: { sequence: "asc" }, include: { transaction: { select: { amount: true } } } } } });
   if (!plan) return jsonError(404, "PLAN_NOT_FOUND", "計畫不存在");
   return Response.json({ ...planSummary(plan), periods: plan.periods.map((period) => ({ ...period, periodId: period.id, planName: plan.name, planKind: plan.kind, periodMonth: period.periodMonth.toISOString().slice(0, 7), dueDate: period.dueDate.toISOString().slice(0, 10), transactionAmount: period.transaction?.amount ?? null })) });
-});
+}, { viewable: true });
 
 export const DELETE = withLedger(async (request, context, { params }: RouteContext) => {
   const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));

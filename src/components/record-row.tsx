@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { createContext, useContext } from "react";
 import { Button } from "@mantine/core";
@@ -26,6 +27,7 @@ function Money({ value }: { value: number }) {
 
 export function RecordRow({ item, onEdit }: { item: RecordItem; onEdit: (transactionId: string) => void }) {
   const returnTo = useContext(DetailReturnContext);
+  const readOnly = useReadOnly();
   // 退款依退款日期列出，合計扣掉的退款才找得到是哪一筆（002 FR-017）。
   if (item.refund) return <article className="record-row">
     <div className="record-main"><strong><Link href={detailHref(item.refund.transactionId, returnTo)}>退款・{item.refund.transactionTitle}</Link></strong><div className="record-meta"><span>{shortDate(item.refund.refundDate)}・退款</span></div></div>
@@ -45,7 +47,7 @@ export function RecordRow({ item, onEdit }: { item: RecordItem; onEdit: (transac
       {refundable && transaction.refundedTotal > 0 && <small>已退款 <Money value={transaction.refundedTotal} />・可退 <Money value={transaction.refundableAmount} /></small>}
     </div>
     <strong className={`record-amount ${transaction.kind === "income" ? "income" : "expense"}`}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</strong>
-    {(transaction.kind === "expense" || transaction.kind === "income") && <div className="row-actions">
+    {!readOnly && (transaction.kind === "expense" || transaction.kind === "income") && <div className="row-actions">
       <Button variant="subtle" color="ledger" size="xs" aria-label={`修改${transaction.title}`} onClick={() => onEdit(transaction.transactionId)}>修改</Button>
     </div>}
   </article>;

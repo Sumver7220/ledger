@@ -6,7 +6,7 @@ import { expect, type Page } from "@playwright/test";
 import { Given, Then, When } from "../support/fixtures";
 import { PAGE_PATHS } from "../pages";
 import { changedTables } from "../support/authority";
-import { apiRequestCount, settle } from "../support/wait";
+import { apiRequestCount, lastApiResponse, settle } from "../support/wait";
 import type { FrontendWorld, Viewport } from "../support/world";
 
 async function openEntryForm(page: Page) {
@@ -827,8 +827,9 @@ When(
     if (await page.getByRole("region").count() > regionCountBefore) {
       await page.getByRole("region").last().waitFor({ state: "visible" });
     }
+    // 多人情境時點的不一定是目前使用者的頁面，要看被點的那一頁。
     if (apiRequestCount(page) > requestCountBefore) {
-      assert.ok(world.lastApiResponse, `點選「${accessibleName}」送出請求後沒有記錄 API 回應`);
+      assert.ok(lastApiResponse(page), `點選「${accessibleName}」送出請求後沒有記錄 API 回應`);
     }
   },
 );

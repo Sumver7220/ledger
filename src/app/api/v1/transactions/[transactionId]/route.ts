@@ -24,7 +24,7 @@ export const GET = withLedger(async (request, context, { params }: RouteContext)
   if (result.error === "ACCESS_DENIED") return jsonError(403, "ACCESS_DENIED", "無權存取此資料");
   if (result.error === "RECORD_NOT_FOUND") return jsonError(404, "RECORD_NOT_FOUND", "紀錄不存在");
   return Response.json(result.transaction, { headers: { ETag: `"${result.transaction.version}"` } });
-});
+}, { viewable: true });
 
 export const PATCH = withLedger(async (request, context, { params }: RouteContext) => {
   const { transactionId } = await params;

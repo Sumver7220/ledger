@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, SegmentedControl, Skeleton, Stack } from "@mantine/core";
@@ -114,6 +115,7 @@ function previousStateNote(comparison: Comparison) {
 // ── 畫面 ───────────────────────────────────────────────────────────────
 
 function SpendingSummary({ data, returnTo }: { data: Spending; returnTo: string }) {
+  const readOnly = useReadOnly();
   const { totals } = data;
   const month = monthWord(data.month);
   const empty = totals.expenseCount === 0 && totals.refundCount === 0;
@@ -121,7 +123,7 @@ function SpendingSummary({ data, returnTo }: { data: Spending; returnTo: string 
     <span className="budget-figure-label">{month}已記帳支出</span>
     <strong className="analysis-figure-value">{signedNtd(totals.expense)}</strong>
     {empty
-      ? <div className="spending-empty"><p>{month}還沒有消費／退款紀錄</p><Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button></div>
+      ? <div className="spending-empty"><p>{month}還沒有消費／退款紀錄</p>{!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div>
       : <p className="spending-summary-split">消費 {ntd(totals.grossExpense)}（{totals.expenseCount} 筆）・退款 {ntd(totals.refunds)}（{totals.refundCount} 筆）</p>}
     {totals.expense < 0 && <p className="callout warning">退款超過當月消費：消費 {ntd(totals.grossExpense)}、退款 {ntd(totals.refunds)}，淨額 <strong className="expense">{signedNtd(totals.expense)}</strong></p>}
     {data.includesFutureDated && <p className="spending-note">含本月未來日期的已記帳資料（今天 {dayWord(data.asOf)} 之後）</p>}

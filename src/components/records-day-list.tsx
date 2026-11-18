@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import { useEffect, useRef, useState } from "react";
 import { Button, Skeleton, Stack } from "@mantine/core";
 import type { Schemas } from "@/contracts";
@@ -18,6 +19,7 @@ export function RecordsDayList({ filterKey, selected, onEdit, onAddEntry }: {
   const [retry, setRetry] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const shouldScroll = useRef(false);
+  const readOnly = useReadOnly();
   const params = new URLSearchParams(filterKey);
   params.delete("month");
   params.set("from", selected); params.set("to", selected);
@@ -56,7 +58,7 @@ export function RecordsDayList({ filterKey, selected, onEdit, onAddEntry }: {
     {!current ? !error && <Stack role="status" aria-label="正在載入當天紀錄"><Skeleton height={56} /><Skeleton height={56} /></Stack>
       : current.items.length ? <div className="record-list">{current.items.map((item) => <RecordRow key={recordKey(item)} item={item} onEdit={onEdit} />)}</div>
       : current.count > 0 && page > 0 ? <p>此頁已沒有紀錄，請回第一頁查看。</p>
-      : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3><Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button></div>}
+      : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3>{!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>}</div>}
     <RecordsPager label="當天紀錄分頁" page={page} count={data?.count ?? 0} hasNext={Boolean(current?.nextCursor)} busy={busy || (!current && !error)} onPrevious={() => navigate(page - 1)} onNext={() => { if (current?.nextCursor) { setCursors((values) => [...values.slice(0, page + 1), current.nextCursor]); navigate(page + 1); } }} onFirst={() => navigate(0)} />
   </div>;
 }

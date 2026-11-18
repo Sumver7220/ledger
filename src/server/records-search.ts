@@ -43,7 +43,8 @@ function resolveFilterDateRange(params: URLSearchParams) {
   return { range: start || end ? { ...(start ? { gte: start } : {}), ...(end ? { lt: end } : {}) } : undefined };
 }
 
-export async function searchRecords(ledgerId: string, params: URLSearchParams) {
+/** excludeDebts：查看對方帳本時不列往來款（借出、借入等往來列）。 */
+export async function searchRecords(ledgerId: string, params: URLSearchParams, { excludeDebts = false }: { excludeDebts?: boolean } = {}) {
   const dateResult = resolveFilterDateRange(params);
   if ("error" in dateResult) return { error: "FILTER_INVALID" as const };
 
@@ -109,7 +110,7 @@ export async function searchRecords(ledgerId: string, params: URLSearchParams) {
     ] } : {}),
   };
   // 往來不受分類／商家／項目條件影響，有這些條件時直接排除（與既有 categoryId 一致）。
-  const debtIsExcluded = recordType === "income" || recordType === "expense" || Boolean(categoryId || paymentSourceId || reconciliationStatus) || hasExactFilters(exact);
+  const debtIsExcluded = excludeDebts || recordType === "income" || recordType === "expense" || Boolean(categoryId || paymentSourceId || reconciliationStatus) || hasExactFilters(exact);
 
   const pagination = readRecordsPagination(ledgerId, params);
   if (!pagination) return { error: "FILTER_INVALID" as const };

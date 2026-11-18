@@ -26,4 +26,4 @@ export const GET = withLedger(async (request, context) => {
     upcoming: items.filter((item) => item.periodMonth > month && item.status === "pending"),
     plans: plans.map(planSummary),
   });
-});
+}, { viewable: true });

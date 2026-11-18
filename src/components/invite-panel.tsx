@@ -11,7 +11,7 @@ const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
   timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
 }).format(new Date(iso));
 
-function CopyRow({ label, value }: { label: string; value: string }) {
+export function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const valueRef = useRef<HTMLElement>(null);

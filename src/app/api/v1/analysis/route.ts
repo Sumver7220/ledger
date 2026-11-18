@@ -153,4 +153,4 @@ export const GET = withLedger(async (request, context) => {
     totals,
     asOf,
   });
-});
+}, { viewable: true });

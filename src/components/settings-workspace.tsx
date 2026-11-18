@@ -6,6 +6,7 @@ import { Button, Modal, Select, TextInput } from "@mantine/core";
 import type { Schemas } from "@/contracts";
 import { paymentMethods } from "@/lib/payment-methods";
 import { InvitePanel } from "./invite-panel";
+import { PartnerPanel } from "./partner-panel";
 import { ShortcutPanel } from "./shortcut-panel";
 import { categorySelectData, orderedCategories } from "@/lib/categories";
 
@@ -322,6 +323,7 @@ export function SettingsWorkspace() {
     </>}
 
     <ShortcutPanel />
+    <PartnerPanel />
     <InvitePanel />
   </main>;
 }

@@ -90,3 +90,7 @@
 .shortcut-token-used { color: var(--color-muted); font-size: 13px; }
 .invite-copy-hint { grid-column: 1 / -1; }
 .invite-copy-value { user-select: all; -webkit-user-select: all; }
+
+/* 互相查看：輸入對方的邀請碼。 */
+.settings-inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: var(--space-3); }
+.settings-inline-form .mantine-TextInput-root { flex: 1 1 12em; max-width: 18em; }

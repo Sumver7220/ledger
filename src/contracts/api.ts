@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * 查看總覽
-         * @description GetOverview。
+         * @description GetOverview。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀），但不含往來款：`actionItems.dueDebts` 為空，`debtSummary` 的待收回與待歸還為 0。
          */
         get: operations["getOverview"];
         put?: never;
@@ -33,7 +33,8 @@ export interface paths {
         };
         /**
          * 搜尋所有紀錄
-         * @description SearchRecords。條件可組合（FR-008）。month 與 from／to 擇一；from > to 時 422 `FILTER_INVALID`。
+         * @description 可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀），但不列往來款（沒有 recordType = debt 的列，`counts.debt` 為 0）。
+         *     SearchRecords。條件可組合（FR-008）。month 與 from／to 擇一；from > to 時 422 `FILTER_INVALID`。
          *     recordType = expense 包含一般支出、代墊付款（自己分攤）與他人代付。
          *     退款以退款日期套用日期條件，以原消費套用其餘條件，列為 recordType = refund 的紀錄並計入 totals（FR-037、FR-073）。
          *     以 month 查詢且未帶 from／to 時，days 回傳該月每日收支，供月曆檢視使用。
@@ -64,7 +65,7 @@ export interface paths {
         };
         /**
          * 查看分析
-         * @description GetAnalysis。fromMonth ≤ toMonth 且跨度不超過 24 個月，否則 422 `RANGE_INVALID`。
+         * @description GetAnalysis。fromMonth ≤ toMonth 且跨度不超過 24 個月，否則 422 `RANGE_INVALID`。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getAnalysis"];
         put?: never;
@@ -84,7 +85,8 @@ export interface paths {
         };
         /**
          * 查看單月花費去向
-         * @description GetMonthlySpending（N01）。所選整月的已記帳支出去向，與獨立計算的同期比較。
+         * @description 可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
+         *     GetMonthlySpending（N01）。所選整月的已記帳支出去向，與獨立計算的同期比較。
          *     整月（monthPeriod）包含 asOf 之後日期的已記帳資料；comparison 依 asOf 另算本期與上期期間，不以整月值相減。
          *     支出口徑與總覽、GET /analysis 相同：一般支出、代墊付款（自身金額）、他人代付依交易日期；退款以 selfAmount 依退款日期扣回，
          *     只計原消費為一般支出或代墊付款者，並歸到原消費的分類、商家、項目；不含收入與往來本金。
@@ -149,7 +151,7 @@ export interface paths {
         };
         /**
          * 查看交易明細
-         * @description GetTransactionDetail。含分攤與對應往來、退款清單、連結的期與對帳列。
+         * @description GetTransactionDetail。含分攤與對應往來、退款清單、連結的期與對帳列。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getTransaction"];
         put?: never;
@@ -403,7 +405,7 @@ export interface paths {
         };
         /**
          * 查看月預算
-         * @description GetBudgetStatus。
+         * @description GetBudgetStatus。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getBudgetStatus"];
         /**
@@ -450,7 +452,7 @@ export interface paths {
         };
         /**
          * 查看固定與分期
-         * @description GetPlansBoard。
+         * @description GetPlansBoard。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getPlansBoard"];
         put?: never;
@@ -530,7 +532,7 @@ export interface paths {
         };
         /**
          * 查看計畫與各期
-         * @description 取得單一計畫與各期，供版本衝突後重新載入。
+         * @description 取得單一計畫與各期，供版本衝突後重新載入。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getPlan"];
         put?: never;
@@ -997,7 +999,7 @@ export interface paths {
         };
         /**
          * 查看設定
-         * @description GetSettings。回傳收入／支出分類（含封存）、付款來源與記帳預設值。
+         * @description GetSettings。回傳收入／支出分類（含封存）、付款來源與記帳預設值。可查看對方帳本：帶 `ledgerId` 時回傳互相查看對象的帳本內容（唯讀）。
          */
         get: operations["getSettings"];
         put?: never;
@@ -1283,6 +1285,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查看互相查看狀態
+         * @description GetPartnerStatus。回傳目前配對的對象，或自己還沒被使用、也還沒到期的邀請碼。
+         */
+        get: operations["getPartnerStatus"];
+        put?: never;
+        post?: never;
+        /**
+         * 解除互相查看
+         * @description UnpairPartner。任一方都可以解除；解除後雙方都立刻看不到對方的帳本，各自的帳本內容不變。
+         *     要再互相查看需重新產生邀請碼配對。
+         */
+        delete: operations["unpairPartner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 產生配對邀請碼
+         * @description CreatePartnerInvite。作廢自己還沒用掉的配對邀請碼，再產生一組 24 小時後到期的新邀請碼。
+         *     重複呼叫即是「重新產生」，所以不需要 Idempotency-Key。已經配對時回 409。
+         */
+        post: operations["createPartnerInvite"];
+        /**
+         * 作廢配對邀請碼
+         * @description RevokePartnerInvite。作廢自己還沒用掉的配對邀請碼；沒有可作廢的邀請碼時同樣成功。
+         */
+        delete: operations["revokePartnerInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 輸入對方的邀請碼配對
+         * @description AcceptPartnerInvite。以對方的配對邀請碼配對，成功後雙方立刻可以互相查看。
+         *     邀請碼一經使用即失效，雙方其他還沒用掉的配對邀請碼一併作廢。
+         *     邀請碼不存在、已作廢、已到期或已使用時回 422 `PARTNER_CODE_INVALID`；自己的邀請碼回 422 `PARTNER_CODE_SELF`；
+         *     任一方已經和別人（或彼此）配對時回 409 `PARTNER_ALREADY_PAIRED`。失敗時配對與邀請碼狀態都不變。
+         *     同一組邀請碼只能成功一次，重送只會得到 422，所以不使用 Idempotency-Key。
+         */
+        post: operations["acceptPartnerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1483,10 +1559,15 @@ export interface components {
          *     | SHORTCUT_TOKEN_INVALID | 401 | 捷徑設定碼無效或已撤銷 |
          *     | SHORTCUT_TOKEN_NOT_FOUND | 404 | 捷徑設定碼不存在 |
          *     | SHORTCUT_TOKEN_LIMIT | 422 | 已連結的捷徑太多，請先撤銷不用的 |
+         *     | PARTNER_CODE_INVALID | 422 | 邀請碼不正確或已失效 |
+         *     | PARTNER_CODE_SELF | 422 | 不能使用自己的邀請碼 |
+         *     | PARTNER_ALREADY_PAIRED | 409 | 已經和其他人互相查看帳本 |
+         *     | PARTNER_NOT_PAIRED | 409 | 目前沒有互相查看的對象 |
+         *     | READ_ONLY_LEDGER | 403 | 對方的帳本只能查看 |
          *     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "FOREIGN_CURRENCY";
+        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -3113,6 +3194,42 @@ export interface components {
                 retryable?: boolean;
             };
         };
+        /** @description 互相查看的對象。 */
+        Partner: {
+            name: string;
+            email: string;
+            /**
+             * Format: uuid
+             * @description 對方的帳本；讀取操作以 `ledgerId` 查詢參數帶入即可查看。
+             */
+            ledgerId: string;
+            /** Format: date-time */
+            pairedAt: string;
+        };
+        /** @description 還沒被使用的配對邀請碼。每個帳號同時只有一組；重新產生會作廢舊的。 */
+        PartnerInvite: {
+            /** @description 6 碼大寫英數（不含 0、O、1、I、L），與註冊邀請碼同一套格式，但兩者互不通用。 */
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 產生後 24 小時到期。
+             */
+            expiresAt: string;
+        };
+        /**
+         * @description 這個帳號的互相查看狀態。`partner` 與 `invite` 不會同時存在：已配對時不能再產生邀請碼；
+         *     配對成功時雙方還沒用掉的邀請碼一併作廢。
+         */
+        PartnerStatus: {
+            partner: components["schemas"]["Partner"] | null;
+            invite: components["schemas"]["PartnerInvite"] | null;
+        };
+        AcceptPartnerInviteRequest: {
+            /** @description 對方給的邀請碼；前後空白與連字號會被忽略，大小寫不拘。 */
+            code: string;
+        };
     };
     responses: {
         /** @description 未登入或 session 已失效（UNAUTHENTICATED）。 */
@@ -3220,6 +3337,11 @@ export interface components {
          */
         idempotencyKey: string;
         /**
+         * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+         *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+         */
+        viewLedgerId: string;
+        /**
          * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
          *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
          */
@@ -3234,6 +3356,11 @@ export interface operations {
     getOverview: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 月份，格式 YYYY-MM；省略時為 Asia/Taipei 的本月。 */
                 month?: components["parameters"]["monthQuery"];
             };
@@ -3253,12 +3380,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
     searchRecords: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 搜尋項目、商家、備註、對象名稱、付款來源名稱。 */
                 q?: string;
                 /** @description 月份，格式 YYYY-MM；省略時為 Asia/Taipei 的本月。 */
@@ -3300,12 +3433,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
     getAnalysis: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 預設 toMonth 往前 5 個月。 */
                 fromMonth?: string;
                 /** @description 預設 Asia/Taipei 本月。 */
@@ -3327,12 +3466,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
     getMonthlySpending: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 預設 Asia/Taipei 本月（以伺服器時鐘為準）。 */
                 month?: components["schemas"]["Month"];
                 /** @description 以逗號分隔的分組模式子集（category、merchant、title）；省略時三種都回傳。總覽只取 category。 */
@@ -3354,6 +3499,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
@@ -3423,7 +3569,13 @@ export interface operations {
     };
     getTransaction: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
+            };
             header?: never;
             path: {
                 /** @description 收支紀錄識別（一般收支、代墊付款、他人代付共用）。 */
@@ -4058,7 +4210,13 @@ export interface operations {
     };
     getBudgetStatus: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
+            };
             header?: never;
             path: {
                 /** @description 月份，格式 YYYY-MM，以 Asia/Taipei 月界計算。 */
@@ -4078,6 +4236,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
@@ -4147,6 +4306,11 @@ export interface operations {
     getPlansBoard: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 月份，格式 YYYY-MM；省略時為 Asia/Taipei 的本月。 */
                 month?: components["parameters"]["monthQuery"];
             };
@@ -4166,6 +4330,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
@@ -4271,6 +4436,11 @@ export interface operations {
     getPlan: {
         parameters: {
             query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
                 /** @description 固定支出列到哪個月份，預設 Asia/Taipei 本月 + 3 個月。 */
                 throughMonth?: string;
             };
@@ -5053,7 +5223,13 @@ export interface operations {
     };
     getSettings: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description 要查看的帳本。省略時為自己的帳本；只能是自己或互相查看對象的帳本，其他帳本回 403 `ACCESS_DENIED`。
+                 *     只有標示「可查看對方帳本」的讀取操作接受此參數；寫入操作帶此參數一律回 403 `READ_ONLY_LEDGER`，帳本內容不變。
+                 */
+                ledgerId?: components["parameters"]["viewLedgerId"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5070,6 +5246,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
         };
     };
     updateLedgerDefaults: {
@@ -5523,6 +5700,119 @@ export interface operations {
                     "application/json": components["schemas"]["ShortcutErrorResponse"];
                 };
             };
+        };
+    };
+    getPartnerStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 目前狀態。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    unpairPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已解除，回傳目前狀態（`partner` 為 null）。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createPartnerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已產生，回傳目前狀態。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    revokePartnerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已作廢，回傳目前狀態（`invite` 為 null）。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    acceptPartnerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPartnerInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description 已配對，回傳目前狀態。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
 }

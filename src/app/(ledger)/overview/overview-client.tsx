@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -34,6 +35,7 @@ function PeriodRow({ period, today, expanded, onToggle, onPosted }: {
   onToggle: () => void;
   onPosted: (message: string) => void;
 }) {
+  const readOnly = useReadOnly();
   return <article className="action-row">
     <div className="action-row-main">
       <strong>{period.planName}</strong>
@@ -41,8 +43,8 @@ function PeriodRow({ period, today, expanded, onToggle, onPosted }: {
       <DueText due={period.dueDate} today={today} />
     </div>
     <strong className="action-row-amount">{ntd(period.plannedAmount)}</strong>
-    <Button variant={expanded ? "default" : "light"} aria-expanded={expanded} onClick={onToggle}>記下本次</Button>
-    {expanded && <PeriodPostForm period={period} onCancel={onToggle} onPosted={onPosted} />}
+    {!readOnly && <Button variant={expanded ? "default" : "light"} aria-expanded={expanded} onClick={onToggle}>記下本次</Button>}
+    {!readOnly && expanded && <PeriodPostForm period={period} onCancel={onToggle} onPosted={onPosted} />}
   </article>;
 }
 
@@ -54,6 +56,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   const [notice, setNotice] = useState("");
   const [openPeriod, setOpenPeriod] = useState<string | null>(null);
   const router = useRouter();
+  const readOnly = useReadOnly();
   // 導覽回 /overview 時元件不會重新掛載，月份要跟著網址更新。
   const [syncedInitialMonth, setSyncedInitialMonth] = useState(initialMonth);
   if (initialMonth !== syncedInitialMonth) {
@@ -107,7 +110,8 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   const usageRatio = totalBudget ? budgetLine(totalBudget, spent, 0).usageRatio : null;
   const periods = [...(current?.actionItems.fixedPeriods ?? []), ...(current?.actionItems.installmentPeriods ?? [])]
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const reviewCount = current ? Object.values(current.actionItems.statementRowsToReview).reduce((sum, value) => sum + value, 0) : 0;
+  // 帳單對帳屬於自己，查看對方帳本時不列。
+  const reviewCount = !readOnly && current ? Object.values(current.actionItems.statementRowsToReview).reduce((sum, value) => sum + value, 0) : 0;
   const dueDebts = [...(current?.actionItems.dueDebts ?? [])].sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
   const hasActionItems = periods.length > 0 || reviewCount > 0 || dueDebts.length > 0;
   const expenseText = !current ? placeholder : spent < 0 ? `退款超出 ${ntd(spent)}` : `${spent > 0 ? "−" : ""}${ntd(spent)}`;
@@ -182,7 +186,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
             onToggle={() => { setNotice(""); setOpenPeriod(openPeriod === key ? null : key); }}
             onPosted={(message) => { setOpenPeriod(null); setNotice(message); window.dispatchEvent(new Event("ledger:updated")); }} />;
         })}
-        {reviewCount > 0 && <Link className="action-row" href="/reconcile">
+        {!readOnly && reviewCount > 0 && <Link className="action-row" href="/reconcile">
           <div className="action-row-main"><strong>帳單待確認</strong><span>{reviewCount} 列還沒處理</span></div>
           <span className="action-row-go">前往對帳 →</span>
         </Link>}
@@ -199,16 +203,17 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
     </section>
 
     <div className="records-layout overview-detail-grid">
-      <section className="panel" aria-label="往來摘要"><div className="section-title"><h2>往來款</h2><span className="muted">截至 {today ? shortDate(today) : "目前"}</span></div>
+      {/* 往來款不開放給互相查看的對象。 */}
+      {!readOnly && <section className="panel" aria-label="往來摘要"><div className="section-title"><h2>往來款</h2><span className="muted">截至 {today ? shortDate(today) : "目前"}</span></div>
         <div className="record-list">
           <Link className="record-row" href="/balances?side=receivable"><span>待收回</span><strong>{current ? ntd(current.debtSummary.receivableTotal) : placeholder}</strong></Link>
           <Link className="record-row" href="/balances?side=payable"><span>待歸還</span><strong>{current ? ntd(current.debtSummary.payableTotal) : placeholder}</strong></Link>
         </div>
         <p className="footnote">截至目前的未結清本金，不隨月份切換，也不算入任何月份的收支。</p>
-      </section>
+      </section>}
       <section className="panel recent-panel"><div className="section-title"><h2>最近的紀錄</h2><Link className="text-link" href={`/records?month=${month}`}>查看全部 →</Link></div>
         {!current ? <p className="loading-state" role="status">{failed ? "紀錄載入失敗" : "正在載入紀錄…"}</p>
-          : !current.recentTransactions.length ? <div className="empty-state"><h3>{monthWord}還沒有紀錄</h3><p>記下第一筆後，這裡會列出最近的變化。</p><Button variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button></div>
+          : !current.recentTransactions.length ? <div className="empty-state"><h3>{monthWord}還沒有紀錄</h3><p>記下第一筆後，這裡會列出最近的變化。</p>{!readOnly && <Button variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div>
           : <div className="record-list">{current.recentTransactions.map((item) => <Link className="record-row" href={detailHref(item.transactionId, `/overview?month=${month}`)} key={item.transactionId}>
             <div className="record-main"><strong>{item.title}</strong><span>{shortDate(item.transactionDate)}・{item.category ? categoryPath(item.category) : "收入"}</span></div>
             <strong className={`record-amount ${item.kind === "income" ? "income" : "expense"}`}>{item.kind === "income" ? "+" : "−"}{ntd(item.amount)}</strong>

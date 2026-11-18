@@ -101,3 +101,40 @@
   .desktop-sidebar { overflow-y: auto; overscroll-behavior: contain; }
 }
 
+
+/* 互相查看帳本：唯讀提示列與切換入口。 */
+.partner-view-banner {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 var(--page-gutter) var(--space-3);
+  padding: 8px 12px 8px 16px;
+  border-radius: 0 0 12px 12px;
+  color: var(--color-on-primary);
+  background: var(--color-primary-strong);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+.partner-view-banner.lost { color: var(--color-notice-ink); background: var(--color-notice-soft); border: 1px solid var(--color-notice-line); border-top: 0; }
+.partner-view-banner .mantine-Button-root { flex: 0 0 auto; }
+.partner-view-link {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 10px;
+  color: var(--color-primary-strong);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+}
+.partner-view-link:hover { background: var(--color-primary-soft); }
+.topbar .partner-view-link { min-height: var(--tap-min); padding: 4px 10px; border-style: solid; font-size: 13px; white-space: nowrap; }
+@media (max-width: 920px) {
+  .partner-view-banner { margin-inline: 0; border-radius: 0; }
+}

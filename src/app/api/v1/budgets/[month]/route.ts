@@ -17,7 +17,7 @@ export const GET = withLedger(async (request, context, { params }: RouteContext)
   const status = await getBudgetStatus(context.ledger.id, month);
   if (!status) return jsonError(422, "MONTH_INVALID", "月份不正確");
   return Response.json(status);
-});
+}, { viewable: true });
 
 export const PUT = withLedger(async (request, context, { params }: RouteContext) => {
   const { month } = await params;
