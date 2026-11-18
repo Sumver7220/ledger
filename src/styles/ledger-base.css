@@ -203,7 +203,7 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .empty-state .mantine-Button-root,
   .topbar .account .mantine-Button-root { min-height: var(--tap-min); }
   .overview-page .text-link,
-  .mobile-brand { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+  .mobile-brand { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap-min); }
 }
 
 @media (max-width: 920px) {
@@ -342,8 +342,9 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .overview-page .budget-expense-value,
   .overview-page .budget-remaining-value { font-size: clamp(18px, 5.6vw, 24px); }
   .action-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .action-row > .action-row-main { grid-row: span 2; }
-  .action-row > .action-row-amount { align-self: end; }
+  /* 名稱與金額貼齊同一條頂線；說明在名稱下、按鈕在金額下，說明長短不影響對齊。 */
+  .action-row > .action-row-main { grid-row: span 2; align-self: start; }
+  .action-row > .action-row-amount { align-self: start; }
   .action-row > .mantine-Button-root { align-self: start; justify-self: end; }
   .action-row-form { grid-template-columns: minmax(0, 1fr); }
   .action-row-form-actions .mantine-Button-root[type="submit"] { flex: 1; }

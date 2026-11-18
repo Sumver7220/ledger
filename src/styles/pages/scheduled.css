@@ -27,6 +27,8 @@
 .plan-period-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: 4px; }
 .plan-period-link { grid-column: 1 / -1; justify-self: start; }
 .plan-more { align-self: flex-start; margin-top: 8px; color: var(--color-muted-strong); }
+/* 文字按鈕的左緣對齊上方列表。 */
+.plan-more.mantine-Button-root { padding-inline: 0; }
 @media (min-width: 921px) {
   .plan-period-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
   .plan-period-actions, .plan-period-link { grid-column: auto; flex-wrap: nowrap; }

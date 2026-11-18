@@ -178,9 +178,9 @@
 
 /* 單月去向的佔比條：和總覽「花在哪裡」同一套；排第一的用主色，其餘中性色。 */
 .spending-list > .spending-row > .spending-share { margin-block: 4px 4px; }
-/* 趨勢圖：範圍內最後一個月是主角，用完整支出色；其他月份同色調淡化，開收入時兩個系列仍分得開。 */
-.analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in srgb, var(--color-expense) 42%, var(--color-paper)); }
-.analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in srgb, var(--color-income) 42%, var(--color-paper)); }
+/* 趨勢圖：範圍內最後一個月是主角，用完整支出色；其他月份往圖表中性灰靠攏（不混紙面底色，深色模式才不會發濁），開收入時兩個系列仍分得開。 */
+.analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in oklch, var(--color-expense) 45%, var(--color-chart-muted)); }
+.analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in oklch, var(--color-income) 45%, var(--color-chart-muted)); }
 .analysis-chart-grid:not(.analysis-chart-zero) { border-top-style: dashed; }
 /* 桌面的單月去向：名稱與金額一行，佔比條和同期差額共用第二行，比較細節在第三行；
    手機維持直排與 44px 點擊範圍。 */

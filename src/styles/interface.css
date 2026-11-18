@@ -11,7 +11,11 @@
 #main-content:focus { outline: none; }
 .panel { border-radius: var(--radius-panel); }
 .page-heading h1 { font-size: var(--font-size-title); }
+/* 手機從底部升起，只圓上緣；桌面是置中的視窗，四角都圓。 */
 .mobile-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
+@media (min-width: 921px) {
+  .mobile-sheet, .entry-sheet { border-radius: var(--radius-sheet); }
+}
 .more-sheet { display: flex; flex-direction: column; max-height: 100%; overflow: hidden; }
 .more-sheet > h2, .more-sheet > button { flex-shrink: 0; }
 .more-sheet nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
