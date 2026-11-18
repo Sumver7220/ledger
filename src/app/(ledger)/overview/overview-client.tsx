@@ -20,7 +20,8 @@ type Period = Overview["actionItems"]["fixedPeriods"][number];
 
 const taipeiMonth = () => taipeiToday().slice(0, 7);
 const monthLabel = (value: string) => `${value.slice(0, 4)} 年 ${Number(value.slice(5))} 月`;
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+const daysInMonth = (value: string) => new Date(Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)), 0)).getUTCDate();
+const daysBetween =(from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 function DueText({ due, today }: { due: string; today: string }) {
   const days = daysBetween(today, due);
@@ -152,8 +153,12 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
         </div>
       </div>
       {current && totalBudget !== null && <>
+        <div className="budget-overview-meter">
         <div className="budget-overview-progress" role="progressbar" aria-label={`${monthWord}預算使用比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(budgetProgress)} aria-valuetext={spent > totalBudget ? `已超支 ${ntd(spent - totalBudget)}` : spent < 0 ? "退款超過消費，預算使用為 0%" : totalBudget === 0 ? "本月預算為 0，沒有支出" : `${Math.round(budgetProgress)}% 已使用`}>
           <span className={spent > totalBudget ? "over" : ""} style={{ width: `${budgetProgress}%` }} />
+        </div>
+        {/* 「今天」刻度：本月已過天數占當月天數的位置，和花費進度直接對照；文字說明已在下方，刻度不朗讀。 */}
+        {elapsedDays && <i className="budget-overview-today" aria-hidden="true" style={{ left: `${(elapsedDays / daysInMonth(month)) * 100}%` }} />}
         </div>
         <div className="budget-overview-foot">
           <span>{spent < 0 ? "退款超過當月消費，預算使用以 0% 顯示" : spent > totalBudget ? `超出預算 ${ntd(spent - totalBudget)}` : totalBudget === 0 ? `${monthWord}預算為 0，目前沒有支出` : `${usageRatio ?? Math.round(budgetProgress)}% 已使用${elapsedDays ? `・本月已過 ${elapsedDays} 天` : ""}`}</span>

@@ -87,7 +87,7 @@ export function LedgerNavigation({ name }: { name: string }) {
     <aside className="desktop-sidebar" aria-label="桌面導覽側欄">
       <Link className="brand" href={"/overview"}><span className="brand-mark">記</span><span>日常記帳</span></Link>
       <div className="sidebar-actions">
-        {!viewing && <Button type="button" className="desktop-entry-button" fullWidth onClick={openEntry}>＋ 記一筆</Button>}
+        {!viewing && <Button type="button" className="desktop-entry-button" fullWidth aria-label="＋ 記一筆" leftSection={<Plus size={16} strokeWidth={1.8} aria-hidden="true" />} onClick={openEntry}>記一筆</Button>}
         <PartnerViewLink />
         {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複（高度仍保留，導覽不會跳動）。 */}
         {!pathname.startsWith("/records") && <form className="sidebar-search" role="search" aria-label="搜尋紀錄" onSubmit={(event) => {

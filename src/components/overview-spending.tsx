@@ -53,6 +53,7 @@ export function OverviewSpending({ month, monthWord }: { month: string; monthWor
             <span className="spending-row-name">{group.label}</span>
             <span className="spending-row-figures"><strong>{signedNtd(group.month.expense)}</strong><small>{group.month.expenseCount} 筆</small></span>
           </Link>
+          <span className="spending-share" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (group.month.expense / totals.expense) * 100))}%` }} /></span>
         </li>)}</ul>}
     </div>
   </section>;

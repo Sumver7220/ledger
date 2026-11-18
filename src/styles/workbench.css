@@ -2,7 +2,7 @@
    以一份沒有上限的清單為主體的頁。桌面且視窗夠高時，主卡片填滿頁首帶與頁尾帶之間，
    上方的篩選、條件與合計不動，只有清單在卡片內捲；其他頁照舊由整個視窗捲動。
    視窗矮於 700px（包含放大瀏覽器時）退回整頁捲動，清單才不會小到只剩幾列。 */
-.record-month-heading { margin: 0; padding: 16px 0 6px; border-bottom: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.record-month-heading { margin: 0; padding: 16px 0 8px; border-bottom: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .record-list > .record-month-heading:first-child { padding-top: 8px; }
 .workbench-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 

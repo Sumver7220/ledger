@@ -142,7 +142,7 @@ function ComparisonPanel({ comparison, month, returnTo }: { comparison: Comparis
     <dl className="spending-comparison-figures">
       <div><dt>本期 {fullMonth ? monthWord(month) : periodWord(current.from, current.to)}</dt><dd>{signedNtd(current.totals.expense)}</dd></div>
       <div><dt>上期 {fullMonth ? previousLabel : periodWord(previous.from, previous.to)}</dt><dd>{signedNtd(previous.totals.expense)}</dd></div>
-      <div><dt>同期差額</dt><dd><strong>{differenceAmount(difference)}</strong> {differenceWord(difference)}{changePercent !== null && difference !== 0 ? `（${Math.abs(changePercent)}%）` : ""}</dd></div>
+      <div><dt>同期差額</dt><dd><strong>{differenceAmount(difference)}</strong> <small>{differenceWord(difference)}{changePercent !== null && difference !== 0 ? `（${Math.abs(changePercent)}%）` : ""}</small></dd></div>
     </dl>
     {note && <p className="spending-note">{note}</p>}
     <p className="spending-note">依已記帳支出比較，退款計在退款當月；與上方整月已記帳值分開計算。</p>
@@ -187,6 +187,7 @@ function SpendingRow({ group, data, shareAvailable, returnTo }: { group: Group; 
       <span className="spending-row-name">{group.label}</span>
       <GroupFigures group={group} share={share} />
     </Link>
+    {typeof share === "number" && <span className="spending-share" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, share))}%` }} /></span>}
     <GroupMeta group={group} />
     {comparison && group.comparisonCurrent !== null && group.comparisonPrevious !== null && <Disclosure summary="比較細節">
       <dl className="spending-disclosure-body">

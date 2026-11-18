@@ -15,9 +15,11 @@ export const ledgerTheme = createTheme({
   primaryColor: "ledger",
   primaryShade: { light: 7, dark: 7 },
   defaultRadius: "sm",
-  radius: { sm: "8px", md: "12px", lg: "16px", xl: "20px" },
+  radius: { xs: "4px", sm: "8px", md: "12px", lg: "16px", xl: "24px" },
+  // 間距只用 4 8 12 16 24 32 64 這組刻度。
+  spacing: { xs: "8px", sm: "12px", md: "16px", lg: "24px", xl: "32px" },
   fontFamily: 'system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif',
-  headings: { fontFamily: 'system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif', fontWeight: "650" },
+  headings: { fontFamily: 'system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif', fontWeight: "600" },
   colors: { ledger, brick },
   variantColorResolver(input) {
     const defaults = defaultVariantColorsResolver(input);

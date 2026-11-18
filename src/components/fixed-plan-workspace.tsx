@@ -361,7 +361,7 @@ export function FixedPlanWorkspace() {
 
   return <main id="main-content" tabIndex={-1} className="page-wrap scheduled-page">
     <div className="page-heading">
-      <div><h1>固定與分期</h1><p>先排好日期和預計金額；要等入帳後才會算進支出。</p></div>
+      <div><h1>固定與分期</h1><p>先排好日期和預計金額；要等入帳後才會算進支出</p></div>
       <div className="scheduled-heading-actions">
         {!creating && <><MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="查看月份" onChange={(next) => { if (next) { setNotice(""); setPosted([]); setMonth(next); } }} />{!readOnly && <><Button type="button" variant="light" color="ledger" onClick={() => setCreating("fixed")}>新增固定支出</Button><Button type="button" variant="default" onClick={() => setCreating("installment")}>新增分期</Button></>}</>}
       </div>

@@ -5,9 +5,9 @@
 @container (min-width: 600px) {
   .budget-category-list .budget-category-row {
     display: grid;
-    grid-template-columns: minmax(4.5em, 1fr) minmax(88px, 1.3fr) 9.5em 12em minmax(8.5em, 1fr);
+    grid-template-columns: minmax(4em, .8fr) minmax(64px, 1.4fr) 8.5em 11em 7.5em;
     grid-template-areas: "name bar used budget rest";
-    align-items: center; gap: 2px 16px; padding: 12px 0;
+    align-items: center; gap: 4px 16px; padding: 12px 0;
   }
   .budget-category-list .budget-category-row:first-child { padding-top: 4px; }
   .budget-category-row > .budget-progress-meta { display: contents; }
@@ -25,3 +25,5 @@
   .budget-grid > .budget-stack:last-child { position: sticky; top: 88px; }
 }
 
+/* 金額欄不換行；欄寬固定，各列上下對齊，總寬不超出卡片。 */
+.budget-category-row > .budget-used-label, .budget-category-row > small { white-space: nowrap; }

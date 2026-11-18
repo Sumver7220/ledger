@@ -1,9 +1,9 @@
 /* 登入與註冊：平面的白色面板，和帳本內頁同一套語言。 */
 .auth-page { display: grid; place-items: center; min-height: 100dvh; padding: 24px 16px; background: var(--color-bg); }
-.auth-card { display: flex; width: min(100%, 400px); flex-direction: column; gap: 16px; padding: 28px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
-.auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.auth-card h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-card { display: flex; width: min(100%, 400px); flex-direction: column; gap: 16px; padding: 32px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
+.auth-brand { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.auth-card h1 { margin: 0; font-size: 24px; font-weight: 500; }
+.auth-form { display: flex; flex-direction: column; gap: 16px; }
 .auth-note { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
 .auth-invite-locked { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .auth-invite-locked .mantine-TextInput-root { width: 100%; }
@@ -20,6 +20,38 @@
   .auth-form .mantine-PasswordInput-visibilityToggle::after { content: ""; position: absolute; inset: -11px; }
 }
 @media (max-width: 640px) {
-  .auth-card { padding: 22px 18px; }
+  .auth-card { padding: 24px 16px; }
 }
 
+
+/* 桌面：左邊表單，右邊一頁帳簿。帳簿是畫面上唯一有份量的東西，表單本身保持安靜。 */
+.auth-ledger { display: none; }
+@media (min-width: 921px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; background: var(--color-paper); }
+  .auth-page > .auth-card { padding: 32px; border: 0; background: none; }
+  .auth-ledger { display: grid; place-items: center; align-self: stretch; justify-self: stretch; min-height: 100dvh; padding: 64px 32px; border-left: 1px solid var(--color-line); background: var(--color-bg); }
+  .auth-ledger-sheet {
+    --rule: 32px;
+    position: relative; width: min(100%, 400px); padding: 24px 32px 32px 64px; border-radius: 4px;
+    background:
+      linear-gradient(to right, transparent 47px, color-mix(in srgb, var(--color-expense) 40%, transparent) 47px 48px, transparent 48px),
+      repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), var(--color-line) calc(var(--rule) - 1px) var(--rule)),
+      var(--color-paper);
+    background-position: 0 0, 0 24px, 0 0;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 16px 32px rgb(0 0 0 / 8%);
+    color: var(--color-ink); font-variant-numeric: tabular-nums; transform: rotate(-1.5deg);
+  }
+  .auth-ledger-head { display: flex; align-items: baseline; justify-content: space-between; height: var(--rule); font-size: 20px; font-weight: 500; }
+  .auth-ledger-head small { color: var(--color-muted-strong); font-size: 13px; font-weight: 400; }
+  .auth-ledger-rows { margin: 0; padding: 0; list-style: none; }
+  .auth-ledger-rows li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: end; gap: 12px; height: var(--rule); padding-bottom: 4px; font-size: 15px; }
+  .auth-ledger-rows li > span:first-child { color: var(--color-muted); font-size: 13px; }
+  .auth-ledger-rows li > span:last-child { text-align: right; }
+  .auth-ledger-total { border-top: 3px double var(--color-ink); font-weight: 500; }
+  .auth-ledger-budget { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
+  .auth-ledger-budget > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--color-muted-strong); font-size: 13px; }
+  .auth-ledger-budget strong { color: var(--color-ink); font-size: 20px; font-weight: 500; }
+  .auth-ledger-meter { position: relative; height: 8px; border-radius: 4px; background: var(--color-line); }
+  .auth-ledger-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); }
+  .auth-ledger-meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-paper); }
+}

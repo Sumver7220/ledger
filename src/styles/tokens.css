@@ -19,6 +19,6 @@
   --radius-sheet: var(--mantine-radius-xl);
   --tap-min: 44px;
   --mobile-nav-height: 68px;
-  --page-gutter: clamp(24px, 2.5vw, 40px);
+  --page-gutter: clamp(24px, 2.5vw, 32px);
 }
 :root[data-mantine-color-scheme="dark"] { color-scheme: dark; }

@@ -99,7 +99,7 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
 
   return <main id="main-content" tabIndex={-1} className="page-wrap debt-page">
     <div className="page-heading">
-      <div><h1>往來款</h1><p>誰還欠你、你還欠誰，一次看清楚。</p></div>
+      <div><h1>往來款</h1><p>誰還欠你、你還欠誰，一次看清楚</p></div>
       <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new CustomEvent("ledger:open-entry", { detail: { entryType: "借款", debtDirection: side === "receivable" ? "lent" : "borrowed" } }))}>新增往來款</Button>
     </div>
 

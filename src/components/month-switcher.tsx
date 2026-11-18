@@ -41,7 +41,7 @@ export function MonthSwitcher({ value, onChange, currentMonth, label, emptyLabel
         </Popover.Target>
         <Popover.Dropdown>
           <MonthPicker value={`${base}-01`} onChange={(next) => { if (next) pick(next.slice(0, 7)); }} defaultLevel="year" maxLevel="year" monthsListFormat="M月" yearLabelFormat="YYYY年" ariaLabels={{ nextYear: "下一年", previousYear: "上一年" }} />
-          {allowEmpty && value && <Button variant="subtle" color="gray" fullWidth mt={6} onClick={() => pick(null)}>{emptyLabel}</Button>}
+          {allowEmpty && value && <Button variant="subtle" color="gray" fullWidth mt={8} onClick={() => pick(null)}>{emptyLabel}</Button>}
         </Popover.Dropdown>
       </Popover>
       <ActionIcon variant="subtle" color="gray" aria-label="下一個月" disabled={!value} onClick={() => value && pick(shiftMonth(value, 1))}><ChevronRight size={18} strokeWidth={1.8} /></ActionIcon>

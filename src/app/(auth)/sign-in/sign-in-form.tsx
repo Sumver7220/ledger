@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthLedgerSheet } from "@/components/auth-ledger-sheet";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, PasswordInput, TextInput } from "@mantine/core";
@@ -48,5 +49,6 @@ export function SignInForm({ sessionExpired }: { sessionExpired: boolean }) {
       </form>
       <p className="auth-note">還沒有帳號？<Link href="/sign-up">註冊</Link></p>
     </section>
+    <AuthLedgerSheet />
   </main>;
 }

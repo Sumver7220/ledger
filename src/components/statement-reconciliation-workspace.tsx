@@ -426,7 +426,7 @@ function ImportHome() {
         {!batches
           ? <Stack role="status" aria-label="正在載入匯入紀錄"><Skeleton height={40} /><Skeleton height={40} /></Stack>
           : batches.length === 0
-            ? <p className="statement-help">還沒有匯入過帳單。</p>
+            ? <><p className="statement-help">還沒有匯入過帳單。</p><p className="statement-help">從「匯入帳單」上傳信用卡帳單，確認後的每次匯入都會列在這裡。</p></>
             : <>
               {/* 只先列最近幾份；要處理的狀態才用重點色。 */}
               <div className="statement-history-list">{(showAllBatches ? batches : batches.slice(0, HISTORY_LIMIT)).map((item) => <Link className="statement-history-row" key={item.batchId} href={`/reconcile?batch=${item.batchId}`}>

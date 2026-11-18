@@ -1,26 +1,26 @@
 /* 所有紀錄：同一個面板放篩選、合計與列表。 */
 .records-page > .page-heading { flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
 .records-page .page-heading h1 { margin-block: 0; }
-.records-panel { padding: 20px 22px; }
+.records-panel { padding: 24px 24px; }
 .records-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .records-filters:empty { display: none; }
-.records-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
+.records-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
 .records-summary strong { font-size: 16px; font-weight: 600; }
 .records-summary span { color: var(--color-muted-strong); font-size: 14px; }
 /* Mantine 預設的停用樣式對比只有 1.7:1。停用的按鈕仍要讀得到，旁邊再寫為什麼不能按。 */
 .mantine-Button-root:disabled:not([data-loading]), .mantine-Button-root[data-disabled]:not([data-loading]) { border: 1px dashed var(--color-line-strong); color: var(--color-muted-strong); background: var(--color-bg); cursor: not-allowed; }
-.records-error { margin-top: 10px; }
+.records-error { margin-top: 12px; }
 .records-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.records-panel .empty-state h2 { margin: 0 0 14px; }
+.records-panel .empty-state h2 { margin: 0 0 16px; }
 /* 整列連到明細。動作欄固定寬度，沒有「修改」的列（代墊、往來）金額才會對齊。 */
-.records-panel .record-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 56px; align-items: center; gap: 6px 12px; min-height: 64px; padding: 10px 0; }
-.records-panel .record-main { gap: 2px; }
+.records-panel .record-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 56px; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 0; }
+.records-panel .record-main { gap: 4px; }
 .records-panel .record-main strong { font-weight: 600; }
 .records-panel .record-main small { color: var(--color-muted-strong); font-size: 13px; }
-.record-meta { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.record-meta { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .records-panel .record-main .record-meta span { color: var(--color-muted-strong); font-size: 13px; }
 /* 捷徑記下的交易（F06）：中性色外框小標，不搶標題與金額；「捷徑」兩字不斷行。 */
-.records-panel .record-main .record-meta .record-source { display: inline-flex; align-items: center; padding: 0 6px; border: 1px solid var(--color-line-strong); border-radius: 4px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.records-panel .record-main .record-meta .record-source { display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--color-line-strong); border-radius: 4px; font-size: 12px; line-height: 18px; white-space: nowrap; }
 .records-filter-note { margin: 8px 0 0; color: var(--color-muted-strong); font-size: 13px; }
 .records-panel .record-amount { min-width: 110px; font-weight: 600; white-space: nowrap; }
 .records-panel .row-actions { position: relative; z-index: 1; display: flex; justify-content: flex-end; margin: 0; }
@@ -34,19 +34,19 @@
 /* 長名稱（合法上限 120 字，可能是連續英數）：整個標籤不超出容器，文字區可收縮並在任意處換行；移除鍵固定大小、不被擠出。
    多行時圓角改為固定值，避免膠囊形狀切到文字。 */
 .filter-chip { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; min-height: 32px; padding-left: 12px; border-radius: 16px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: 14px; font-weight: 600; line-height: 1.3; }
-.filter-chip-label { flex: 0 1 auto; min-width: 0; padding-block: 6px; overflow-wrap: anywhere; }
-.filter-chip-remove { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: transparent; color: inherit; cursor: pointer; }
+.filter-chip-label { flex: 0 1 auto; min-width: 0; padding-block: 8px; overflow-wrap: anywhere; }
+.filter-chip-remove { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 64px; background: transparent; color: inherit; cursor: pointer; }
 .filter-chip-remove:hover { background: color-mix(in srgb, var(--color-primary) 16%, transparent); }
 .filter-chip-remove:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
 @media (max-width: 920px) {
   .records-page .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
-  .filter-chip { min-height: var(--tap-min); padding-left: 14px; border-radius: calc(var(--tap-min) / 2); }
+  .filter-chip { min-height: var(--tap-min); padding-left: 16px; border-radius: calc(var(--tap-min) / 2); }
   .filter-chip-remove { width: var(--tap-min); height: var(--tap-min); }
 }
 
 @media (max-width: 640px) {
-  .records-panel { padding: 14px; }
+  .records-panel { padding: 16px; }
   .records-panel .record-row { grid-template-columns: minmax(0, 1fr) auto 48px; gap: 4px 8px; min-height: 60px; padding: 8px 0; }
   .records-panel .record-amount { min-width: 0; font-size: 15px; }
   .records-panel .row-actions .mantine-Button-root { padding-inline: 8px; }

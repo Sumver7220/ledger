@@ -3,31 +3,31 @@
 .analysis-page > .page-heading { margin: 0; }
 .analysis-page .page-heading h1 { margin-block: 0 4px; }
 .analysis-page .page-heading p { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
-.analysis-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.analysis-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
 .analysis-presets { display: flex; flex-wrap: wrap; gap: 4px; }
-.analysis-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(100%, 400px); }
-.analysis-figure-value { font-size: clamp(24px, 3vw, 32px); font-weight: 650; line-height: 1.25; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.analysis-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 400px); }
+.analysis-figure-value { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .analysis-figure-secondary { font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* 桌面：月份比較佔三分之二，支出結構放旁邊；兩欄各自依內容高度，不互相拉長。 */
 .analysis-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); align-items: start; gap: 16px; }
 @media (max-width: 1100px) { .analysis-body { grid-template-columns: minmax(0, 1fr); } }
-.analysis-panel { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.analysis-panel { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 .analysis-panel h2 { margin: 0; font-size: 16px; }
 .analysis-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.analysis-panel-note, .analysis-empty-note { margin: -6px 0 0; color: var(--color-muted-strong); font-size: 13px; }
+.analysis-panel-note, .analysis-empty-note { margin: -8px 0 0; color: var(--color-muted-strong); font-size: 13px; }
 .analysis-empty-note { margin: 0; }
-.analysis-chart { --analysis-axis: 44px; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.analysis-chart { --analysis-axis: 44px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .analysis-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--color-muted-strong); font-size: 13px; }
-.analysis-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.analysis-legend i, .analysis-tooltip i { display: inline-block; width: 10px; height: 10px; flex: 0 0 auto; border-radius: 2px; }
+.analysis-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.analysis-legend i, .analysis-tooltip i { display: inline-block; width: 10px; height: 10px; flex: 0 0 auto; border-radius: 4px; }
 .analysis-key-expense, .analysis-bar-expense { background: var(--color-expense); }
 .analysis-key-income, .analysis-bar-income { background: var(--color-income); }
-.analysis-chart-plot { position: relative; height: 180px; margin-top: 10px; }
+.analysis-chart-plot { position: relative; height: 180px; margin-top: 12px; }
 .analysis-chart-grid { position: absolute; right: 0; left: var(--analysis-axis); border-top: 1px solid var(--color-line); }
 .analysis-chart-zero { border-top-color: var(--color-control); }
 .analysis-chart-grid span { position: absolute; right: 100%; bottom: -8px; padding-right: 8px; color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .analysis-chart-columns { position: absolute; inset: 0 0 0 var(--analysis-axis); display: grid; }
-.analysis-chart-column { position: relative; display: flex; min-width: 0; height: 100%; align-items: flex-end; justify-content: center; gap: 2px; border-radius: 6px 6px 0 0; }
+.analysis-chart-column { position: relative; display: flex; min-width: 0; height: 100%; align-items: flex-end; justify-content: center; gap: 4px; border-radius: 8px 8px 0 0; }
 .analysis-chart-column:hover, .analysis-chart-column:focus-visible { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
 .analysis-chart-column:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .analysis-chart-column > i { position: absolute; display: block; width: min(38%, 24px); border-radius: 4px 4px 0 0; }
@@ -38,19 +38,19 @@
 .analysis-income-toggle { margin-left: auto; }
 .analysis-chart-column > .analysis-bar-negative { border-radius: 0 0 4px 4px; }
 .analysis-negative-label { position: absolute; left: calc(50% + 4px); transform: translateY(100%); color: var(--color-expense); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.analysis-tooltip { position: absolute; z-index: 2; top: 0; left: 50%; min-width: 132px; padding: 8px 10px; border: 1px solid var(--color-line-strong); border-radius: 8px; background: var(--color-paper); box-shadow: 0 6px 20px rgb(0 0 0 / 16%); font-size: 13px; pointer-events: none; transform: translate(-50%, -6px); }
+.analysis-tooltip { position: absolute; z-index: 2; top: 0; left: 50%; min-width: 132px; padding: 8px 12px; border: 1px solid var(--color-line-strong); border-radius: 8px; background: var(--color-paper); box-shadow: 0 6px 20px rgb(0 0 0 / 16%); font-size: 13px; pointer-events: none; transform: translate(-50%, -6px); }
 .analysis-tooltip.align-start { left: 0; transform: translate(0, -6px); }
 .analysis-tooltip.align-end { right: 0; left: auto; transform: translate(0, -6px); }
 .analysis-tooltip span { color: var(--color-muted-strong); font-size: 12px; white-space: nowrap; }
-.analysis-tooltip p { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--color-muted-strong); white-space: nowrap; }
-.analysis-tooltip strong { color: var(--color-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.analysis-tooltip p { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--color-muted-strong); white-space: nowrap; }
+.analysis-tooltip strong { color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .analysis-chart-labels { display: grid; margin-left: var(--analysis-axis); color: var(--color-muted); font-size: 12px; text-align: center; }
 .analysis-chart-labels span { min-width: 0; white-space: nowrap; }
 .analysis-table-wrap { overflow-x: auto; }
-.analysis-table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+.analysis-table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 8px; }
 .analysis-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
-.analysis-table th { padding: 8px 10px; border-bottom: 1px solid var(--color-line-strong); color: var(--color-muted-strong); font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
-.analysis-table td { padding: 10px; border-bottom: 1px solid var(--color-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.analysis-table th { padding: 8px 12px; border-bottom: 1px solid var(--color-line-strong); color: var(--color-muted-strong); font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
+.analysis-table td { padding: 12px; border-bottom: 1px solid var(--color-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .analysis-table tr:last-child td { border-bottom: 0; }
 .analysis-table th:first-child, .analysis-table td:first-child { padding-left: 0; font-weight: 600; text-align: left; }
 .analysis-table th:last-child, .analysis-table td:last-child { padding-right: 0; }
@@ -58,11 +58,11 @@
 .analysis-table-compact { min-width: 0; }
 .analysis-negative { color: var(--color-clay); }
 .analysis-breakdown { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.analysis-breakdown-head { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.analysis-breakdown-head { display: flex; align-items: baseline; gap: 12px; font-size: 14px; }
 .analysis-breakdown-head > a, .analysis-breakdown-head > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
 .analysis-breakdown-head > strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .analysis-breakdown-head > small { width: 38px; flex: 0 0 auto; color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
-.analysis-breakdown-track { height: 8px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: var(--color-line); }
+.analysis-breakdown-track { height: 8px; margin-top: 4px; overflow: hidden; border-radius: 64px; background: var(--color-line); }
 .analysis-breakdown-track i { display: block; height: 100%; border-radius: inherit; background: var(--color-primary-strong); }
 .analysis-breakdown-note { display: block; margin-top: 4px; color: var(--color-muted-strong); font-size: 12px; }
 
@@ -77,7 +77,7 @@
   .analysis-months { width: 100%; }
   .analysis-presets { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .analysis-presets .mantine-Button-root { padding-inline: 4px; }
-  .analysis-table-compact th, .analysis-table-compact td { padding-inline: 6px; font-size: 13px; }
+  .analysis-table-compact th, .analysis-table-compact td { padding-inline: 8px; font-size: 13px; }
   .analysis-page .budget-figures { gap: 12px; }
   .analysis-page .budget-figure + .budget-figure { padding-left: 12px; }
   .analysis-figure-value { font-size: clamp(18px, 5.6vw, 24px); }
@@ -88,10 +88,10 @@
   .analysis-panel-heading .mantine-SegmentedControl-root { width: 100%; }
 }
 
-.analysis-subcategories { margin-top: 6px; font-size: 13px; }
-.analysis-subcategories > summary { width: fit-content; min-height: 32px; padding-block: 6px; color: var(--color-muted-strong); cursor: pointer; }
-.analysis-subcategories > ul { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--color-line); list-style: none; }
-.analysis-subcategories li { display: flex; align-items: baseline; gap: 10px; }
+.analysis-subcategories { margin-top: 8px; font-size: 13px; }
+.analysis-subcategories > summary { width: fit-content; min-height: 32px; padding-block: 8px; color: var(--color-muted-strong); cursor: pointer; }
+.analysis-subcategories > ul { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; padding: 0 0 0 16px; border-left: 2px solid var(--color-line); list-style: none; }
+.analysis-subcategories li { display: flex; align-items: baseline; gap: 12px; }
 .analysis-subcategories li > a, .analysis-subcategories li > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
 .analysis-subcategories li > strong { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -104,51 +104,52 @@
 .analysis-invalid-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .analysis-same-period { align-self: flex-start; padding-inline: 0; }
 
-.spending-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 16px; }
+.spending-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: stretch; gap: 16px; }
 .spending-summary, .spending-comparison { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .spending-summary > p, .spending-comparison > p { margin: 0; }
 .spending-summary-split { color: var(--color-muted-strong); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .spending-summary-link { align-self: flex-start; margin-top: auto; padding-block: 4px; }
-.spending-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.spending-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .spending-empty p { margin: 0; color: var(--color-muted-strong); }
 .spending-note { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
 .spending-comparison h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.spending-comparison-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+.spending-comparison-figures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px 16px; margin: 0; }
 .spending-comparison-figures dt { color: var(--color-muted-strong); font-size: 13px; overflow-wrap: anywhere; }
-.spending-comparison-figures dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.spending-comparison-figures dd strong { font-weight: 650; }
-.spending-comparison-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.spending-comparison-figures dd { margin: 4px 0 0; font-size: 20px; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spending-comparison-figures dd strong { font-weight: 500; white-space: nowrap; }
+.spending-comparison-figures dd small { color: var(--color-muted-strong); font-size: 14px; white-space: nowrap; }
+.spending-comparison-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .spending-comparison-links > a { display: inline-flex; align-items: center; min-height: 32px; }
 
 .spending-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .spending-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.spending-row { display: flex; min-width: 0; flex-direction: column; gap: 2px; padding-block: 6px 10px; border-bottom: 1px solid var(--color-line); }
+.spending-row { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding-block: 8px 12px; border-bottom: 1px solid var(--color-line); }
 .spending-row:last-child { border-bottom: 0; }
-.spending-row-main { display: flex; min-height: var(--tap-min); align-items: center; gap: 6px 14px; border-radius: 6px; color: var(--color-ink); text-decoration: none; }
+.spending-row-main { display: flex; min-height: var(--tap-min); align-items: center; gap: 8px 16px; border-radius: 8px; color: var(--color-ink); text-decoration: none; }
 .spending-row-main:hover .spending-row-name { color: var(--color-primary-strong); text-decoration: underline; text-underline-offset: 3px; }
 .spending-row-main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* 長名稱換行顯示全文，金額固定在右側不被擠出。 */
 .spending-row-name { min-width: 0; flex: 1 1 auto; font-weight: 600; overflow-wrap: anywhere; }
-.spending-row-figures { display: inline-flex; flex: none; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spending-row-figures strong { font-weight: 650; }
+.spending-row-figures { display: inline-flex; flex: none; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spending-row-figures strong { font-weight: 600; }
 .spending-row-figures small { color: var(--color-muted-strong); font-size: 13px; }
 .spending-row-share { min-width: 3em; text-align: right; }
-.spending-row-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; }
+.spending-row-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; }
 .spending-row-meta:empty { display: none; }
 /* 上期才有：外框標籤＋文字，不只靠顏色。 */
-.spending-tag { padding: 0 6px; border: 1px solid var(--color-line-strong); border-radius: 99px; color: var(--color-ink); font-size: 12px; }
+.spending-tag { padding: 0 8px; border: 1px solid var(--color-line-strong); border-radius: 64px; color: var(--color-ink); font-size: 12px; }
 .spending-row[data-previous-only] .spending-row-figures strong { color: var(--color-muted-strong); }
 .spending-disclosure { font-size: 13px; }
-.spending-disclosure > summary { width: fit-content; min-height: 32px; padding-block: 6px; color: var(--color-muted-strong); cursor: pointer; }
-.spending-disclosure-body { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.spending-disclosure > summary { width: fit-content; min-height: 32px; padding-block: 8px; color: var(--color-muted-strong); cursor: pointer; }
+.spending-disclosure-body { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
 .spending-disclosure-body dt { display: inline; color: var(--color-muted-strong); }
-.spending-disclosure-body dd { display: inline; margin: 0 0 0 6px; font-weight: 600; }
-.spending-children { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px; padding: 0 0 0 14px; border-left: 2px solid var(--color-line); list-style: none; }
+.spending-disclosure-body dd { display: inline; margin: 0 0 0 8px; font-weight: 600; }
+.spending-children { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 4px; padding: 0 0 0 16px; border-left: 2px solid var(--color-line); list-style: none; }
 .spending-children .spending-row-name { font-weight: 500; }
 .spending-children .spending-row-main { min-height: 36px; }
 .spending-expand { align-self: flex-start; }
 
-.records-heading-title { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.records-heading-title { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .records-back-link { min-height: var(--tap-min); }
 
 @media (max-width: 1100px) {
@@ -172,3 +173,10 @@
   .spending-row-name { flex-basis: 100%; }
   .spending-row-figures { margin-left: auto; }
 }
+
+/* 單月去向的佔比條：和總覽「花在哪裡」同一套；排第一的用主色，其餘中性色。 */
+.spending-list > .spending-row > .spending-share { margin-block: 4px 4px; }
+/* 趨勢圖：範圍內最後一個月是主角，用完整支出色；其他月份同色調淡化，開收入時兩個系列仍分得開。 */
+.analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in srgb, var(--color-expense) 42%, var(--color-paper)); }
+.analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in srgb, var(--color-income) 42%, var(--color-paper)); }
+.analysis-chart-grid:not(.analysis-chart-zero) { border-top-style: dashed; }

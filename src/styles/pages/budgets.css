@@ -1,7 +1,7 @@
 /* 預算頁：沿用總覽的主數字語言。 */
 .budget-page h1 { margin-block: 0 4px; }
-.budget-page .panel { padding: 20px 22px; }
-.budget-page .panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+.budget-page .panel { padding: 24px 24px; }
+.budget-page .panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
 .budget-page .section-title { margin-bottom: 12px; }
 .budget-page .section-title h2 { margin: 0; }
 .budget-page .budget-total-panel .budget-figures { margin-bottom: 16px; }
@@ -10,7 +10,7 @@
 .budget-total-panel .budget-progress-meta { color: var(--color-muted-strong); font-size: 13px; }
 .budget-category-list .budget-category-row { padding: 12px 0; }
 .budget-upcoming { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.budget-upcoming li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
+.budget-upcoming li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
 .budget-upcoming li:last-child { border-bottom: 0; }
 .budget-upcoming strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .budget-form-actions { display: flex; gap: 8px; }
@@ -23,7 +23,7 @@
 }
 
 @media (max-width: 640px) {
-  .budget-page .panel { padding: 14px; }
+  .budget-page .panel { padding: 16px; }
   .budget-page .budget-figures { gap: 12px; }
   .budget-page .budget-figure + .budget-figure { padding-left: 12px; }
   .budget-page .budget-expense-value, .budget-page .budget-remaining-value { font-size: clamp(18px, 5.6vw, 24px); }
