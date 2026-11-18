@@ -157,6 +157,8 @@
 }
 @media (max-width: 920px) {
   .analysis-heading-tools { width: 100%; justify-content: space-between; }
+  /* 手機上下排列時，模式切換排在最上面，月份切換出現或消失都在它下方。 */
+  .analysis-heading-tools .mantine-SegmentedControl-root { order: -1; }
   .analysis-page .mantine-SegmentedControl-label { min-width: var(--tap-min); min-height: var(--tap-min); }
   .spending-disclosure > summary, .spending-comparison-links > a, .spending-summary-link { min-height: var(--tap-min); display: flex; align-items: center; }
   .spending-children .spending-row-main { min-height: var(--tap-min); }

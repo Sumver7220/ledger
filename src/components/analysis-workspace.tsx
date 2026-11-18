@@ -147,7 +147,7 @@ function BreakdownList({ items, kind, range }: { items: BreakdownItem[]; kind: B
  * 趨勢（既有分析）：範圍、長條圖、支出結構、各月明細與退款影響照舊；網址由外層統一寫入。
  * 範圍不正確（起訖顛倒、超過 24 個月）時不送出請求，顯示提示與重設。
  */
-function TrendView({ range, onRangeChange, onReset, onOpenMonth }: { range: Range | null; onRangeChange: (range: Range) => void; onReset: (mode: "month" | "trend") => void; onOpenMonth: (month: string) => void }) {
+function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { range: Range | null; onRangeChange: (range: Range) => void; onReset: (mode: "month" | "trend") => void; onOpenMonth: (month: string) => void; onNote: (note: string | null) => void }) {
   const readOnly = useReadOnly();
   const [data, setData] = useState<Analysis | null>(null);
   // 錯誤跟著範圍：重設或換範圍後不沿用上一個範圍的錯誤。
@@ -189,10 +189,13 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth }: { range: Rang
   };
   const monthsWithRefunds = current?.monthly.filter((month) => month.refunds > 0) ?? [];
   const hasEntries = current?.monthly.some((month) => month.grossExpense > 0 || month.income > 0 || month.refunds > 0);
+  // 範圍說明放在頁首，和單月去向同一個位置，切換模式時頁首結構不變。
+  const note = shownRange && !invalid ? `${rangeLabel(shownRange.from, shownRange.to)}，已記帳收支；不含往來本金` : null;
+  useEffect(() => { onNote(note); }, [note, onNote]);
+  useEffect(() => () => onNote(null), [onNote]);
   const pickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
 
   return <>
-    {shownRange && !invalid && <p className="analysis-range-note">{rangeLabel(shownRange.from, shownRange.to)}，已記帳收支；不含往來本金</p>}
     <div className="analysis-controls" role="group" aria-label="統計範圍">
       <div className="analysis-presets">
         {[3, 6, 12].map((count) => {
@@ -327,25 +330,28 @@ function Workspace({ initialSearch }: WorkspaceProps) {
   };
   const mode = state.mode === "invalid" ? (state.kind === "month" ? "month" : "trend") : state.mode;
   const month = state.mode === "month" ? state.month ?? spending.data?.month ?? null : null;
-  const note = headingNote(state, month);
+  const [trendNote, setTrendNote] = useState<string | null>(null);
+  const note = state.mode === "trend" ? trendNote : headingNote(state, month);
   const changeMonth = (next: MonthAnalysis) => setState(next);
 
   return <main id="main-content" tabIndex={-1} className="page-wrap analysis-page">
     <div className="page-heading analysis-heading">
       <div>
         <h1>分析</h1>
-        {note && <p>{note}</p>}
+        {/* 趨勢資料回來前先保留說明那一行，手機上切換模式時下方內容不會上下跳。 */}
+        {(note || state.mode === "trend") && <p>{note ?? " "}</p>}
       </div>
       <div className="analysis-heading-tools">
-        <SegmentedControl aria-label="分析模式" value={mode} onChange={(value) => { if (value !== mode) reset(value as "month" | "trend"); }} data={[{ value: "month", label: "單月去向" }, { value: "trend", label: "趨勢" }]} />
+        {/* 模式切換固定在最右邊（手機在最上面）；月份切換只在單月去向出現，不會推動它。 */}
         {state.mode === "month" && (month
           ? <MonthSwitcher value={month} currentMonth={asOf?.slice(0, 7) ?? month} label="分析月份" onChange={(next) => { if (next) changeMonth({ ...state, month: next }); }} />
           : <Skeleton className="analysis-month-placeholder" height={40} width={220} />)}
+        <SegmentedControl aria-label="分析模式" value={mode} onChange={(value) => { if (value !== mode) reset(value as "month" | "trend"); }} data={[{ value: "month", label: "單月去向" }, { value: "trend", label: "趨勢" }]} />
       </div>
     </div>
 
     {state.mode === "invalid" && <InvalidPeriodNotice kind={state.kind} onReset={reset} />}
     {state.mode === "month" && <MonthlySpendingView data={spending.data} error={spending.error} state={state} onChange={changeMonth} onRetry={spending.retry} onReset={reset} />}
-    {state.mode === "trend" && <TrendView range={state.range} onRangeChange={(range) => setState({ mode: "trend", range })} onReset={reset} onOpenMonth={(target) => { spending.clear(); setState({ ...DEFAULT_MONTH_ANALYSIS, month: target }); }} />}
+    {state.mode === "trend" && <TrendView range={state.range} onRangeChange={(range) => setState({ mode: "trend", range })} onReset={reset} onOpenMonth={(target) => { spending.clear(); setState({ ...DEFAULT_MONTH_ANALYSIS, month: target }); }} onNote={setTrendNote} />}
   </main>;
 }
