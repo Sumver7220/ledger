@@ -7,7 +7,6 @@ import { Button } from "@mantine/core";
 import { AmountInput } from "@/components/amount-input";
 import { checkOptionalAmount } from "@/lib/amount-input";
 import { MonthSwitcher } from "@/components/month-switcher";
-import { usePageNote } from "@/components/app-footer";
 import { ntd, plainAmount, signedNtd, taipeiToday } from "@/lib/format";
 import type { Schemas } from "@/contracts";
 
@@ -57,6 +56,8 @@ function BudgetCategoryPanel({ categories }: { categories: BudgetCategory[] }) {
     <div className="budget-category-list">
       {[...categories].sort(byAttention).map((item) => <BudgetCategoryRow item={item} key={item.category.categoryId} />)}
     </div>
+    {/* 原本放在頁尾的口徑說明；只有出現「未設定」時才需要解釋。 */}
+    {categories.some((item) => item.budgetAmount === null) && <p className="budget-category-note">已使用依已記帳的收支計算；未設定預算的分類不算比例，也不會顯示超支</p>}
   </article>;
 }
 
@@ -83,7 +84,6 @@ function UpcomingInstallmentsPanel({ periods }: { periods: BudgetStatus["upcomin
 export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
   const router = useRouter();
   const [month, setMonth] = useState(initialMonth);
-  usePageNote("實際使用依已記帳的收支計算；未設定預算的分類不會顯示為零元或超支。");
   const [status, setStatus] = useState<BudgetStatus | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, setEditing] = useState(false);
