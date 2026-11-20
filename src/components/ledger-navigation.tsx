@@ -3,7 +3,7 @@
 import { GuardedLink as Link, useNavigationGuard } from "@/components/navigation-guard";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, Ellipsis, House, List, Plus, Search } from "lucide-react";
+import { ChartPie, Ellipsis, House, List, Plus, Search } from "lucide-react";
 import { Button, TextInput } from "@mantine/core";
 import { authClient } from "@/lib/auth-client";
 import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-sheets";
@@ -20,7 +20,7 @@ export function LedgerNavigation({ name }: { name: string }) {
   const { confirmNavigation } = useNavigationGuard();
   const pathname = usePathname();
   const { viewing } = usePartnerView();
-  const moreIsCurrent = ["/analysis", "/budgets", "/scheduled", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const moreIsCurrent = ["/budgets", "/scheduled", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const [sheet, setSheet] = useState<"entry" | "more" | null>(null);
   const [draftKept, setDraftKept] = useState(false);
   const [entryType, setEntryType] = useState("支出");
@@ -102,7 +102,6 @@ export function LedgerNavigation({ name }: { name: string }) {
         <Link aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}>本月總覽</Link>
         <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}>所有紀錄</Link>
         <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}>月預算</Link>
-        {!viewing && <Link aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances">往來款</Link>}
         <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href={"/scheduled"}>固定與分期</Link>
         <Link aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}>分析</Link>
         {!viewing && <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile">帳單對帳</Link>}
@@ -119,7 +118,7 @@ export function LedgerNavigation({ name }: { name: string }) {
       <Link aria-label="總覽" aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}><House strokeWidth={1.8} aria-hidden="true" />總覽</Link>
       <Link aria-label="紀錄" aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}><List strokeWidth={1.8} aria-hidden="true" />紀錄</Link>
       {!viewing && <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={1.8} aria-hidden="true" />記帳</button>}
-      {!viewing && <Link aria-label="往來" aria-current={pathname.startsWith("/balances") ? "page" : undefined} href="/balances"><ArrowLeftRight strokeWidth={1.8} aria-hidden="true" />往來</Link>}
+      <Link aria-label="分析" aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}><ChartPie strokeWidth={1.8} aria-hidden="true" />分析</Link>
       <button type="button" aria-label="更多" aria-current={moreIsCurrent ? "true" : undefined} aria-expanded={sheet === "more"} onClick={() => setSheet(sheet === "more" ? null : "more")}><Ellipsis strokeWidth={1.8} aria-hidden="true" />更多</button>
     </nav>
     {sheet === "more" && <MoreSheet month={month} pathname={pathname} readOnly={viewing} onClose={() => setSheet(null)} />}

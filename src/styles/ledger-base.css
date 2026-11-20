@@ -136,7 +136,7 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .overview-page > .page-heading { flex-wrap: wrap; align-items: center; }
 .overview-detail-grid .record-row > strong { margin-left: auto; font-variant-numeric: tabular-nums; }
 .action-empty { margin: 0; padding: 8px 0 4px; color: var(--color-muted-strong); }
-.overview-detail-grid { grid-template-columns: minmax(220px, .72fr) minmax(0, 1.28fr); gap: 16px; margin-top: 0 !important; }
+.overview-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 0 !important; }
 .overview-detail-grid > .panel { min-width: 0; padding: 24px 24px; }
 .overview-detail-grid .record-row { min-height: 56px; gap: 16px; }
 .overview-detail-grid .record-main { gap: 4px; }

@@ -190,7 +190,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
   const monthsWithRefunds = current?.monthly.filter((month) => month.refunds > 0) ?? [];
   const hasEntries = current?.monthly.some((month) => month.grossExpense > 0 || month.income > 0 || month.refunds > 0);
   // 範圍說明放在頁首，和單月去向同一個位置，切換模式時頁首結構不變。
-  const note = shownRange && !invalid ? `${rangeLabel(shownRange.from, shownRange.to)}，已記帳收支；不含往來本金` : null;
+  const note = shownRange && !invalid ? `${rangeLabel(shownRange.from, shownRange.to)}，已記帳收支` : null;
   useEffect(() => { onNote(note); }, [note, onNote]);
   useEffect(() => () => onNote(null), [onNote]);
   const pickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
@@ -286,7 +286,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
 
 /** 頁首的說明：趨勢沿用既有範圍文字；單月去向說明口徑。 */
 function headingNote(state: AnalysisState, month: string | null) {
-  if (state.mode === "month") return `${month ? formatLedgerMonth(month) : "本月"}整月已記帳支出；不含收入與往來本金`;
+  if (state.mode === "month") return `${month ? formatLedgerMonth(month) : "本月"}整月已記帳支出；不含收入`;
   return null;
 }
 

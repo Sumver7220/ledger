@@ -50,7 +50,7 @@ function useSheetAccessibility(onClose: () => void, open = true) {
 export function MoreSheet({ month, pathname, readOnly = false, onClose }: { month: string; pathname: string; readOnly?: boolean; onClose: () => void }) {
   const sheetRef = useSheetAccessibility(onClose);
   const items = [
-    ["分析", "/analysis"], ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
+    ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
     // 查看對方帳本時只列開放的頁面。
     ...(readOnly ? [] : [["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
   ];
@@ -249,7 +249,8 @@ export function EntrySheet({
       <form ref={formRef} onSubmit={save}>
       <div className="entry-sheet-scroll">
         <h2>記一筆</h2>
-        <div className="entry-type-tabs" role="tablist" aria-label="記帳類型">{["支出", "收入", "借款", "代墊"].map((type) => <Button key={type} type="button" role="tab" size="xs" aria-selected={entryType === type} variant={entryType === type ? "filled" : "subtle"} onClick={() => onEntryTypeChange(type)}>{type}</Button>)}</div>
+        {/* 往來入口已隱藏：一般只能記支出與收入；只有從往來款頁（網址仍可開）帶入借款時才顯示完整類型。 */}
+        <div className="entry-type-tabs" role="tablist" aria-label="記帳類型">{(isSimpleEntry ? ["支出", "收入"] : ["支出", "收入", "借款", "代墊"]).map((type) => <Button key={type} type="button" role="tab" size="xs" aria-selected={entryType === type} variant={entryType === type ? "filled" : "subtle"} onClick={() => onEntryTypeChange(type)}>{type}</Button>)}</div>
         {entryType === "代墊" && <SegmentedControl className="entry-type-tabs" fullWidth aria-label="代墊類型" value={advanceType} onChange={onAdvanceTypeChange} data={["我先付款", "別人替我付"]} />}
         {entryType === "借款" && <section className="entry-section"><h3>往來</h3><SegmentedControl fullWidth aria-label="借款方向" value={debtDirection} onChange={(value) => onDebtDirectionChange(value as typeof debtDirection)} data={[{ value: "lent", label: "借給別人" }, { value: "borrowed", label: "向別人借" }]} /><CounterpartyField {...counterparties} label="對象" autoFocusField /><DatePickerInput label="到期日" clearable value={dueDate || null} valueFormat="YYYY年M月D日" onChange={(value) => setDueDate(value ?? "")} /><input type="hidden" name="dueOn" value={dueDate} readOnly /></section>}
         <section className="entry-section">{!isSimpleEntry && <h3>基本</h3>}<TextInput name="title" label={entryType === "借款" ? "備註（選填）" : "項目"} aria-label={entryType === "借款" ? "備註" : "項目"} required={entryType !== "借款"} maxLength={entryType === "借款" ? 200 : 120} data-autofocus={entryType === "借款" ? undefined : true} />{isSimpleEntry && <TextInput name="merchant" label="商家（選填）" aria-label="商家" maxLength={120} />}<AmountInput name="amount" label={entryType === "代墊" && advanceType === "我先付款" ? "付款合計（元）" : "金額（元）"} aria-label={entryType === "代墊" && advanceType === "我先付款" ? "付款合計（元）" : "金額（元）"} {...amountFieldProps("amount", 1)} onChange={(value) => { revalidateAmount("amount", 1, value); if (entryType === "代墊" && advanceType === "我先付款") updateSplitAmount("total", value); }} />{!isSimpleEntry && dateField}<input type="hidden" name="transactionDate" value={transactionDate} readOnly /></section>

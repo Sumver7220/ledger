@@ -774,16 +774,6 @@ Then(
   },
 );
 
-When('{string} 從總覽點選待歸還', async ({ world }: { world: FrontendWorld }, userName: string) => {
-  world.currentUserName = userName;
-  const page = await world.pageFor(userName);
-  await page.goto("/overview");
-  await settle(page);
-  await page.locator('a[href="/balances?side=payable"]').click();
-  await page.waitForURL((url) => url.pathname === "/balances");
-  await settle(page);
-});
-
 Then(
   '往來款頁選在 {string}，列表只有 {string}',
   async ({ world }: { world: FrontendWorld }, tab: string, name: string) => {

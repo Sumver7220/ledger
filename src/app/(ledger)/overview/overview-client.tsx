@@ -10,7 +10,6 @@ import { ntd, shortDate, taipeiToday } from "@/lib/format";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { budgetLine } from "@/domain/budget-metrics";
-import { counterpartyLabel } from "@/lib/debt-labels";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
 import { OverviewSpending } from "@/components/overview-spending";
@@ -113,8 +112,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   // 帳單對帳屬於自己，查看對方帳本時不列。
   const reviewCount = !readOnly && current ? Object.values(current.actionItems.statementRowsToReview).reduce((sum, value) => sum + value, 0) : 0;
-  const dueDebts = [...(current?.actionItems.dueDebts ?? [])].sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
-  const hasActionItems = periods.length > 0 || reviewCount > 0 || dueDebts.length > 0;
+  const hasActionItems = periods.length > 0 || reviewCount > 0;
   const expenseText = !current ? placeholder : spent < 0 ? `退款超出 ${ntd(spent)}` : `${spent > 0 ? "−" : ""}${ntd(spent)}`;
   const elapsedDays = isCurrentMonth && today ? Number(today.slice(8, 10)) : null;
 
@@ -195,27 +193,10 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
           <div className="action-row-main"><strong>帳單待確認</strong><span>{reviewCount} 列還沒處理</span></div>
           <span className="action-row-go">前往對帳 →</span>
         </Link>}
-        {dueDebts.map((debt) => <Link className="action-row" href={`/balances/${debt.debtId}`} key={debt.debtId}>
-          <div className="action-row-main">
-            <strong>{counterpartyLabel(debt.counterparty)}</strong>
-            <span className="action-row-kind">{debt.direction === "lent" ? "待收回" : "待歸還"}</span>
-            {debt.dueOn && <DueText due={debt.dueOn} today={today} />}
-          </div>
-          <strong className="action-row-amount">{ntd(debt.remainingAmount)}</strong>
-          <span className="action-row-go">查看 →</span>
-        </Link>)}
       </div>}
     </section>
 
     <div className="records-layout overview-detail-grid">
-      {/* 往來款不開放給互相查看的對象。 */}
-      {!readOnly && <section className="panel" aria-label="往來摘要"><div className="section-title"><h2>往來款</h2><span className="muted">截至 {today ? shortDate(today) : "目前"}</span></div>
-        <div className="record-list">
-          <Link className="record-row" href="/balances?side=receivable"><span>待收回</span><strong>{current ? ntd(current.debtSummary.receivableTotal) : placeholder}</strong></Link>
-          <Link className="record-row" href="/balances?side=payable"><span>待歸還</span><strong>{current ? ntd(current.debtSummary.payableTotal) : placeholder}</strong></Link>
-        </div>
-        <p className="footnote">截至目前的未結清本金，不隨月份切換，也不算入任何月份的收支。</p>
-      </section>}
       <section className="panel recent-panel"><div className="section-title"><h2>最近的紀錄</h2><Link className="text-link" href={`/records?month=${month}`}>查看全部 →</Link></div>
         {!current ? <p className="loading-state" role="status">{failed ? "紀錄載入失敗" : "正在載入紀錄…"}</p>
           : !current.recentTransactions.length ? <div className="empty-state"><h3>{monthWord}還沒有紀錄</h3><p>記下第一筆後，這裡會列出最近的變化。</p>{!readOnly && <Button variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div>

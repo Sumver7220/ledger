@@ -277,7 +277,7 @@ When(
     const linkPaths: Record<string, string> = {
       總覽: PAGE_PATHS["總覽"]!,
       紀錄: PAGE_PATHS["所有紀錄"]!,
-      往來: PAGE_PATHS["往來款"]!,
+      分析: PAGE_PATHS["分析"]!,
     };
 
     if (position === "＋記帳" || position === "更多") {

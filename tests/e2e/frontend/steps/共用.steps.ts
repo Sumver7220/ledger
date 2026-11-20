@@ -83,7 +83,7 @@ Given(
 );
 
 // T299 `"{使用者}" 開啟 "{頁面}"`
-// 依視窗寬度透過底部導覽／更多選單或桌機主要導覽前往頁面，並等待資料載入完成。
+// 依視窗寬度透過底部導覽／更多選單或桌機主要導覽前往頁面（往來款沒有入口，直接開網址），並等待資料載入完成。
 When("{string} 開啟 {string}", async ({ world }: { world: FrontendWorld }, userName: string, pageName: string) => {
   const page = await world.pageFor(userName);
   const path = PAGE_PATHS[pageName];
@@ -100,11 +100,17 @@ When("{string} 開啟 {string}", async ({ world }: { world: FrontendWorld }, use
     return;
   }
 
+  // 往來款已沒有導覽入口，只能從網址進入。
+  if (pageName === "往來款") {
+    await page.goto(path);
+    await settle(page);
+    return;
+  }
+
   const narrowScreen = (page.viewportSize()?.width ?? 1440) <= 920;
   const desktopLabels: Record<string, string> = {
     總覽: "本月總覽",
     所有紀錄: "所有紀錄",
-    往來款: "往來款",
     預算: "月預算",
     分析: "分析",
     固定與分期: "固定與分期",
@@ -114,7 +120,6 @@ When("{string} 開啟 {string}", async ({ world }: { world: FrontendWorld }, use
   const mobileLabels: Record<string, string> = {
     總覽: "總覽",
     所有紀錄: "紀錄",
-    往來款: "往來",
     預算: "預算",
     分析: "分析",
     固定與分期: "固定與分期",
@@ -129,7 +134,7 @@ When("{string} 開啟 {string}", async ({ world }: { world: FrontendWorld }, use
     .or(page.getByRole("button", { name, exact: true }))
     .or(page.getByRole("menuitem", { name, exact: true }));
 
-  if (narrowScreen && ["預算", "分析", "固定與分期", "帳單對帳", "設定"].includes(pageName)) {
+  if (narrowScreen && ["預算", "固定與分期", "帳單對帳", "設定"].includes(pageName)) {
     await navigationControl("更多").click();
   }
 
