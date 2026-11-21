@@ -64,6 +64,16 @@
   .app-main > .page-wrap { flex: 1 0 auto; }
 }
 
+/* 手機：頂列固定在畫面最上方，只有下面的內頁捲動。仍由整個視窗捲動（保留 iOS 點狀態列回到頂端、
+   網址列收合），所以 body 不能自成捲動容器，否則 sticky 會黏在不會捲的 body 上而失效；
+   橫向溢出交給 html 處理。 */
+@media (max-width: 920px) {
+  html { scroll-padding-top: 64px; }
+  body { overflow: visible; }
+  .topbar { position: sticky; z-index: 25; top: 0; }
+  .partner-view-banner { top: 56px; }
+}
+
 /* 外觀切換：圖示跟著目前實際的配色，淺色顯示太陽、深色顯示月亮。 */
 .color-scheme-trigger { color: var(--color-muted-strong); }
 :root[data-mantine-color-scheme="dark"] .color-scheme-sun, :root:not([data-mantine-color-scheme="dark"]) .color-scheme-moon { display: none; }
