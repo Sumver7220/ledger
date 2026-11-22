@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal, Select, TextInput } from "@mantine/core";
+import { isNotEmpty, useForm } from "@mantine/form";
 import type { Schemas } from "@/contracts";
 import { paymentMethods } from "@/lib/payment-methods";
 import { InvitePanel } from "./invite-panel";
@@ -45,7 +46,8 @@ function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive, icon
   onArchive: () => Promise<Outcome>;
 }) {
   const [panel, setPanel] = useState<"rename" | "archive" | null>(null);
-  const [draft, setDraft] = useState(name);
+  // 名稱先 trim 再檢查，只打空白也算沒填。
+  const renameForm = useForm({ mode: "uncontrolled", initialValues: { name }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -65,11 +67,11 @@ function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive, icon
       {meta && <small>{meta}</small>}
     </div>
     {panel !== "rename" && <div className="settings-row-actions">
-      <Button type="button" variant="subtle" color="gray" aria-label={`改名「${name}」`} onClick={() => { setDraft(name); setError(""); setPanel("rename"); }}>改名</Button>
+      <Button type="button" variant="subtle" color="gray" aria-label={`改名「${name}」`} onClick={() => { renameForm.setValues({ name }); renameForm.clearErrors(); setError(""); setPanel("rename"); }}>改名</Button>
       <Button type="button" variant="subtle" color="gray" aria-label={`封存「${name}」`} onClick={() => { setError(""); setPanel("archive"); }}>封存</Button>
     </div>}
-    {panel === "rename" && <form className="settings-rename" aria-label={`改名「${name}」`} onSubmit={(event) => { event.preventDefault(); void run(() => onRename(draft.trim())); }}>
-      <TextInput label="新名稱" maxLength={40} required value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
+    {panel === "rename" && <form className="settings-rename" aria-label={`改名「${name}」`} noValidate onSubmit={renameForm.onSubmit((values) => run(() => onRename(values.name.trim())), () => renameForm.getInputNode("name")?.focus())}>
+      <TextInput label="新名稱" maxLength={40} withAsterisk key={renameForm.key("name")} {...renameForm.getInputProps("name")} />
       <div className="settings-form-actions">
         <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
         <Button type="submit" loading={busy}>儲存</Button>
@@ -127,58 +129,58 @@ function AddForm({ label, placeholder, extra, onAdd }: {
   extra?: React.ReactNode;
   onAdd: (name: string, form: FormData) => Promise<Outcome>;
 }) {
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
+  // 名稱先 trim 再檢查，只打空白也算沒填。旁邊的額外欄位（extra）由呼叫端提供，送出時從 FormData 讀。
+  const form = useForm({ mode: "uncontrolled", initialValues: { name: "" }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
   const [error, setError] = useState("");
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
+  async function submit(values: typeof form.values, event: React.FormEvent<HTMLFormElement> | undefined) {
     setError("");
-    const outcome = await onAdd(name.trim(), new FormData(event.currentTarget));
-    setBusy(false);
-    if (outcome.ok) setName("");
+    const outcome = await onAdd(values.name.trim(), new FormData(event!.currentTarget));
+    if (outcome.ok) form.reset();
     else setError(outcome.message);
   }
 
-  return <form className="settings-add" aria-label={label} onSubmit={(event) => void submit(event)}>
-    <TextInput label={label} maxLength={40} required placeholder={placeholder} value={name} onChange={(event) => setName(event.currentTarget.value)} />
+  return <form className="settings-add" aria-label={label} noValidate onSubmit={form.onSubmit(submit, () => form.getInputNode("name")?.focus())}>
+    <TextInput label={label} maxLength={40} withAsterisk placeholder={placeholder} key={form.key("name")} {...form.getInputProps("name")} />
     {extra}
-    <Button type="submit" variant="light" color="ledger" loading={busy}>新增</Button>
+    <Button type="submit" variant="light" color="ledger" loading={form.submitting}>新增</Button>
     {error && <p role="alert" className="form-error settings-add-error">{error}</p>}
   </form>;
 }
 
 function DefaultsForm({ settings, onSaved }: { settings: Settings; onSaved: () => Promise<void> }) {
-  const [categoryId, setCategoryId] = useState<string | null>(settings.defaults.category?.categoryId ?? null);
-  const [method, setMethod] = useState<string | null>(settings.defaults.paymentMethod ?? null);
-  const [sourceId, setSourceId] = useState<string | null>(settings.defaults.paymentSource?.paymentSourceId ?? null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // 沒有驗證規則（三項都可以不預設）；改了任何一項就把「已儲存」收起來。
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: {
+      categoryId: settings.defaults.category?.categoryId ?? null as string | null,
+      method: settings.defaults.paymentMethod ?? null as string | null,
+      sourceId: settings.defaults.paymentSource?.paymentSourceId ?? null as string | null,
+    },
+    onValuesChange: () => setSaved(false),
+  });
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
+  async function submit(values: typeof form.values) {
     setError("");
     setSaved(false);
-    const outcome = await send("/api/v1/ledger/defaults", "PUT", { defaultCategoryId: categoryId, defaultPaymentMethod: method, defaultPaymentSourceId: sourceId }, settings.ledgerVersion);
-    setBusy(false);
+    const outcome = await send("/api/v1/ledger/defaults", "PUT", { defaultCategoryId: values.categoryId, defaultPaymentMethod: values.method, defaultPaymentSourceId: values.sourceId }, settings.ledgerVersion);
     if (!outcome.ok) { setError(outcome.message); await onSaved(); return; }
     setSaved(true);
     await onSaved();
   }
 
-  return <form className="settings-defaults" aria-label="記帳預設值" onSubmit={(event) => void submit(event)}>
+  return <form className="settings-defaults" aria-label="記帳預設值" onSubmit={form.onSubmit(submit)}>
     <div className="settings-defaults-fields">
-      <Select label="支出分類" clearable clearButtonProps={{ "aria-label": "清除預設支出分類", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" value={categoryId} onChange={(value) => { setSaved(false); setCategoryId(value); }} data={categorySelectData(settings.categories, (item) => item.kind === "expense" && !item.archived)} />
-      <Select label="付款方式" clearable clearButtonProps={{ "aria-label": "清除預設付款方式", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" value={method} onChange={(value) => { setSaved(false); setMethod(value); }} data={paymentMethods} />
-      <Select label="付款來源" clearable clearButtonProps={{ "aria-label": "清除預設付款來源", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" value={sourceId} onChange={(value) => { setSaved(false); setSourceId(value); }} data={settings.paymentSources.filter((item) => !item.archived).map((item) => ({ value: item.paymentSourceId, label: item.name }))} />
+      <Select label="支出分類" clearable clearButtonProps={{ "aria-label": "清除預設支出分類", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("categoryId")} {...form.getInputProps("categoryId")} data={categorySelectData(settings.categories, (item) => item.kind === "expense" && !item.archived)} />
+      <Select label="付款方式" clearable clearButtonProps={{ "aria-label": "清除預設付款方式", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("method")} {...form.getInputProps("method")} data={paymentMethods} />
+      <Select label="付款來源" clearable clearButtonProps={{ "aria-label": "清除預設付款來源", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("sourceId")} {...form.getInputProps("sourceId")} data={settings.paymentSources.filter((item) => !item.archived).map((item) => ({ value: item.paymentSourceId, label: item.name }))} />
     </div>
     {error && <p role="alert" className="form-error">{error}</p>}
     <div className="settings-defaults-actions">
       {saved && <span role="status" className="settings-saved">已儲存，下次記帳會帶入。</span>}
-      <Button type="submit" variant="light" color="ledger" loading={busy}>儲存預設值</Button>
+      <Button type="submit" variant="light" color="ledger" loading={form.submitting}>儲存預設值</Button>
     </div>
   </form>;
 }
