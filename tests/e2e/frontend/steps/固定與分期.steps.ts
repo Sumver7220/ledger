@@ -404,7 +404,8 @@ Then(
     world.page.on('request', countInstallmentPost);
     try {
       await save.click();
-      await expect(form.getByRole('alert')).toBeVisible();
+      // 必選提示顯示在「要怎麼處理」選項下方（欄位錯誤），不是表單底部的 alert。
+      await expect(form.getByText('請選擇是否補建歷史交易', { exact: true })).toBeVisible();
       // 留一段短觀察窗，避免非同步提交在 click 後才送出。
       await world.page.waitForTimeout(500);
       assert.equal(installmentPostCount, 0, '未選擇處理方式時不得送出 POST /plans/installments');
