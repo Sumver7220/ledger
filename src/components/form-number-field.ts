@@ -20,7 +20,7 @@ export function ruleValue(rule: Rule, raw: unknown): number {
 }
 
 /**
- * useForm 上的金額／整數欄位（搭配 AmountInput）：沿用原本 useNumberField 的規則（F01）。
+ * useForm 上的金額／整數欄位（搭配 AmountInput），金額規則（F01）：
  * - 失焦只檢查已填的值，空白欄位離開時不跳錯誤，按送出才提醒。
  * - 欄位已有錯誤時，每次修改都重新檢查，改對才消失（不是一改就清掉）。
  * 欄位的值保持使用者輸入的原文，送出時再以 ruleValue 轉成數字。
