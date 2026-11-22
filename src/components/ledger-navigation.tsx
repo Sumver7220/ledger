@@ -123,7 +123,7 @@ export function LedgerNavigation({ name }: { name: string }) {
       <Link aria-label="分析" aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}><ChartPie strokeWidth={1.8} aria-hidden="true" />分析</Link>
       <button type="button" aria-label="更多" aria-current={moreIsCurrent ? "true" : undefined} aria-expanded={sheet === "more"} onClick={() => setSheet(sheet === "more" ? null : "more")}><Ellipsis strokeWidth={1.8} aria-hidden="true" />更多</button>
     </nav>
-    {sheet === "more" && <MoreSheet month={month} pathname={pathname} readOnly={viewing} onClose={() => setSheet(null)} />}
+    <MoreSheet opened={sheet === "more"} month={month} pathname={pathname} readOnly={viewing} onClose={() => setSheet(null)} />
     {!viewing && (sheet === "entry" || draftKept) && <EntrySheet
       open={sheet === "entry"}
       initialDate={entryDate}

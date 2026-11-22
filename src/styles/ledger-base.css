@@ -346,7 +346,7 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 }
 
 /* 記帳表單：預設值收成一行摘要，開啟就能輸入。 */
-.sheet-backdrop[hidden], .entry-section[hidden] { display: none; }
+.entry-section[hidden] { display: none; }
 .entry-defaults { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-ink); background: var(--color-bg); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .entry-defaults:hover { border-color: var(--color-line-strong); background: var(--color-primary-soft); }
 .entry-defaults-action { flex: 0 0 auto; color: var(--color-primary-strong); font-weight: 600; }
@@ -373,10 +373,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--color-focus); o
   .mobile-navigation .mobile-entry-action:hover { background: var(--color-primary-fill-hover); }
   /* 「更多」面板停在底部導覽上方，關閉鈕才不會被蓋住。 */
   .mobile-navigation { height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
-  .sheet-backdrop:not(.entry-backdrop) { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
   .action-row-form .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
   .action-row-form-actions .mantine-Button-root { min-height: var(--tap-min); }
-  .entry-backdrop { align-items: flex-end; }
   .more-sheet { padding-bottom: 16px; }
   .more-sheet > .mantine-Button-root { width: 100%; min-height: var(--tap-min); }
   .save-toast { bottom: calc(80px + env(safe-area-inset-bottom)); width: max-content; }

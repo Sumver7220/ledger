@@ -10,6 +10,18 @@
 #main-content { scroll-margin-block-start: 84px; }
 #main-content:focus { outline: none; }
 .page-heading h1 { font-size: var(--font-size-title); }
+/* 底部面板：記一筆是 Mantine Modal（手機貼底、桌面置中），更多是 Mantine Drawer。 */
+.sheet-overlay.sheet-overlay { background: var(--color-scrim); }
+.entry-sheet { border: 1px solid var(--color-line); background: var(--color-paper); box-shadow: 0 -12px 40px rgb(0 0 0 / 16%); }
+@media (max-width: 920px) {
+  .entry-sheet-inner { align-items: flex-end; padding: 0; }
+  .entry-sheet.entry-sheet { flex-basis: 100%; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
+  /* 「更多」停在底部導覽上方，導覽列與關閉鈕都不會被蓋住。 */
+  .more-drawer-inner, .more-drawer .sheet-overlay { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+}
+.more-drawer-inner { justify-content: center; }
+/* Drawer 的 size="auto" 在底部會撐成 100%；高度改跟內容走，最多到導覽列上方。 */
+.more-sheet.more-sheet { flex: 0 0 auto; height: auto; }
 /* 手機從底部升起，只圓上緣；桌面是置中的視窗，四角都圓。 */
 .mobile-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
 @media (min-width: 921px) {

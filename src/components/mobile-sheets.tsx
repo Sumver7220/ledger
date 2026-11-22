@@ -2,8 +2,8 @@
 
 import { GuardedLink as Link } from "@/components/navigation-guard";
 import { requestAnalysisRestart } from "@/lib/analysis-restart";
-import { FocusEvent, FormEvent, useEffect, useRef, useState } from "react";
-import { Button, NavLink, SegmentedControl, Select, TextInput } from "@mantine/core";
+import { FocusEvent, FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, Drawer, Modal, NavLink, SegmentedControl, Select, TextInput } from "@mantine/core";
 import { AmountInput } from "@/components/amount-input";
 import { checkAmount } from "@/lib/amount-input";
 import { DatePickerInput } from "@mantine/dates";
@@ -17,55 +17,26 @@ import { CategoryPicker } from "./category-picker";
 type EntrySettings = Schemas["Settings"];
 export type SavedEntry = { title: string; amount: number };
 
-function useSheetAccessibility(onClose: () => void, open = true) {
-  const sheetRef = useRef<HTMLElement | null>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; }, [onClose]);
-  useEffect(() => {
-    const sheet = sheetRef.current;
-    if (!open || !sheet) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const getFocusable = () => [...sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
-    (sheet.querySelector<HTMLElement>("[data-autofocus]") ?? sheet.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled]), a[href]') ?? sheet).focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        // 下拉選單或日期面板開著時，Esc 只關閉它們，不能連表單一起關掉。
-        if (sheet.querySelector('[aria-haspopup][aria-expanded="true"]')) return;
-        event.preventDefault();
-        closeRef.current();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const focusable = getFocusable();
-      if (!focusable.length) { event.preventDefault(); sheet.focus(); return; }
-      if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1)?.focus(); }
-      else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0]?.focus(); }
-    };
-    document.addEventListener("keydown", handleKeyDown, true);
-    return () => { document.removeEventListener("keydown", handleKeyDown, true); previousFocus?.focus(); };
-  }, [open]);
-  return sheetRef;
-}
-
-export function MoreSheet({ month, pathname, readOnly = false, onClose }: { month: string; pathname: string; readOnly?: boolean; onClose: () => void }) {
-  const sheetRef = useSheetAccessibility(onClose);
+/** 手機的「更多」：Mantine Drawer 從底部升起，停在底部導覽上方（導覽列仍可點，再按一次「更多」就收起）。 */
+export function MoreSheet({ opened, month, pathname, readOnly = false, onClose }: { opened: boolean; month: string; pathname: string; readOnly?: boolean; onClose: () => void }) {
   const items = [
     ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
     // 查看對方帳本時只列開放的頁面。
     ...(readOnly ? [] : [["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
   ];
 
-  return <div className="sheet-backdrop" onClick={onClose}>
-    <section ref={sheetRef} className="mobile-sheet more-sheet" role="dialog" aria-modal="true" aria-label="更多" aria-labelledby="more-title" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
-      <h2 id="more-title">更多</h2>
+  return <Drawer.Root opened={opened} onClose={onClose} position="bottom" size="auto" zIndex={35} classNames={{ root: "more-drawer", overlay: "sheet-overlay", inner: "more-drawer-inner", content: "mobile-sheet more-sheet" }}>
+    <Drawer.Overlay />
+    <Drawer.Content aria-label="更多">
+      <h2>更多</h2>
       <nav aria-label="更多頁面">{items.map(([label, href]) => {
         const route = href.startsWith("/budgets/") ? "/budgets" : href;
         const current = pathname === route || pathname.startsWith(`${route}/`) || (route === "/settings" && pathname.startsWith("/import"));
         return <NavLink key={href} component={Link} href={href} label={label} active={current} aria-current={current ? "page" : undefined} rightSection={current ? <span className="more-current-note">目前頁面</span> : undefined} onNavigate={() => { if (href === "/analysis") requestAnalysisRestart(); onClose(); }} />;
       })}</nav>
       <Button type="button" variant="default" onClick={onClose}>關閉</Button>
-    </section>
-  </div>;
+    </Drawer.Content>
+  </Drawer.Root>;
 }
 
 export function EntrySheet({
@@ -92,7 +63,19 @@ export function EntrySheet({
     const hasInput = ["title", "merchant", "amount", "counterparty", "shareAmount"].some((name) => form?.getAll(name).some((value) => String(value).trim()));
     onDismiss(Boolean(hasInput));
   }
-  const sheetRef = useSheetAccessibility(dismiss, open);
+  // 關閉或卸載後把焦點還給打開表單的按鈕。Mantine 內建的歸還在 keepMounted、或一掛載就是開啟狀態時抓不到觸發元素，
+  // 所以在焦點鎖定移動焦點之前（layout effect）自己記下來；焦點還留在表單裡或掉回 body 時才還回去。
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        const stranded = !active || active === document.body || Boolean(active.closest('[aria-label="記一筆"]'));
+        if (trigger?.isConnected && stranded) trigger.focus({ preventScroll: true });
+      });
+    };
+  }, [open]);
   const [settings, setSettings] = useState<EntrySettings | null>(null);
   const [error, setError] = useState("");
   // 欄位鍵：amount、selfShare、share-<index>。錯誤顯示在欄位下方，並以 aria-describedby 關聯。
@@ -244,8 +227,10 @@ export function EntrySheet({
   const dateSummary = transactionDate === today ? "今天" : `${Number(transactionDate.slice(5, 7))} 月 ${Number(transactionDate.slice(8, 10))} 日`;
   const detailsSummary = [categoryName ?? "未分類", entryType === "支出" ? paymentSummary : null, dateSummary].filter(Boolean).join("・");
   const dateField = <DatePickerInput className="entry-transaction-date" label="日期" aria-label="日期" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} value={transactionDate} valueFormat="YYYY年M月D日" onChange={(value) => value && setTransactionDate(value)} required />;
-  return <div className="sheet-backdrop entry-backdrop" hidden={!open} onClick={dismiss}>
-    <section ref={sheetRef} className="mobile-sheet entry-sheet" role="dialog" aria-modal="true" aria-label="記一筆" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
+  // Mantine Modal：Esc、點背景都走 dismiss（有輸入就留草稿）。keepMounted 讓關掉後草稿還在。手機貼底、桌機置中由 CSS 決定。
+  return <Modal.Root opened={open} onClose={dismiss} keepMounted returnFocus={false} size={560} centered classNames={{ inner: "entry-sheet-inner", overlay: "sheet-overlay", content: "entry-sheet" }}>
+    <Modal.Overlay />
+    <Modal.Content aria-label="記一筆">
       <form ref={formRef} onSubmit={save}>
       <div className="entry-sheet-scroll">
         <h2>記一筆</h2>
@@ -270,7 +255,7 @@ export function EntrySheet({
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="entry-sheet-actions"><Button type="button" variant="default" onClick={onCancel}>取消</Button><Button type="submit" loading={busy} disabled={!settings}>{busy ? "儲存中…" : "儲存"}</Button></footer>
       </form>
-    </section>
-  </div>;
+    </Modal.Content>
+  </Modal.Root>;
 }
 
