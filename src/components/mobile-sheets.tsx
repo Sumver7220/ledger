@@ -3,7 +3,7 @@
 import { GuardedLink as Link } from "@/components/navigation-guard";
 import { requestAnalysisRestart } from "@/lib/analysis-restart";
 import { FocusEvent, FormEvent, useEffect, useRef, useState } from "react";
-import { Button, SegmentedControl, Select, TextInput } from "@mantine/core";
+import { Button, NavLink, SegmentedControl, Select, TextInput } from "@mantine/core";
 import { AmountInput } from "@/components/amount-input";
 import { checkAmount } from "@/lib/amount-input";
 import { DatePickerInput } from "@mantine/dates";
@@ -61,7 +61,7 @@ export function MoreSheet({ month, pathname, readOnly = false, onClose }: { mont
       <nav aria-label="更多頁面">{items.map(([label, href]) => {
         const route = href.startsWith("/budgets/") ? "/budgets" : href;
         const current = pathname === route || pathname.startsWith(`${route}/`) || (route === "/settings" && pathname.startsWith("/import"));
-        return <Link key={href} href={href} aria-current={current ? "page" : undefined} onNavigate={() => { if (href === "/analysis") requestAnalysisRestart(); onClose(); }}>{label}{current && <span className="more-current-note">目前頁面</span>}</Link>;
+        return <NavLink key={href} component={Link} href={href} label={label} active={current} aria-current={current ? "page" : undefined} rightSection={current ? <span className="more-current-note">目前頁面</span> : undefined} onNavigate={() => { if (href === "/analysis") requestAnalysisRestart(); onClose(); }} />;
       })}</nav>
       <Button type="button" variant="default" onClick={onClose}>關閉</Button>
     </section>

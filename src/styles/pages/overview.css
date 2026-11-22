@@ -184,10 +184,7 @@
 .page-wrap > .page-heading > div:first-child:has(> .info-tip) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .page-wrap > .page-heading > div:first-child:has(> .info-tip) > h1 { margin-block: 0; }
 
-/* ── 2026-11-22 對齊樣稿：側欄圖示、頁首搜尋、無外框的月份切換 ─────────── */
-.desktop-navigation a, .sidebar-settings { gap: 12px; }
-.desktop-navigation a svg, .sidebar-settings svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; }
-.desktop-navigation a[aria-current="page"], .sidebar-settings[aria-current="page"] { background: var(--color-paper); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line); }
+/* ── 2026-11-22 對齊樣稿：頁首搜尋、無外框的月份切換 ─────────── */
 
 /* 搜尋在頁首帶右邊；頁首帶預留它的寬度，各頁右側的按鈕不會被蓋住。手機沒有側欄，不顯示。 */
 .desktop-search { display: none; }

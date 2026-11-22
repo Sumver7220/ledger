@@ -4,7 +4,9 @@ import { GuardedLink as Link, useNavigationGuard } from "@/components/navigation
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChartPie, CreditCard, Ellipsis, House, LayoutGrid, List, Plus, Repeat, Search, Settings, Wallet } from "lucide-react";
-import { Button, TextInput } from "@mantine/core";
+import { Button, NavLink, TextInput } from "@mantine/core";
+import type { LucideIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 import { authClient } from "@/lib/auth-client";
 import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-sheets";
 import { ColorSchemeMenu } from "@/components/color-scheme-menu";
@@ -91,14 +93,14 @@ export function LedgerNavigation({ name }: { name: string }) {
         <PartnerViewLink />
       </div>
       <nav aria-label="主要導覽" className="desktop-navigation">
-        <Link aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}><LayoutGrid aria-hidden="true" />本月總覽</Link>
-        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}><List aria-hidden="true" />所有紀錄</Link>
-        <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}><Wallet aria-hidden="true" />月預算</Link>
-        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href={"/scheduled"}><Repeat aria-hidden="true" />固定與分期</Link>
-        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}><ChartPie aria-hidden="true" />分析</Link>
-        {!viewing && <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile"><CreditCard aria-hidden="true" />帳單對帳</Link>}
+        <SidebarLink icon={LayoutGrid} label="本月總覽" current={pathname === "/overview"} href="/overview" />
+        <SidebarLink icon={List} label="所有紀錄" current={pathname.startsWith("/records")} href="/records" onNavigate={requestRecordsRestart} />
+        <SidebarLink icon={Wallet} label="月預算" current={pathname.startsWith("/budgets")} href={`/budgets/${month}`} />
+        <SidebarLink icon={Repeat} label="固定與分期" current={pathname === "/scheduled"} href="/scheduled" />
+        <SidebarLink icon={ChartPie} label="分析" current={pathname === "/analysis"} href="/analysis" onNavigate={requestAnalysisRestart} />
+        {!viewing && <SidebarLink icon={CreditCard} label="帳單對帳" current={pathname === "/reconcile"} href="/reconcile" />}
       </nav>
-      {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings"><Settings aria-hidden="true" />設定</Link>}
+      {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <SidebarLink className="sidebar-settings" icon={Settings} label="設定" current={pathname.startsWith("/settings")} href="/settings" />}
       <div className="sidebar-account"><span title={name}>{name}</span><ColorSchemeMenu /><Button variant="subtle" color="gray" onClick={signOut}>登出</Button></div>
     </aside>
     {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複。 */}
@@ -141,4 +143,9 @@ export function LedgerNavigation({ name }: { name: string }) {
       <button type="button" onClick={() => setNotice(null)}>知道了</button>
     </div>}
   </>;
+}
+
+/** 桌面側欄的一個連結：Mantine NavLink 包住會先確認未存內容的 GuardedLink。 */
+function SidebarLink({ icon: Icon, label, current, className, ...link }: { icon: LucideIcon; label: string; current: boolean; className?: string } & Pick<ComponentProps<typeof Link>, "href" | "onNavigate">) {
+  return <NavLink component={Link} {...link} className={className} label={label} active={current} aria-current={current ? "page" : undefined} leftSection={<Icon aria-hidden="true" />} />;
 }

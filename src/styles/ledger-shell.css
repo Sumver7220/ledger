@@ -85,8 +85,13 @@
   .sidebar-actions .desktop-entry-button { min-height: 40px; }
   .sidebar-search .mantine-Input-input { background: var(--color-bg); }
   .desktop-navigation { gap: 4px; }
-  .desktop-navigation a, .sidebar-settings { min-height: 36px; border-radius: 8px; font-weight: 500; }
-  .sidebar-settings { margin-top: auto; border-top: 0; }
+  /* 導覽連結是 Mantine NavLink；所在頁是紙色底加一圈細線。 */
+  .desktop-sidebar .mantine-NavLink-root { min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--color-muted-strong); font-weight: 500; }
+  .desktop-sidebar .mantine-NavLink-section[data-position="left"] { margin-inline-end: 12px; }
+  .desktop-sidebar .mantine-NavLink-section svg { width: 18px; height: 18px; stroke-width: 1.75; }
+  .desktop-sidebar .mantine-NavLink-root:hover { color: var(--color-primary); background: var(--color-primary-soft); }
+  .desktop-sidebar .mantine-NavLink-root[data-active], .desktop-sidebar .mantine-NavLink-root[data-active]:hover { color: var(--color-ink); background: var(--color-paper); box-shadow: 0 0 0 1px var(--color-line); }
+  .sidebar-settings { margin-top: auto; }
   .sidebar-account { display: flex; align-items: center; gap: 4px; padding: 8px 0 0 12px; border-top: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 14px; }
   .sidebar-account > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar-account .mantine-Button-root { padding-inline: 12px; color: var(--color-muted-strong); }

@@ -14,8 +14,12 @@ html:root[data-mantine-color-scheme] {
 /* 輸入框：control 邊界達 3:1；錯誤時邊界轉為錯誤色。
    取得焦點一律用焦點色，並以 inset shadow 加粗成 2px，不改變欄位尺寸。
    錯誤仍由欄位下方的文字與符號表示，避免紅框與焦點框混色。 */
+/* NavLink 的文字跟著所在區塊的字級，不用 Mantine 預設的 sm。 */
+.mantine-NavLink-label { font-size: inherit; }
 .mantine-Input-input { --input-bg: var(--color-paper); --input-bd: var(--color-control); --input-bd-focus: var(--color-focus); }
-html .mantine-Input-wrapper[data-error] .mantine-Input-input { --input-bd: var(--color-error); }
+html .mantine-Input-wrapper[data-error] /* NavLink 的文字跟著所在區塊的字級，不用 Mantine 預設的 sm。 */
+.mantine-NavLink-label { font-size: inherit; }
+.mantine-Input-input { --input-bd: var(--color-error); }
 html .mantine-Input-wrapper .mantine-Input-input:focus,
 html .mantine-Input-wrapper .mantine-Input-input:focus-within,
 html .mantine-Input-wrapper[data-error] .mantine-Input-input:focus,
