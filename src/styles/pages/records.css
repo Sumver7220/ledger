@@ -34,7 +34,7 @@
 /* 長名稱（合法上限 120 字，可能是連續英數）：整個標籤不超出容器，文字區可收縮並在任意處換行；移除鍵固定大小、不被擠出。
    多行時圓角改為固定值，避免膠囊形狀切到文字。 */
 .filter-chip { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; min-height: 32px; padding-left: 12px; border-radius: 16px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-size: 14px; font-weight: 600; line-height: 1.3; }
-.filter-chip-label { flex: 0 1 auto; min-width: 0; padding-block: 8px; overflow-wrap: anywhere; }
+.filter-chip-label { flex: 0 1 auto; min-width: 0; padding-block: 4px; overflow-wrap: anywhere; }
 .filter-chip-remove { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 64px; background: transparent; color: inherit; cursor: pointer; }
 .filter-chip-remove:hover { background: color-mix(in srgb, var(--color-primary) 16%, transparent); }
 .filter-chip-remove:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }

@@ -2,6 +2,12 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../../src/server/db/prisma";
 import { createCredentialUser } from "../../src/server/auth/provision";
+import { ledgerPalettes } from "../../src/styles/ledger-colors";
+
+// 期望色直接取自色票，改配色時不必再手改這支測試（2026-11-22：舊的寫死值已與 bd71244 的配色脫節）。
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(", ")})`;
+const bluePalette = ledgerPalettes.blue;
+const sagePalette = ledgerPalettes.sage;
 
 let state: Awaited<ReturnType<APIRequestContext["storageState"]>>;
 const choose = async (page: Page, name: string) => {
@@ -36,16 +42,16 @@ test("palette and brightness switch independently, persist and sync across tabs 
   await expect(root(page)).toHaveAttribute("data-ledger-palette", "sage");
   await choose(page, "藍橙");
   await expect(root(page)).toHaveAttribute("data-ledger-palette", "blue");
-  await expect.poll(() => background(page)).toBe("rgb(241, 244, 248)");
+  await expect.poll(() => background(page)).toBe(rgb(bluePalette.light.bg));
   await page.getByRole("button", { name: "外觀", exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole("menuitemradio", { name: /藍橙/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
-  await expect(page.getByRole("menu")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.getByRole("menu")).toHaveCSS("background-color", rgb(bluePalette.light.paper));
   await page.screenshot({ path: testInfo.outputPath("desktop-appearance-menu.png") });
   await page.keyboard.press("Escape");
   await choose(page, "深色");
   await expect(root(page)).toHaveAttribute("data-mantine-color-scheme", "dark");
-  await expect.poll(() => background(page)).toBe("rgb(16, 23, 34)");
+  await expect.poll(() => background(page)).toBe(rgb(bluePalette.dark.bg));
   await page.reload();
   await page.waitForLoadState("networkidle");
   await expect(root(page)).toHaveAttribute("data-ledger-palette", "blue");
@@ -56,7 +62,7 @@ test("palette and brightness switch independently, persist and sync across tabs 
   await expect(root(second)).toHaveAttribute("data-ledger-palette", "blue");
   await choose(page, "灰綠");
   await expect(root(second)).toHaveAttribute("data-ledger-palette", "sage");
-  await expect.poll(() => background(second)).toBe("rgb(18, 22, 20)");
+  await expect.poll(() => background(second)).toBe(rgb(sagePalette.dark.bg));
   await choose(page, "藍橙");
   await expect(root(second)).toHaveAttribute("data-ledger-palette", "blue");
 
@@ -91,7 +97,7 @@ test("both palettes render in both modes at desktop, tablet and mobile; entry po
   await choose(page, "藍橙");
   await page.getByRole("button", { name: "外觀", exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
-  await expect(page.getByRole("menu")).toHaveCSS("background-color", "rgb(25, 35, 51)");
+  await expect(page.getByRole("menu")).toHaveCSS("background-color", rgb(bluePalette.dark.paper));
   await page.screenshot({ path: testInfo.outputPath("mobile-appearance-menu.png") });
   await page.keyboard.press("Escape");
   await choose(page, "淺色");
@@ -102,9 +108,9 @@ test("both palettes render in both modes at desktop, tablet and mobile; entry po
   const save = dialog.getByRole("button", { name: "儲存", exact: true });
   await expect(save).toBeEnabled();
   await page.mouse.move(0, 0);
-  await expect(save).toHaveCSS("background-color", "rgb(36, 92, 199)");
+  await expect(save).toHaveCSS("background-color", rgb(bluePalette.light["primary-fill"]));
   await save.hover();
-  await expect(save).toHaveCSS("background-color", "rgb(23, 73, 173)");
+  await expect(save).toHaveCSS("background-color", rgb(bluePalette.light["primary-fill-hover"]));
   await page.mouse.move(0, 0);
   await page.screenshot({ path: testInfo.outputPath("mobile-blue-entry.png"), fullPage: true });
   await page.keyboard.press("Escape");
@@ -112,7 +118,7 @@ test("both palettes render in both modes at desktop, tablet and mobile; entry po
   for (const path of ["/records", "/analysis", "/scheduled", "/settings"]) {
     await visit(page, path);
     await expect(root(page)).toHaveAttribute("data-ledger-palette", "blue");
-    await expect.poll(() => background(page)).toBe("rgb(241, 244, 248)");
+    await expect.poll(() => background(page)).toBe(rgb(bluePalette.light.bg));
   }
 });
 
@@ -139,7 +145,7 @@ test("keyboard selection and restricted storage remain usable; stored palette ap
   await cold.route("**/_next/static/**/*.js*", (route) => route.abort());
   await cold.goto(baseURL! + "/overview", { waitUntil: "domcontentloaded" });
   await expect(root(cold)).toHaveAttribute("data-ledger-palette", "blue");
-  await expect.poll(() => background(cold)).toBe("rgb(241, 244, 248)");
+  await expect.poll(() => background(cold)).toBe(rgb(bluePalette.light.bg));
   await cold.screenshot({ path: testInfo.outputPath("blue-before-hydration.png") });
   await initial.close();
 

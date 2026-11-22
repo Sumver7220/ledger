@@ -148,7 +148,9 @@ test("editing a transaction rejects invalid amounts without PATCH and saves lega
   }
 });
 
-test("split entry keeps self share 0 legal but rejects a 0 share", async ({ page }) => {
+// 07fa8af（2026-11-21）起記帳表單不再提供「代墊」分頁，畫面上走不到分攤表單；
+// 資料與 API 仍保留。入口恢復時拿掉 skip 即可。
+test.skip("split entry keeps self share 0 legal but rejects a 0 share", async ({ page }) => {
   const posts = mutations(page, /^\/api\/v1\/split-payments$/);
   await visit(page, "/overview");
   const { sheet, title } = await openEntry(page);
