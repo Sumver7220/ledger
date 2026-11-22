@@ -24,6 +24,7 @@
   "dependencies": {
     "@mantine/core": "^9.7.4",
     "@mantine/dates": "^9.7.4",
+    "@mantine/form": "^9.7.4",
     "@mantine/hooks": "^9.7.4",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

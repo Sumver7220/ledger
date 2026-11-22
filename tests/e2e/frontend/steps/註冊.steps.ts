@@ -85,7 +85,8 @@ When('{string} 填寫註冊資料但確認密碼不同', async ({ world }: { wor
 
 Then('註冊頁顯示錯誤 {string}', async ({ world }: { world: FrontendWorld }, message: string) => {
   const page = pageOf(world);
-  await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
+  // 伺服器回的錯誤在表單底部（role=alert），欄位本身的錯誤（例如兩次密碼不同）顯示在該欄位下方，兩種都算顯示錯誤。
+  await expect(page.locator("form").getByText(message, { exact: true })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/sign-up");
   await expect(page.getByRole("button", { name: "建立帳號", exact: true })).toBeEnabled();
 });

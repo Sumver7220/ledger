@@ -1,9 +1,10 @@
 "use client";
 
 import { AuthLedgerSheet } from "@/components/auth-ledger-sheet";
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Button, PasswordInput, TextInput } from "@mantine/core";
+import { isEmail, isNotEmpty, useForm } from "@mantine/form";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -14,25 +15,30 @@ function messageFor(status: number | undefined) {
   return "目前無法登入，請檢查網路後再試一次。";
 }
 
+const FIELDS_IN_ORDER = ["email", "password"] as const;
+
 export function SignInForm({ sessionExpired }: { sessionExpired: boolean }) {
   const router = useRouter();
+  // 帳密錯誤、連線問題不屬於單一欄位，留在表單底部；欄位本身的錯誤由 useForm 顯示在欄位下方。
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: { email: "", password: "" },
+    validate: {
+      email: (value) => isNotEmpty("請輸入電子郵件。")(value.trim()) ?? isEmail("請輸入有效的電子郵件。")(value.trim()),
+      password: isNotEmpty("請輸入密碼。"),
+    },
+  });
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit({ email, password }: typeof form.values) {
     setError("");
-    setBusy(true);
-    const data = new FormData(event.currentTarget);
     try {
-      const result = await authClient.signIn.email({ email: String(data.get("email")), password: String(data.get("password")) });
+      const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) { setError(messageFor(result.error.status)); return; }
       router.replace("/overview");
       router.refresh();
     } catch {
       setError(messageFor(undefined));
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -41,11 +47,11 @@ export function SignInForm({ sessionExpired }: { sessionExpired: boolean }) {
       <div className="auth-brand"><span className="brand-mark">記</span><span>日常記帳</span></div>
       <h1>登入</h1>
       {sessionExpired && <div className="notice-banner" role="status"><p>登入已過期，請重新登入。</p></div>}
-      <form className="auth-form" onSubmit={(event) => void submit(event)}>
-        <TextInput name="email" label="電子郵件" type="email" autoComplete="username" required autoFocus />
-        <PasswordInput name="password" label="密碼" autoComplete="current-password" required visibilityToggleButtonProps={{ "aria-label": "顯示或隱藏密碼" }} />
+      <form className="auth-form" noValidate onSubmit={form.onSubmit(submit, (errors) => form.getInputNode(FIELDS_IN_ORDER.find((field) => errors[field])!)?.focus())}>
+        <TextInput name="email" label="電子郵件" type="email" autoComplete="username" withAsterisk autoFocus key={form.key("email")} {...form.getInputProps("email")} />
+        <PasswordInput name="password" label="密碼" autoComplete="current-password" withAsterisk visibilityToggleButtonProps={{ "aria-label": "顯示或隱藏密碼" }} key={form.key("password")} {...form.getInputProps("password")} aria-invalid={Boolean(form.errors.password)} />
         {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" loading={busy}>登入</Button>
+        <Button type="submit" loading={form.submitting}>登入</Button>
       </form>
       <p className="auth-note">還沒有帳號？<Link href="/sign-up">註冊</Link></p>
     </section>
