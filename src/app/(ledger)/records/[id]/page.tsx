@@ -1,8 +1,12 @@
 "use client";
 
 import { useReadOnly } from "@/components/partner-view";
-import { use, useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
-import { checkAmount, type AmountCheck } from "@/lib/amount-input";
+import { use, useEffect, useId, useRef, useState } from "react";
+import { checkAmount } from "@/lib/amount-input";
+import { isNotEmpty } from "@mantine/form";
+import { useLedgerForm } from "@/lib/use-ledger-form";
+import { amountRule } from "@/components/use-number-field";
+import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { useRouter } from "next/navigation";
 import { Button, Modal, Select, Textarea, TextInput } from "@mantine/core";
 import { ChevronLeft, Trash2 } from "lucide-react";
@@ -14,7 +18,7 @@ import { ntd, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { counterpartyLabel } from "@/lib/debt-labels";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation-guard";
-import { detailsChanges, draftAmountCheck, hasUnsavedDetails, readTransactionDraft, withAmountInput, sharesChanged, transactionDraftKey, type DetailsDraft, type StoredTransactionDraft } from "@/lib/transaction-draft";
+import { detailsChanges, hasUnsavedDetails, readTransactionDraft, withAmountInput, sharesChanged, transactionDraftKey, type DetailsDraft, type StoredTransactionDraft } from "@/lib/transaction-draft";
 import { categoryPath } from "@/lib/categories";
 import { channelLabel, formatRecordedAt } from "@/lib/entry-channel";
 import { CategoryPicker } from "@/components/category-picker";
@@ -52,6 +56,139 @@ function sourceOptions(transaction: Transaction, settings: Schemas["Settings"] |
   return current && !options.some((item) => item.value === current.paymentSourceId) ? [{ value: current.paymentSourceId, label: current.name }, ...options] : options;
 }
 
+type DetailsValues = { title: string; merchant: string; amount: number | string; transactionDate: string; categoryId: string | null; paymentMethod: string | null; paymentSourceId: string | null; note: string };
+
+/**
+ * 修改明細（@mantine/form，controlled）：每次輸入都回報給頁面，頁面據此判斷有沒有未存修改並寫入這個分頁的草稿。
+ * 金額保留原文（F01）：只有改過金額才記下 amountText，合法時才更新 amount，草稿格式和原本一樣。
+ */
+function DetailsEditor({ transaction, draft, settings, busy, errorNode, onChange, onSave, onCancel }: {
+  transaction: Transaction;
+  draft: Draft;
+  settings: Schemas["Settings"] | null;
+  busy: boolean;
+  errorNode: React.ReactNode;
+  onChange: (update: (current: Draft) => Draft) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const form = useLedgerForm<DetailsValues>({
+    mode: "controlled",
+    initialValues: { title: draft.title, merchant: draft.merchant, amount: draft.amountText ?? draft.amount, transactionDate: draft.transactionDate, categoryId: draft.categoryId, paymentMethod: draft.paymentMethod, paymentSourceId: draft.paymentSourceId, note: draft.note },
+    validate: {
+      title: (value) => transaction.kind === "paid_by_other" ? null : isNotEmpty("請輸入項目。")(value.trim()),
+      amount: ruleValidator(amountRule(1)),
+    },
+    onValuesChange: (values, previous) => onChange((current) => {
+      const next = { ...current, title: values.title, merchant: values.merchant, transactionDate: values.transactionDate, categoryId: values.categoryId, paymentMethod: values.paymentMethod, paymentSourceId: values.paymentSourceId, note: values.note };
+      return values.amount !== previous.amount ? withAmountInput(next, values.amount) : next;
+    }),
+  });
+  const kind = transaction.kind;
+  // 點儲存、按 Enter、先切換欄位再儲存都在這裡用原始輸入驗證；非法時不送 PATCH，也不關閉編輯。
+  return <form className="form-stack" noValidate onSubmit={form.onSubmit(() => onSave(), (errors) => { const first = ["title", "amount"].find((path) => errors[path]); if (first) form.getInputNode(first)?.focus(); })}>
+    {kind !== "paid_by_other" && <TextInput label="項目" aria-label="項目" withAsterisk maxLength={120} {...form.getInputProps("title")} />}
+    {(kind === "income" || kind === "expense") && <TextInput label="商家" aria-label="商家" maxLength={120} {...form.getInputProps("merchant")} />}
+    <AmountInput label="金額" aria-label="金額" {...numberFieldProps(form, "amount")} />
+    {kind !== "paid_by_other" && <DatePickerInput label="日期" aria-label="日期" valueFormat="YYYY年M月D日" {...form.getInputProps("transactionDate")} />}
+    {kind !== "paid_by_other" && <CategoryPicker categories={pickerCategories(transaction, settings)} value={form.values.categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} />}
+    {kind === "expense" && <Select label="付款方式" aria-label="付款方式" allowDeselect={false} data={paymentMethods} {...form.getInputProps("paymentMethod")} />}
+    {kind === "expense" && <Select label="付款來源" aria-label="付款來源" allowDeselect={false} data={sourceOptions(transaction, settings, draft)} {...form.getInputProps("paymentSourceId")} />}
+    <Textarea label="備註" aria-label="備註" autosize minRows={2} maxRows={6} maxLength={500} {...form.getInputProps("note")} />
+    {errorNode}
+    <div className="transaction-edit-actions"><Button type="submit" loading={busy}>儲存</Button><Button type="button" variant="default" disabled={busy} onClick={onCancel}>取消</Button></div>
+  </form>;
+}
+
+type SharesValues = { selfShare: number | string; shares: Record<string, number | string> };
+
+/** 修改分攤（@mantine/form，controlled）：每次輸入都回報給頁面存成草稿；送出時只把已通過驗證的數字交給頁面。 */
+function SharesEditor({ transaction, formId, selfShare, shareAmounts, busy, onChange, onSave, onCancel }: {
+  transaction: Transaction;
+  formId: string;
+  selfShare: number | string;
+  shareAmounts: Record<string, number | string>;
+  busy: boolean;
+  onChange: (selfShare: number | string, amounts: Record<string, number | string>) => void;
+  onSave: (selfShare: number, shares: number[]) => void;
+  onCancel: () => void;
+}) {
+  const form = useLedgerForm<SharesValues>({
+    mode: "controlled",
+    initialValues: { selfShare, shares: Object.fromEntries(transaction.shares.map((share) => [share.debtId, shareAmounts[share.debtId] ?? share.amount])) },
+    validate: {
+      selfShare: ruleValidator(amountRule(0)),
+      shares: Object.fromEntries(transaction.shares.map((share) => [share.debtId, ruleValidator(amountRule(1))])),
+    },
+    onValuesChange: (values) => onChange(values.selfShare, values.shares),
+  });
+  const fieldsInOrder = ["selfShare", ...transaction.shares.map((share) => `shares.${share.debtId}`)];
+  return <form id={formId} className="form-stack" noValidate onSubmit={form.onSubmit(
+    (values) => onSave(ruleValue(amountRule(0), values.selfShare), transaction.shares.map((share) => ruleValue(amountRule(1), values.shares[share.debtId]))),
+    (errors) => { const first = fieldsInOrder.find((path) => errors[path]); if (first) form.getInputNode(first)?.focus(); },
+  )}>
+    <AmountInput label="自己分攤" aria-label="自己分攤" {...numberFieldProps(form, "selfShare")} />
+    {transaction.shares.map((share) => <AmountInput key={share.debtId} label={counterpartyLabel(share.counterparty)} aria-label={`${counterpartyLabel(share.counterparty)} 分攤`} {...numberFieldProps(form, `shares.${share.debtId}`)} />)}
+    <div className="transaction-edit-actions"><Button type="submit" loading={busy}>儲存</Button><Button type="button" variant="default" disabled={busy} onClick={onCancel}>取消</Button></div>
+  </form>;
+}
+
+type RefundValues = { refundDate: string; amount: number | string; selfAmount: number | string; shares: Record<string, number | string> };
+type RefundInput = { refundDate: string; amount: number; selfAmount: number; allocations: number[] };
+
+/** 記退款／修改退款（@mantine/form）：每次打開都重新掛載。新增從空白開始，避免預填 0 後被當成金額。 */
+function RefundEditor({ transaction, refund, busy, onSave, onCancel }: {
+  transaction: Transaction;
+  refund: Refund | null;
+  busy: boolean;
+  onSave: (input: RefundInput) => void;
+  onCancel: () => void;
+}) {
+  const isSplit = transaction.kind === "split_payment";
+  const form = useLedgerForm<RefundValues>({
+    mode: "controlled",
+    initialValues: {
+      refundDate: refund?.refundDate ?? taipeiToday(),
+      amount: refund?.amount ?? "",
+      selfAmount: refund?.selfAmount ?? 0,
+      shares: Object.fromEntries(transaction.shares.map((share) => [share.debtId, refund?.allocations.find((item) => item.debtId === share.debtId)?.amount ?? 0])),
+    },
+    validate: {
+      amount: ruleValidator(amountRule(1)),
+      selfAmount: (value) => isSplit ? ruleValidator(amountRule(0))(value) : null,
+      shares: Object.fromEntries(transaction.shares.map((share) => [share.debtId, (value: unknown) => isSplit ? ruleValidator(amountRule(0))(value) : null])),
+    },
+  });
+  const fieldsInOrder = ["amount", ...(isSplit ? ["selfAmount", ...transaction.shares.map((share) => `shares.${share.debtId}`)] : [])];
+  return <form className="form-stack" aria-label={refund ? "修改退款" : "記退款"} noValidate onSubmit={form.onSubmit(
+    (values) => {
+      const amount = ruleValue(amountRule(1), values.amount);
+      onSave({
+        refundDate: values.refundDate, amount,
+        selfAmount: isSplit ? ruleValue(amountRule(0), values.selfAmount) : amount,
+        allocations: isSplit ? transaction.shares.map((share) => ruleValue(amountRule(0), values.shares[share.debtId])) : [],
+      });
+    },
+    (errors) => { const first = fieldsInOrder.find((path) => errors[path]); if (first) form.getInputNode(first)?.focus(); },
+  )}>
+    <DatePickerInput label="退款日期" aria-label="退款日期" valueFormat="YYYY年M月D日" {...form.getInputProps("refundDate")} />
+    <AmountInput label="退款金額" aria-label="退款金額" {...numberFieldProps(form, "amount")} />
+    {isSplit && <>
+      <AmountInput label="自己分得" aria-label="自己分得" {...numberFieldProps(form, "selfAmount")} />
+      {transaction.shares.map((share) => <AmountInput key={share.debtId} label={`${counterpartyLabel(share.counterparty)} 分得`} aria-label={`${counterpartyLabel(share.counterparty)} 分得`} {...numberFieldProps(form, `shares.${share.debtId}`)} />)}
+      {!refund && transaction.shares.map((share) => {
+        const allocated = checkAmount(form.values.shares[share.debtId] ?? 0, { min: 0 });
+        const overpaid = allocated.ok ? Math.max(0, allocated.value - share.remainingAmount) : 0;
+        return overpaid > 0 ? <p key={`preview-${share.debtId}`}>將新增退款應退還 {overpaid} 給{counterpartyLabel(share.counterparty)}</p> : null;
+      })}
+    </>}
+    <div className="transaction-edit-actions">
+      <Button type="submit" loading={busy}>{refund ? "儲存修改" : isSplit ? "儲存" : "記退款"}</Button>
+      <Button type="button" variant="default" disabled={busy} onClick={onCancel}>取消</Button>
+    </div>
+  </form>;
+}
+
 export default function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = use(params);
   // 返回目標（F07）：只用驗證過的 from；沒有時回交易所在月份的所有紀錄。
@@ -71,8 +208,6 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   const [notice, setNotice] = useState("");
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [amountError, setAmountError] = useState("");
-  const amountRef = useRef<HTMLInputElement | null>(null);
   const [settings, setSettings] = useState<Schemas["Settings"] | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleteImpact, setDeleteImpact] = useState<DeleteImpact | null>(null);
@@ -81,12 +216,9 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   const [refundTarget, setRefundTarget] = useState<Refund | null>(null);
   const [deletingRefundId, setDeletingRefundId] = useState<string | null>(null);
   const [refundNotice, setRefundNotice] = useState("");
-  const [refundDate, setRefundDate] = useState(taipeiToday);
-  const [refundAmount, setRefundAmount] = useState<number | string>("");
-  const [refundSelfAmount, setRefundSelfAmount] = useState<number | string>(0);
-  const [refundShares, setRefundShares] = useState<Record<string, number | string>>({});
-  // 欄位鍵 → 錯誤訊息：share-self、share-<debtId>、refund-amount、refund-self、refund-<debtId>。
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // 每次打開退款表單都換一個編號，讓表單重新掛載、從這次的初始值開始。
+  const [refundFormId, setRefundFormId] = useState(0);
+  const sharesFormId = useId();
   const [refundError, setRefundError] = useState("");
   const refundKey = useIdempotencyKey();
   const [draftStorageFailed, setDraftStorageFailed] = useState(false);
@@ -116,44 +248,6 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     }
   }, [transaction, draft, dirty, selfShare, shareAmounts, userId]);
 
-  function setFieldError(key: string, message: string) {
-    setFieldErrors((current) => {
-      if ((current[key] ?? "") === message) return current;
-      const next = { ...current };
-      if (message) next[key] = message; else delete next[key];
-      return next;
-    });
-  }
-  function clearFieldErrors(prefix: string) {
-    setFieldErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(prefix))));
-  }
-  const minRule = (min: 0 | 1) => (raw: unknown) => checkAmount(raw, { min });
-  function amountFieldProps(key: string, rule: (raw: unknown) => AmountCheck) {
-    return {
-      id: `amount-field-${key}`,
-      withAsterisk: true,
-      error: fieldErrors[key] || undefined,
-      onBlur: (event: FocusEvent<HTMLInputElement>) => { const text = event.currentTarget.value; if (text.trim()) { const check = rule(text); setFieldError(key, check.ok ? "" : check.message); } },
-    };
-  }
-  function recheckField(key: string, rule: (raw: unknown) => AmountCheck, value: unknown) {
-    if (!fieldErrors[key]) return;
-    const check = rule(value);
-    setFieldError(key, check.ok ? "" : check.message);
-  }
-  /** 依畫面順序驗證：全部標示錯誤、聚焦第一個；全部合法時回傳數值，否則 null。 */
-  function validateFields(fields: Array<{ key: string; raw: unknown; rule: (raw: unknown) => AmountCheck }>): number[] | null {
-    const checks = fields.map((field) => ({ ...field, check: field.rule(field.raw) }));
-    setFieldErrors((current) => {
-      const next = { ...current };
-      for (const { key, check } of checks) { if (check.ok) delete next[key]; else next[key] = check.message; }
-      return next;
-    });
-    const firstInvalid = checks.find((item) => !item.check.ok);
-    if (firstInvalid) { document.getElementById(`amount-field-${firstInvalid.key}`)?.focus(); return null; }
-    return checks.map((item) => (item.check as { value: number }).value);
-  }
-
   function forgetDraft(id = transaction?.transactionId) {
     if (!id) return;
     try { window.sessionStorage.removeItem(transactionDraftKey(userId, id)); } catch { /* 不影響已儲存結果。 */ }
@@ -162,8 +256,6 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   function discardChanges() {
     forgetDraft();
     setDraft(null);
-    setAmountError("");
-    clearFieldErrors("share-");
     setEditingShares(false);
     if (transaction) applyTransaction(transaction);
     setError("");
@@ -179,7 +271,6 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   }
 
   function startEditing(current: Transaction) {
-    setAmountError("");
     setDraft({
       baseVersion: current.version,
       title: current.title,
@@ -209,7 +300,6 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
           const loaded = result as Transaction;
           applyTransaction(loaded);
           setDraft(null);
-          setAmountError("");
           setEditingShares(false);
           setError("");
           setErrorStatus(null);
@@ -240,14 +330,9 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     return () => { active = false; };
   }, [id, userId, readOnly]);
 
-  async function saveShares() {
+  // 數字已由分攤表單驗證（F01）。
+  async function saveShares(validSelfShare: number, validShares: number[]) {
     if (!transaction || busy) return;
-    const values = validateFields([
-      { key: "share-self", raw: selfShare, rule: minRule(0) },
-      ...transaction.shares.map((share) => ({ key: `share-${share.debtId}`, raw: shareAmounts[share.debtId] ?? share.amount, rule: minRule(1) })),
-    ]);
-    if (!values) return;
-    const [validSelfShare, ...validShares] = values;
     setBusy(true);
     setError("");
     setErrorStatus(null);
@@ -318,17 +403,9 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     }
   }
 
-  async function saveDetails(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // 項目與金額已由明細表單驗證。
+  async function saveDetails() {
     if (!transaction || !draft || busy) return;
-    // 點儲存、按 Enter、先切換欄位再儲存都在這裡用原始輸入驗證；非法時不送 PATCH，也不關閉編輯。
-    const amountCheck = draftAmountCheck(draft);
-    if (!amountCheck.ok) {
-      setAmountError(amountCheck.message);
-      amountRef.current?.focus();
-      return;
-    }
-    setAmountError("");
     // 只送出有變更的欄位，避免未修改的已封存分類或來源被拒絕。
     const changes = detailsChanges(transaction, draft);
     if (Object.keys(changes).length === 0) {
@@ -423,33 +500,18 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     router.replace(returnTarget, { scroll: !returnsToRecords });
   }
 
-  function openRefundForm(current: Transaction, refund: Refund | null) {
+  function openRefundForm(refund: Refund | null) {
     setRefundTarget(refund);
-    setRefundDate(refund?.refundDate ?? taipeiToday());
-    // 新增退款從空白開始，避免預填 0 後被當成金額。
-    setRefundAmount(refund?.amount ?? "");
-    clearFieldErrors("refund-");
-    setRefundSelfAmount(refund?.selfAmount ?? 0);
-    setRefundShares(Object.fromEntries(current.shares.map((share) => [share.debtId, refund?.allocations.find((item) => item.debtId === share.debtId)?.amount ?? 0])));
+    setRefundFormId((id) => id + 1);
     setDeletingRefundId(null);
     setRefundError("");
     setRefundNotice("");
     setEditingRefund(true);
   }
 
-  async function saveRefund(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // 數字已由退款表單驗證（F01）。
+  async function saveRefund({ refundDate, amount: validRefundAmount, selfAmount: validSelfAmount, allocations: validAllocations }: RefundInput) {
     if (!transaction || busy) return;
-    const isSplit = transaction.kind === "split_payment";
-    const values = validateFields([
-      { key: "refund-amount", raw: refundAmount, rule: minRule(1) },
-      ...(isSplit ? [
-        { key: "refund-self", raw: refundSelfAmount, rule: minRule(0) },
-        ...transaction.shares.map((share) => ({ key: `refund-${share.debtId}`, raw: refundShares[share.debtId] ?? 0, rule: minRule(0) })),
-      ] : []),
-    ]);
-    if (!values) return;
-    const [validRefundAmount, validSelfAmount, ...validAllocations] = values;
     setBusy(true);
     setRefundError("");
     setRefundNotice("");
@@ -460,7 +522,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     const payload = JSON.stringify({
       refundDate,
       amount: validRefundAmount,
-      selfAmount: isSplit ? validSelfAmount : validRefundAmount,
+      selfAmount: validSelfAmount,
       allocations: transaction.kind === "split_payment"
         ? transaction.shares.flatMap((share, index) => validAllocations[index]! > 0 ? [{ debtId: share.debtId, amount: validAllocations[index]! }] : [])
         : [],
@@ -526,20 +588,8 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
       <dl className="transaction-meta"><dt>日期</dt><dd>{shortDate(transaction.transactionDate)}</dd>{transaction.merchant && <><dt>商家</dt><dd>{transaction.merchant}</dd></>}<dt>分類</dt><dd>{transaction.category ? categoryPath(transaction.category) : "未分類"}</dd>{transaction.kind !== "income" && <><dt>付款方式</dt><dd>{paymentMethods.find((item) => item.value === transaction.paymentMethod)?.label ?? "未指定"}</dd><dt>付款來源</dt><dd>{transaction.paymentSource?.name ?? "未指定"}</dd></>}{transaction.note && <><dt>備註</dt><dd>{transaction.note}</dd></>}<dt>來源</dt><dd>{channelLabel(transaction.channel)}</dd><dt>記下時間</dt><dd><time dateTime={transaction.createdAt}>{formatRecordedAt(transaction.createdAt)}</time></dd></dl>
       {transaction.kind !== "split_payment" && <section className={`transaction-amount${draft ? " editing" : ""}`} aria-label="收支明細">
         <p className={transaction.kind === "income" ? "income" : "expense"}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</p>
-        {draft ? <form className="form-stack" onSubmit={(event) => void saveDetails(event)}>
-          {transaction.kind !== "paid_by_other" && <TextInput label="項目" aria-label="項目" required maxLength={120} value={draft.title} onChange={(event) => { const title = event.currentTarget.value; setDraft((current) => current && { ...current, title }); }} />}
-          {(transaction.kind === "income" || transaction.kind === "expense") && <TextInput label="商家" aria-label="商家" maxLength={120} value={draft.merchant} onChange={(event) => { const merchant = event.currentTarget.value; setDraft((current) => current && { ...current, merchant }); }} />}
-          <AmountInput ref={amountRef} label="金額" aria-label="金額" withAsterisk value={draft.amountText ?? draft.amount} error={amountError || undefined}
-            onBlur={(event) => { const text = event.currentTarget.value; if (text.trim()) { const check = draftAmountCheck({ ...draft, amountText: text }); setAmountError(check.ok ? "" : check.message); } }}
-            onChange={(value) => { const next = withAmountInput(draft, value); if (amountError) { const check = draftAmountCheck(next); setAmountError(check.ok ? "" : check.message); } setDraft((current) => current && withAmountInput(current, value)); }} />
-          {transaction.kind !== "paid_by_other" && <DatePickerInput label="日期" aria-label="日期" value={draft.transactionDate} valueFormat="YYYY年M月D日" onChange={(value) => { if (value) setDraft((current) => current && { ...current, transactionDate: value }); }} />}
-          {transaction.kind !== "paid_by_other" && <CategoryPicker categories={pickerCategories(transaction, settings)} value={draft.categoryId} onChange={(value) => setDraft((current) => current && { ...current, categoryId: value })} />}
-          {transaction.kind === "expense" && <Select label="付款方式" aria-label="付款方式" allowDeselect={false} value={draft.paymentMethod} data={paymentMethods} onChange={(value) => setDraft((current) => current && { ...current, paymentMethod: value })} />}
-          {transaction.kind === "expense" && <Select label="付款來源" aria-label="付款來源" allowDeselect={false} value={draft.paymentSourceId} data={sourceOptions(transaction, settings, draft)} onChange={(value) => setDraft((current) => current && { ...current, paymentSourceId: value })} />}
-          <Textarea label="備註" aria-label="備註" autosize minRows={2} maxRows={6} maxLength={500} value={draft.note} onChange={(event) => { const note = event.currentTarget.value; setDraft((current) => current && { ...current, note }); }} />
-          {transactionError}
-          <div className="transaction-edit-actions"><Button type="submit" loading={busy}>儲存</Button><Button type="button" variant="default" disabled={busy} onClick={discardChanges}>取消</Button></div>
-        </form> : !readOnly && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}
+        {draft ? <DetailsEditor transaction={transaction} draft={draft} settings={settings} busy={busy} errorNode={transactionError}
+          onChange={(update) => setDraft((current) => current && update(current))} onSave={() => void saveDetails()} onCancel={discardChanges} /> : !readOnly && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}
         {notice && <p className="form-success" role="status">{notice}</p>}
       </section>}
       {transaction.kind === "split_payment" && <section className="transaction-amount" aria-label="分攤明細">
@@ -550,13 +600,12 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
             <strong>{counterpartyLabel(share.counterparty)}</strong> <span>分攤 {ntd(share.amount)}・已還 {ntd(share.settledAmount)}・尚餘 {ntd(share.remainingAmount)}</span>
           </GuardedLink>}
         </li>)}</ul>
-        {editingShares ? <form className="form-stack" onSubmit={(event) => { event.preventDefault(); void saveShares(); }}>
-          <AmountInput label="自己分攤" aria-label="自己分攤" {...amountFieldProps("share-self", minRule(0))} value={selfShare} onChange={(value) => { recheckField("share-self", minRule(0), value); setSelfShare(value); }} />
-          {transaction.shares.map((share) => <AmountInput key={share.debtId} label={counterpartyLabel(share.counterparty)} aria-label={`${counterpartyLabel(share.counterparty)} 分攤`} {...amountFieldProps(`share-${share.debtId}`, minRule(1))} value={shareAmounts[share.debtId] ?? share.amount} onChange={(value) => { recheckField(`share-${share.debtId}`, minRule(1), value); setShareAmounts((amounts) => ({ ...amounts, [share.debtId]: value })); }} />)}
-          <div className="transaction-edit-actions"><Button type="submit" loading={busy}>儲存</Button><Button type="button" variant="default" disabled={busy} onClick={discardChanges}>取消</Button></div>
-        </form> : !readOnly && <Button type="button" variant="default" onClick={() => { setError(""); setEditingShares(true); }}>修改分攤</Button>}
+        {editingShares ? <SharesEditor transaction={transaction} formId={sharesFormId} selfShare={selfShare} shareAmounts={shareAmounts} busy={busy}
+          onChange={(nextSelf, nextAmounts) => { setSelfShare(nextSelf); setShareAmounts(nextAmounts); }}
+          onSave={(validSelf, validShares) => void saveShares(validSelf, validShares)} onCancel={discardChanges} /> : !readOnly && <Button type="button" variant="default" onClick={() => { setError(""); setEditingShares(true); }}>修改分攤</Button>}
         {error && <div role="alert" className="form-error"><p>{error}</p>
-          {errorStatus !== 409 && <Button type="button" variant="default" disabled={busy} onClick={() => void saveShares()}>重試</Button>}
+          {/* 重試是送出同一張分攤表單，改過的值會先重新驗證。 */}
+          {errorStatus !== 409 && editingShares && <Button type="submit" form={sharesFormId} variant="default" disabled={busy}>重試</Button>}
           {(errorStatus === 409 || errorStatus === 0) && <Button type="button" variant="default" disabled={busy} onClick={() => void reloadTransaction()}>重新載入</Button>}
         </div>}
         {notice && <p className="form-success" role="status">{notice}</p>}
@@ -568,7 +617,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
           <div className="refund-line">
             <span>{shortDate(refund.refundDate)}・{ntd(refund.amount)}{transaction.kind === "split_payment" && <small>自己 {ntd(refund.selfAmount)}{refund.allocations.map((allocation) => `、${allocation.counterparty} ${ntd(allocation.amount)}`).join("")}</small>}</span>
             {!readOnly && deletingRefundId !== refund.refundId && !(editingRefund && refundTarget?.refundId === refund.refundId) && <div className="refund-actions">
-              <Button type="button" variant="subtle" color="ledger" size="xs" aria-label={`修改 ${shortDate(refund.refundDate)} 的退款`} onClick={() => openRefundForm(transaction, refund)}>修改</Button>
+              <Button type="button" variant="subtle" color="ledger" size="xs" aria-label={`修改 ${shortDate(refund.refundDate)} 的退款`} onClick={() => openRefundForm(refund)}>修改</Button>
               <Button type="button" variant="subtle" color="brick" size="xs" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} aria-label={`刪除 ${shortDate(refund.refundDate)} 的退款`} onClick={() => { setEditingRefund(false); setRefundError(""); setRefundNotice(""); setDeletingRefundId(refund.refundId); }}>刪除</Button>
             </div>}
           </div>
@@ -577,23 +626,8 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
             <div className="transaction-edit-actions"><Button type="button" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} loading={busy} onClick={() => void deleteRefund(refund.refundId)}>確認刪除</Button><Button type="button" variant="default" disabled={busy} onClick={() => setDeletingRefundId(null)}>取消</Button></div>
           </div>}
         </li>)}</ul>}
-        {editingRefund ? <form className="form-stack" aria-label={refundTarget ? "修改退款" : "記退款"} onSubmit={(event) => void saveRefund(event)}>
-          <DatePickerInput label="退款日期" aria-label="退款日期" value={refundDate} valueFormat="YYYY年M月D日" onChange={(value) => value && setRefundDate(value)} />
-          <AmountInput label="退款金額" aria-label="退款金額" {...amountFieldProps("refund-amount", minRule(1))} value={refundAmount} onChange={(value) => { recheckField("refund-amount", minRule(1), value); setRefundAmount(value); }} />
-          {transaction.kind === "split_payment" && <>
-            <AmountInput label="自己分得" aria-label="自己分得" {...amountFieldProps("refund-self", minRule(0))} value={refundSelfAmount} onChange={(value) => { recheckField("refund-self", minRule(0), value); setRefundSelfAmount(value); }} />
-            {transaction.shares.map((share) => <AmountInput key={share.debtId} label={`${counterpartyLabel(share.counterparty)} 分得`} aria-label={`${counterpartyLabel(share.counterparty)} 分得`} {...amountFieldProps(`refund-${share.debtId}`, minRule(0))} value={refundShares[share.debtId] ?? 0} onChange={(value) => { recheckField(`refund-${share.debtId}`, minRule(0), value); setRefundShares((current) => ({ ...current, [share.debtId]: value })); }} />)}
-            {!refundTarget && transaction.shares.map((share) => {
-              const allocated = checkAmount(refundShares[share.debtId] ?? 0, { min: 0 });
-              const overpaid = allocated.ok ? Math.max(0, allocated.value - share.remainingAmount) : 0;
-              return overpaid > 0 ? <p key={`preview-${share.debtId}`}>將新增退款應退還 {overpaid} 給{counterpartyLabel(share.counterparty)}</p> : null;
-            })}
-          </>}
-          <div className="transaction-edit-actions">
-            <Button type="submit" loading={busy}>{refundTarget ? "儲存修改" : transaction.kind === "split_payment" ? "儲存" : "記退款"}</Button>
-            <Button type="button" variant="default" disabled={busy} onClick={() => { setEditingRefund(false); setRefundTarget(null); setRefundError(""); clearFieldErrors("refund-"); }}>取消</Button>
-          </div>
-        </form> : !readOnly && transaction.refundableAmount > 0 && !deletingRefundId && <Button type="button" variant="default" className="refund-open-button" onClick={() => openRefundForm(transaction, null)}>退款{transaction.title}</Button>}
+        {editingRefund ? <RefundEditor key={refundFormId} transaction={transaction} refund={refundTarget} busy={busy} onSave={(input) => void saveRefund(input)}
+          onCancel={() => { setEditingRefund(false); setRefundTarget(null); setRefundError(""); }} /> : !readOnly && transaction.refundableAmount > 0 && !deletingRefundId && <Button type="button" variant="default" className="refund-open-button" onClick={() => openRefundForm(null)}>退款{transaction.title}</Button>}
         {refundError && <p role="alert" className="form-error">{refundError}</p>}
         {refundNotice && <p className="form-success" role="status">{refundNotice}</p>}
       </section>}
