@@ -3,7 +3,7 @@
 import { GuardedLink as Link, useNavigationGuard } from "@/components/navigation-guard";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChartPie, Ellipsis, House, List, Plus, Search } from "lucide-react";
+import { ChartPie, CreditCard, Ellipsis, House, LayoutGrid, List, Plus, Repeat, Search, Settings, Wallet } from "lucide-react";
 import { Button, TextInput } from "@mantine/core";
 import { authClient } from "@/lib/auth-client";
 import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-sheets";
@@ -83,32 +83,32 @@ export function LedgerNavigation({ name }: { name: string }) {
     confirmNavigation(() => { void authClient.signOut().then(() => router.replace("/sign-in")); });
   }
   return <>
-    {/* 桌面只有一層頁首：全站共用的記帳、搜尋與帳號都放在側欄，畫面最上面只留各頁的頁首帶。 */}
+    {/* 桌面：記帳與帳號在側欄；搜尋放在頁首帶右側（規格「桌面頂列的搜尋所有紀錄」，樣稿 2026-11-22）。 */}
     <aside className="desktop-sidebar" aria-label="桌面導覽側欄">
       <Link className="brand" href={"/overview"}><span className="brand-mark">記</span><span>日常記帳</span></Link>
       <div className="sidebar-actions">
         {!viewing && <Button type="button" className="desktop-entry-button" fullWidth aria-label="＋ 記一筆" leftSection={<Plus size={16} strokeWidth={1.8} aria-hidden="true" />} onClick={openEntry}>記一筆</Button>}
         <PartnerViewLink />
-        {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複（高度仍保留，導覽不會跳動）。 */}
-        {!pathname.startsWith("/records") && <form className="sidebar-search" role="search" aria-label="搜尋紀錄" onSubmit={(event) => {
-          event.preventDefault();
-          const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-          if (query) confirmNavigation(() => router.push(`/records?month=all&q=${encodeURIComponent(query)}`));
-        }}>
-          <TextInput name="q" type="search" aria-label="搜尋所有紀錄" placeholder="搜尋紀錄" leftSection={<Search size={16} strokeWidth={1.8} aria-hidden="true" />} />
-        </form>}
       </div>
       <nav aria-label="主要導覽" className="desktop-navigation">
-        <Link aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}>本月總覽</Link>
-        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}>所有紀錄</Link>
-        <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}>月預算</Link>
-        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href={"/scheduled"}>固定與分期</Link>
-        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}>分析</Link>
-        {!viewing && <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile">帳單對帳</Link>}
+        <Link aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}><LayoutGrid aria-hidden="true" />本月總覽</Link>
+        <Link aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}><List aria-hidden="true" />所有紀錄</Link>
+        <Link aria-current={pathname.startsWith("/budgets") ? "page" : undefined} href={`/budgets/${month}`}><Wallet aria-hidden="true" />月預算</Link>
+        <Link aria-current={pathname === "/scheduled" ? "page" : undefined} href={"/scheduled"}><Repeat aria-hidden="true" />固定與分期</Link>
+        <Link aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}><ChartPie aria-hidden="true" />分析</Link>
+        {!viewing && <Link aria-current={pathname === "/reconcile" ? "page" : undefined} href="/reconcile"><CreditCard aria-hidden="true" />帳單對帳</Link>}
       </nav>
-      {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings">設定</Link>}
+      {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <Link className="sidebar-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined} href="/settings"><Settings aria-hidden="true" />設定</Link>}
       <div className="sidebar-account"><span title={name}>{name}</span><ColorSchemeMenu /><Button variant="subtle" color="gray" onClick={signOut}>登出</Button></div>
     </aside>
+    {/* 從任何頁面直接找所有月份的紀錄；所有紀錄頁本身有搜尋，就不重複。 */}
+    {!pathname.startsWith("/records") && <form className="sidebar-search desktop-search" role="search" aria-label="搜尋紀錄" onSubmit={(event) => {
+      event.preventDefault();
+      const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+      if (query) confirmNavigation(() => router.push(`/records?month=all&q=${encodeURIComponent(query)}`));
+    }}>
+      <TextInput name="q" type="search" aria-label="搜尋所有紀錄" placeholder="搜尋" leftSection={<Search size={16} strokeWidth={1.8} aria-hidden="true" />} />
+    </form>}
     {/* 手機的頂列：品牌、外觀與登出。桌面不顯示。 */}
     <header className="topbar">
       <Link className="brand mobile-brand" href={"/overview"}><span className="brand-mark">記</span><span>日常記帳</span></Link>
@@ -117,7 +117,7 @@ export function LedgerNavigation({ name }: { name: string }) {
     <nav className="mobile-navigation" aria-label="主要導覽">
       <Link aria-label="總覽" aria-current={pathname === "/overview" ? "page" : undefined} href={"/overview"}><House strokeWidth={1.8} aria-hidden="true" />總覽</Link>
       <Link aria-label="紀錄" aria-current={pathname.startsWith("/records") ? "page" : undefined} href={"/records"} onNavigate={requestRecordsRestart}><List strokeWidth={1.8} aria-hidden="true" />紀錄</Link>
-      {!viewing && <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={1.8} aria-hidden="true" />記帳</button>}
+      {!viewing && <button type="button" className="mobile-entry-action" aria-label="＋記帳" onClick={openEntry}><Plus strokeWidth={2} aria-hidden="true" /></button>}
       <Link aria-label="分析" aria-current={pathname === "/analysis" ? "page" : undefined} href={"/analysis"} onNavigate={requestAnalysisRestart}><ChartPie strokeWidth={1.8} aria-hidden="true" />分析</Link>
       <button type="button" aria-label="更多" aria-current={moreIsCurrent ? "true" : undefined} aria-expanded={sheet === "more"} onClick={() => setSheet(sheet === "more" ? null : "more")}><Ellipsis strokeWidth={1.8} aria-hidden="true" />更多</button>
     </nav>
