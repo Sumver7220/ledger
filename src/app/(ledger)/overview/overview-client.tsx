@@ -25,6 +25,7 @@ const monthLabel = (value: string) => `${value.slice(0, 4)} 年 ${Number(value.s
 const daysInMonth = (value: string) => new Date(Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)), 0)).getUTCDate();
 const daysBetween =(from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
+const VISIBLE_PERIODS = 3;
 // 待處理第二行只寫最需要知道的一件事：逾期幾天、今天到期，或到期日。
 function DueText({ due, today }: { due: string; today: string }) {
   const days = daysBetween(today, due);
@@ -134,6 +135,9 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   // 帳單對帳屬於自己，查看對方帳本時不列。
   const reviewCount = !readOnly && current ? Object.values(current.actionItems.statementRowsToReview).reduce((sum, value) => sum + value, 0) : 0;
   const hasActionItems = periods.length > 0 || reviewCount > 0;
+  // 總覽只列最早到期的幾期，其餘到固定支出頁處理；期數沒有上限，全列會把下面的區塊推得很遠。
+  const visiblePeriods = periods.slice(0, VISIBLE_PERIODS);
+  const hiddenPeriods = periods.length - visiblePeriods.length;
   // 已花不加負號；退款超過消費時寫出來，不讓它看起來像一般的數字。
   const expenseText = !current ? placeholder : spent < 0 ? `退款超出 ${plainAmount(spent)}` : plainAmount(spent);
   const pendingTotal = current?.actionItems.monthPendingTotal ?? 0;
@@ -213,7 +217,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
     <section className="panel action-panel" aria-label="待處理"><div className="section-title"><h2>待處理</h2>{hasActionItems && <span className="muted">{periods.length + (reviewCount > 0 ? 1 : 0)} 項</span>}</div>
       {notice && <p className="form-success action-notice" role="status">{notice}</p>}
       {!current ? <p className="loading-state" role="status">{failed ? "總覽資料載入失敗" : "正在載入總覽…"}</p> : !hasActionItems ? <p className="action-empty">目前沒有待處理的事項</p> : <div className="action-list">
-        {periods.map((period) => {
+        {visiblePeriods.map((period) => {
           const key = `${period.planId}:${period.sequence}`;
           return <PeriodRow key={key} period={period} today={today} expanded={openPeriod === key}
             onToggle={() => { setNotice(""); setOpenPeriod(openPeriod === key ? null : key); }}
@@ -224,6 +228,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
           <div className="action-row-main"><strong>帳單待確認</strong><span>{reviewCount} 列還沒處理</span></div>
           <span className="action-row-go">前往對帳</span>
         </Link>}
+        {hiddenPeriods > 0 && <Link className="text-link action-more" href="/scheduled">還有 {hiddenPeriods} 期，前往固定支出</Link>}
       </div>}
     </section>
     </div>
