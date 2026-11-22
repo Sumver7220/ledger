@@ -25,7 +25,6 @@ a { color: inherit; text-decoration: none; }
 .topbar nav a { display: flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--color-muted); border-radius: 8px; white-space: nowrap; font-size: 13px; }
 .topbar nav a:hover, .topbar nav a:focus-visible { color: var(--color-primary); background: var(--color-primary-soft); }
 .account { display: flex; align-items: center; gap: 16px; margin-left: auto; color: var(--color-muted); font-size: 14px; }
-.page-wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0 64px; }
 .ledger-shell { min-height: 100vh; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 /* 頁面標題刻意小於主數字（Figure 桌面 24–32px、手機 18–24px），眼睛先落在金額。 */
@@ -34,7 +33,7 @@ a { color: inherit; text-decoration: none; }
 .muted { color: var(--color-muted); }
 .totals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
 .overview-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.stat-card, .panel { border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
+.stat-card { border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
 .stat-card { display: flex; flex-direction: column; gap: 12px; min-height: 130px; padding: 24px 24px; }
 .stat-card > a { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 12px; }
 .stat-card span { color: var(--color-muted); font-size: 14px; }
@@ -45,11 +44,9 @@ a { color: inherit; text-decoration: none; }
 .expense { color: var(--color-expense); }
 .income { color: var(--color-income); }
 .featured strong { color: var(--color-primary); }
-.panel { padding: 24px; }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 .section-title h2 { margin: 0; font-size: 19px; }
 .count-pill { padding: 4px 12px; border-radius: 24px; color: var(--color-muted); background: var(--color-bg); font-size: 12px; }
-.recent-panel { max-width: 100%; }
 .record-list { display: flex; flex-direction: column; }
 .record-row { display: flex; align-items: center; gap: 16px; min-height: 74px; border-bottom: 1px solid var(--color-line); }
 .record-row:last-child { border-bottom: 0; }
@@ -62,7 +59,6 @@ a { color: inherit; text-decoration: none; }
 .empty-state h2, .empty-state h3 { margin: 16px 0 4px; font-size: 17px; }
 .empty-state p { margin: 0 0 16px; color: var(--color-muted); }
 .footnote { margin: 16px 4px; color: var(--color-muted); font-size: 12px; }
-.records-layout { display: grid; grid-template-columns: minmax(270px, .78fr) minmax(0, 1.5fr); align-items: start; gap: 24px; }
 .form-panel, .records-panel { min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px 4px 12px; border: 1px solid var(--color-line); border-radius: 64px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 13px; }
 .form-stack { display: flex; flex-direction: column; gap: 16px; }
@@ -84,14 +80,11 @@ a { color: inherit; text-decoration: none; }
 .budget-empty-summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; padding: 16px 4px 4px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: 13px; }
 .budget-empty-summary span { display: flex; gap: 8px; align-items: center; }
 .budget-empty-summary strong { color: var(--color-ink); }
-.budget-edit-panel { max-width: 780px; }
 .budget-form { display: flex; flex-direction: column; gap: 24px; }
 .budget-input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .budget-category-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .budget-category-fields legend { padding: 0; font-weight: 600; }
 .budget-category-fields > .muted { margin: -4px 0 16px; font-size: 13px; }
-.budget-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); align-items: start; gap: 16px; }
-.budget-stack { display: flex; flex-direction: column; gap: 16px; }
 .budget-total-panel { background: var(--color-paper); }
 .budget-progress-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
 .budget-progress { height: 8px; overflow: hidden; margin: 8px 0; border-radius: 64px; background: var(--color-line); }
@@ -113,7 +106,6 @@ a { color: inherit; text-decoration: none; }
 .budget-income-grid strong { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .budget-callout { margin-bottom: 16px; padding: 16px 16px; border: 1px solid var(--color-notice-line); border-radius: 12px; color: var(--color-notice-ink); background: var(--color-notice-soft); }
 .secondary-link { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-primary-strong); background: var(--color-paper); text-decoration: none; font-weight: 600; }
-.reconcile-layout { display: grid; grid-template-columns: minmax(290px, .8fr) minmax(0, 1.2fr); align-items: start; gap: 16px; }
 .reconcile-layout h2 { margin: 0 0 12px; font-size: 16px; }
 .schedule-preview { display: flex; flex-wrap: wrap; gap: 8px; }
 .schedule-preview span { padding: 8px 8px; border-radius: 8px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 12px; }
@@ -135,7 +127,6 @@ a { color: inherit; text-decoration: none; }
   .brand-mark { width: 30px; height: 30px; border-radius: 12px; }
   .account { gap: 8px; font-size: 12px; }
   .account > span { display: none; }
-  .page-wrap { width: min(100% - 28px, 600px); padding: 32px 0 64px; }
   .page-heading { align-items: start; margin-bottom: 24px; }
   .page-heading > div > p:last-child { font-size: 13px; }
   .totals-grid { gap: 8px; margin-bottom: 16px; }
@@ -145,15 +136,11 @@ a { color: inherit; text-decoration: none; }
   .stat-card span { font-size: 12px; }
   .stat-card strong { font-size: clamp(17px, 5vw, 22px); overflow-wrap: anywhere; }
   .stat-card small { font-size: 12px; }
-  .panel { padding: 16px 16px; }
-  .records-layout { grid-template-columns: 1fr; gap: 16px; }
   .split-share-row { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); }
   .record-row { gap: 8px; min-height: 68px; }
   .record-amount { min-width: 78px; font-size: 14px; }
   .row-actions { flex-direction: column; gap: 0; margin-left: 0; }
   .budget-heading { align-items: start; flex-direction: column; }
-  .budget-grid { grid-template-columns: 1fr; gap: 16px; }
-  .budget-stack { gap: 16px; }
 }
 
 @media (max-width: 400px) {

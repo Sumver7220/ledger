@@ -49,24 +49,21 @@ body {
 }
 
 .page-wrap {
-  width: min(1180px, calc(100% - 48px));
   height: 100%;
   min-height: 0;
-  padding: clamp(12px, 2.4dvh, 32px) 0;
+  padding-block: clamp(12px, 2.4dvh, 32px);
   overflow: hidden auto;
 }
 
 .overview-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   padding-block: 16px 32px;
   overflow-y: auto;
 }
 .overview-page > .page-heading { margin: 0; }
 .overview-page .page-heading h1 { margin-top: 0; }
 .overview-page .muted { color: var(--color-muted-strong); }
-.budget-overview-panel { padding: 24px 24px; }
 .budget-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .budget-figure { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
 .budget-figure + .budget-figure { padding-left: 24px; border-left: 1px solid var(--color-line); }
@@ -112,7 +109,6 @@ body {
 .overview-financial-item > small { color: var(--color-muted-strong); font-size: 12px; }
 .overview-financial-item[href]:hover > span, .overview-financial-item[href]:focus-visible > span { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
 .overview-page .callout { margin: 0; }
-.action-panel { padding: 24px 24px; }
 .action-panel .section-title, .overview-detail-grid .section-title { margin-bottom: 8px; }
 .overview-page .section-title h2 { margin-bottom: 0; }
 .action-panel .section-title h2, .overview-detail-grid .section-title h2 { font-size: 16px; }
@@ -136,8 +132,6 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .overview-page > .page-heading { flex-wrap: wrap; align-items: center; }
 .overview-detail-grid .record-row > strong { margin-left: auto; font-variant-numeric: tabular-nums; }
 .action-empty { margin: 0; padding: 8px 0 4px; color: var(--color-muted-strong); }
-.overview-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 0 !important; }
-.overview-detail-grid > .panel { min-width: 0; padding: 24px 24px; }
 .overview-detail-grid .record-row { min-height: 56px; gap: 16px; }
 .overview-detail-grid .record-main { gap: 4px; }
 .overview-detail-grid .record-amount { min-width: 120px; }
@@ -189,14 +183,10 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 @media (max-width: 920px) {
   .desktop-entry-button { display: none !important; }
   .mobile-brand > span:last-child { display: inline !important; }
-  .overview-page { gap: 12px; padding-block: 12px 24px; overflow: visible; }
+  .overview-page { padding-block: 12px 24px; overflow: visible; }
   .overview-page > .page-heading { margin-bottom: 0; }
   .overview-page .page-heading h1 { margin-block: 0 4px; }
   .overview-page .page-heading > div > p:last-child { display: block; }
-  .overview-page .budget-overview-panel, .overview-page .overview-spending { padding: 16px; }
-  .overview-page .action-panel { padding: 16px; }
-  .overview-page .overview-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 0 !important; }
-  .overview-page .overview-detail-grid > .panel { padding: 16px; }
   .overview-page .overview-detail-grid .empty-state { padding: 16px 8px; }
   .action-row .mantine-Button-root,
   .notice-banner .mantine-Button-root,
@@ -222,10 +212,7 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
     grid-row: 2;
   }
 
-  .page-wrap {
-    width: min(100% - 28px, 600px);
-    padding: clamp(8px, 1.6dvh, 16px) 0;
-  }
+  .page-wrap { padding-block: clamp(8px, 1.6dvh, 16px); }
 
   .mobile-navigation {
     position: static !important;
@@ -249,17 +236,13 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .page-heading h1 { font-size: clamp(18px, 3dvh, 22px); }
   .totals-grid { gap: 12px; margin-bottom: 12px; }
   .stat-card { min-height: 0; padding: 12px 16px; gap: 4px; }
-  .panel { padding: 16px 16px; }
   .section-title { margin-bottom: 12px; }
   .empty-state { padding-block: 16px; }
   .totals-grid .stat-card { min-height: 72px; }
   .form-stack { gap: 8px; }
   .panel h2 { margin-bottom: 12px; }
-  .overview-page { gap: 12px; }
   .overview-page > .page-heading { margin-bottom: 0; }
   .overview-page > .page-heading > div > p:last-child { display: block; }
-  .overview-page .overview-detail-grid { gap: 12px; }
-  .overview-page .overview-detail-grid > .panel { padding: 12px; }
   .overview-page .overview-detail-grid .record-row { min-height: 48px; }
 }
 
@@ -303,11 +286,10 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .page-wrap {
     height: auto;
     min-height: 0;
-    padding: 16px 0 32px;
+    padding-block: 16px 32px;
     overflow: visible;
   }
 
-  .overview-page .records-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .overview-page .records-layout > .recent-panel { display: block; }
   .overview-page .footnote { display: block; }
   .overview-page .empty-state { padding: 16px 8px; }
@@ -321,21 +303,17 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .overview-page .records-layout > .panel .section-title { align-items: center; }
   .overview-page > .recent-panel .section-title .muted { font-size: 12px; }
 
-  .records-layout,
-  .budget-grid { grid-template-columns: minmax(0, 1fr); }
   .topbar .account { gap: 8px; font-size: 13px; }
   .mobile-navigation { position: fixed !important; }
 }
 
 @media (max-width: 640px) {
-  .page-wrap { width: calc(100% - 32px); padding-top: 16px; }
+  .page-wrap { padding-top: 16px; }
   .page-heading { align-items: flex-start; gap: 12px; margin-bottom: 16px; }
   .page-heading h1 { font-size: clamp(18px, 5vw, 20px); }
   .page-heading p { font-size: 13px; }
   .overview-page > .page-heading { align-items: flex-start; }
-  .overview-page { gap: 12px; }
   .overview-page .page-heading { gap: 8px; }
-  .overview-page .budget-overview-panel, .overview-page .overview-spending { padding: 16px; }
   .overview-page .budget-figures { gap: 12px; }
   .overview-page .budget-figure + .budget-figure { padding-left: 12px; }
   .overview-page .budget-figure > p { font-size: 12px; }
@@ -356,7 +334,6 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .overview-page .section-title .muted { font-size: 12px; text-align: right; }
   .overview-page .overview-detail-grid .record-amount { min-width: 0; font-size: 14px; white-space: nowrap; }
   .overview-page .overview-detail-grid .footnote { font-size: 12px; }
-  .panel { padding: 16px; }
   .record-row { gap: 12px; }
   .record-amount { min-width: auto; font-size: 13px; }
   .record-main strong { font-size: 14px; }

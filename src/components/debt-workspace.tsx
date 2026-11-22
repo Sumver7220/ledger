@@ -113,7 +113,7 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
       <p className="debt-summary-note"><span>截至目前</span>・借款與還款不計入收入或支出。</p>
     </section>
 
-    <section className="panel debt-list-panel" ref={listPanel}>
+    <section className="panel debt-list-panel page-fill" ref={listPanel}>
       <div className="debt-list-heading">
         <h2>往來明細</h2>
         <SegmentedControl value={side} onChange={(value) => switchSide(value as Side)} data={[{ value: "receivable", label: "待收回" }, { value: "payable", label: "待歸還" }]} aria-label="往來款類型" />

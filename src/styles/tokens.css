@@ -15,10 +15,20 @@
   --space-6: 24px;
   --space-8: 32px;
   --radius-control: var(--mantine-radius-sm);
-  --radius-panel: var(--mantine-radius-md);
   --radius-sheet: var(--mantine-radius-xl);
   --tap-min: 44px;
   --mobile-nav-height: 68px;
-  --page-gutter: clamp(24px, 2.5vw, 32px);
+
+  /* ── 版面（唯一來源，見 layout.css）：每頁都是 側欄｜頁首帶｜主框架，主框架裡用 card-row 排卡片。 */
+  --sidebar-width: 230px;
+  --page-pad: 24px;      /* 主框架左右與底部的留白；頁首帶也用同一個值對齊 */
+  --card-gap: 16px;      /* 卡片之間（橫向與縱向都一樣） */
+  --card-pad: 24px;      /* 卡片內距 */
+  --card-radius: 16px;
+  --radius-panel: var(--card-radius);
+  --page-gutter: var(--page-pad);
+}
+@media (max-width: 920px) {
+  :root { --page-pad: 16px; --card-pad: 16px; }
 }
 :root[data-mantine-color-scheme="dark"] { color-scheme: dark; }

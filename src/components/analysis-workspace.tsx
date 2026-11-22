@@ -225,7 +225,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
             </div>
           </section>
 
-          <div className="analysis-body">
+          <div className="card-row analysis-body">
           <section className="panel analysis-panel" aria-label="月份比較">
             <h2>月份比較</h2>
             <MonthlyChart months={current.monthly} />

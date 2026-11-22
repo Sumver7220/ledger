@@ -257,7 +257,7 @@ function BatchView({ batchId }: { batchId: string }) {
       <div className="page-heading"><div>{backLink}<h1>帳單預覽</h1><p>{batch.fileName}</p></div></div>
       {error && <div className="notice-banner" role="alert"><p>{error}</p></div>}
       {allDuplicate && <div className="notice-banner" role="status"><p>這份帳單的每一列先前都匯入過了，不需要再匯入，也不會新增任何紀錄。</p></div>}
-      <section className="panel statement-preview">
+      <section className="panel statement-preview page-fill">
         <dl className="statement-summary">
           <div><dt>付款來源</dt><dd>{batch.paymentSource.name}</dd></div>
           <div><dt>筆數</dt><dd>{batch.rowCount}</dd></div>
@@ -317,7 +317,7 @@ function BatchView({ batchId }: { batchId: string }) {
       </dl>
       {unprocessable > 0 && <p className="statement-help">無法處理的列不會記帳。需要的話請手動記一筆，或修正檔案後重新上傳。</p>}
     </section>
-    <section className="panel statement-row-list workbench-panel workbench-scroll" role="region" aria-label="處理帳單列" tabIndex={0}>
+    <section className="panel statement-row-list workbench-panel workbench-scroll page-fill" role="region" aria-label="處理帳單列" tabIndex={0}>
       {orderedRows.map((row) => <StatementRowItem key={row.rowId} batch={batch} row={row} mapping={mapping} categories={categories} defaultCategoryId={defaultCategoryId} onChanged={load} />)}
     </section>
   </main>;
@@ -408,7 +408,7 @@ function ImportHome() {
 
   return <main id="main-content" tabIndex={-1} className="page-wrap statement-page">
     <div className="page-heading"><div><h1>帳單對帳</h1><p>上傳信用卡帳單，逐筆確認哪些記過了、哪些漏記。確認前不會改動帳本。</p></div></div>
-    <div className="reconcile-layout">
+    <div className="card-row reconcile-layout page-fill">
       <section className="panel statement-upload">
         <h2>匯入帳單</h2>
         {sources?.length === 0

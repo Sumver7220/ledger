@@ -378,7 +378,7 @@ export function FixedPlanWorkspace() {
 
     {!creating && !current && !loadFailed && <p role="status" className="plan-loading">載入固定與分期中…</p>}
 
-    {!creating && current && current.plans.length === 0 && <section className="panel"><div className="empty-state"><h2>還沒有固定支出或分期</h2><p>例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。</p></div></section>}
+    {!creating && current && current.plans.length === 0 && <section className="panel page-fill"><div className="empty-state"><h2>還沒有固定支出或分期</h2><p>例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。</p></div></section>}
 
     {!creating && current && current.plans.length > 0 && <>
       <section className="panel plan-summary" aria-label="固定與分期摘要">
@@ -388,7 +388,7 @@ export function FixedPlanWorkspace() {
         </div>
       </section>
 
-      <section className="panel plan-panel" aria-label="待處理">
+      <section className="panel plan-panel page-fill" aria-label="待處理">
         <div className="plan-panel-heading"><h2>{monthWord}待處理</h2></div>
         {pending.length === 0 && handledHere.length === 0
           ? <p className="plan-empty">這個月沒有待處理的固定支出或分期。</p>

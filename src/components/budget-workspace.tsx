@@ -207,7 +207,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
     </div>
     {error && <div className="notice-banner budget-message" role="alert"><p>{error}</p><Button variant="default" onClick={() => void load()}>重新載入</Button></div>}
     {notice && <p className="form-success budget-message" role="status">{notice}</p>}
-    {!current ? !error && <section className="panel"><p role="status">載入預算中…</p></section> : editing ? <section className="panel budget-edit-panel">
+    {!current ? !error && <section className="panel page-fill"><p role="status">載入預算中…</p></section> : editing ? <section className="panel budget-edit-panel page-fill">
       <h2>設定 {monthLabel(month)} 預算</h2>
       <form className="budget-form" onSubmit={save}>
         <div className="budget-input-grid">
@@ -219,13 +219,13 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
         </fieldset>
         <div className="budget-form-actions"><Button type="button" variant="default" onClick={() => { setEditing(false); setFieldErrors({}); }}>取消</Button><Button type="submit" loading={busy}>{busy ? "儲存中…" : "儲存預算"}</Button></div>
       </form>
-    </section> : !current.configured ? <section className="panel budget-empty">
+    </section> : !current.configured ? <section className="panel budget-empty page-fill">
       <div className="empty-state"><h2>{monthLabel(month)}還沒有預算</h2>{!readOnly && <><p>可以從空白開始，或複製上月設定後再調整。</p><div className="budget-choice-buttons"><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></div></>}{!readOnly && !current.previousMonthCopyable && <small className="muted">上月沒有可複製的預算。</small>}</div>
       <div className="budget-empty-summary"><span>已使用 <strong>{signedNtd(current.total.used)}</strong></span><span>實際收入 <strong>{ntd(current.actualIncome)}</strong></span></div>
     </section> : <>
       {current.categorySumExceedsTotal && <div className="budget-callout">分類預算合計 {plainAmount(current.categoryBudgetSum)} 大於總支出預算 {plainAmount(total?.budgetAmount ?? 0)}。</div>}
-      <section className="budget-grid">
-        <div className="budget-stack">
+      <section className="card-row budget-grid page-fill">
+        <div className="card-stack budget-stack">
           <article className="panel budget-total-panel"><div className="section-title"><h2>總支出預算</h2>{!readOnly && <Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>編輯預算</Button>}</div>
             {total?.budgetAmount === null ? <div className="budget-unset">未設定總預算</div> : <>
               <div className="budget-figures">
@@ -239,7 +239,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
           </article>
           <BudgetCategoryPanel categories={current.categories} />
         </div>
-        <div className="budget-stack">
+        <div className="card-stack budget-stack">
           <BudgetIncomePanel expectedIncome={current.expectedIncome} actualIncome={current.actualIncome} />
           <UpcomingInstallmentsPanel periods={current.upcomingInstallments.periods} />
         </div>

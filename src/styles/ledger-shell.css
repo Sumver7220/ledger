@@ -1,6 +1,6 @@
 /* ── 版面骨架：頂列＋頁首帶＋內容 ──────────────────────────────
    桌面：整個視窗捲動，捲軸在視窗最右邊從上到下一整條。側欄固定，頂列與頁首帶
-   用 sticky 停在畫面上；內容隨視窗滿版，兩側只留 --page-gutter。
+   用 sticky 停在畫面上；內容滿版，留白與卡片間距見 layout.css。
    頁首帶一律一行、同一個高度：返回連結、標題、一行說明在左，月份或動作在右。 */
 .page-heading h1 { margin: 0; }
 .page-heading p { margin: 4px 0 0; color: var(--color-muted-strong); font-size: 14px; }
@@ -14,16 +14,12 @@
   .desktop-sidebar { position: fixed !important; inset: 0 auto 0 0; width: 230px !important; height: 100dvh; }
   .topbar { display: none !important; }
   .app-main { display: flex; flex-direction: column; height: auto; min-height: 100dvh !important; overflow: visible; }
-  .page-wrap, .overview-page {
-    display: flex; flex: 1 0 auto; flex-direction: column; gap: 16px;
-    width: 100%; height: auto; min-height: 0; margin: 0;
-    padding: 0 var(--page-gutter) 32px; overflow: visible;
-  }
+  /* 主框架的寬度、留白與卡片間距在 layout.css。 */
+  .page-wrap, .overview-page { height: auto; min-height: 0; margin: 0; overflow: visible; }
   .page-wrap > .page-heading {
     position: sticky; z-index: 6; top: 0;
     flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 24px;
-    min-height: 72px; margin: 0 calc(-1 * var(--page-gutter)) 8px;
-    padding: 24px var(--page-gutter) 12px;
+    min-height: 72px; padding-block: 24px 12px;
     border-bottom: 1px solid var(--color-line); background: var(--color-paper);
   }
   .page-wrap > .page-heading > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }

@@ -20,10 +20,9 @@
   .budget-category-row > small .budget-refund-note::before { content: none; }
   .budget-category-row > .form-error { grid-column: 1 / -1; margin: 0; text-align: right; }
 }
-@media (min-width: 921px) {
-  /* 右欄（收入、預計支出）較短，捲動時停在頁首帶下方。 */
-  .budget-grid > .budget-stack:last-child { position: sticky; top: 88px; }
-}
+/* 左欄（總預算、分類）寬、右欄（收入、預計支出）窄；兩欄等高，最後一張卡撐到底。 */
+.budget-grid > .budget-stack:first-child { --grow: 1.3; --basis: 480px; }
+.budget-grid > .budget-stack:last-child { --grow: .7; --basis: 260px; }
 
 /* 金額欄不換行；欄寬固定，各列上下對齊，總寬不超出卡片。 */
 .budget-category-row > .budget-used-label, .budget-category-row > small { white-space: nowrap; }

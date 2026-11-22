@@ -54,7 +54,6 @@
   .plan-columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 920px) {
-  .reconcile-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 @media (max-width: 920px) {
   .scheduled-page .mantine-Button-root { min-height: var(--tap-min); }

@@ -349,7 +349,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
       </div> : <h1>所有紀錄</h1>}
       <MonthSwitcher value={month || null} currentMonth={thisMonth()} label="月份" allowEmpty={view === "list"} emptyLabel={dateRange ? "自訂期間" : "全部月份"} onChange={(next) => { setDateRange(null); setMonth(next ?? ""); }} />
     </div>
-    <section className="panel records-panel workbench-panel" aria-label="紀錄列表" aria-busy={updating} data-view={view}>
+    <section className="panel records-panel workbench-panel page-fill" aria-label="紀錄列表" aria-busy={updating} data-view={view}>
       <div className="records-toolbar" aria-label="紀錄篩選">
         <TextInput className="records-search" id="record-search" label="搜尋" type="search" aria-label="搜尋紀錄" placeholder="項目、備註、對象或金額" value={query} onChange={(event) => setQuery(event.target.value)} />
         <Button className="records-filter-toggle" variant={advancedFilterCount ? "light" : "default"} aria-controls="record-advanced-filters" aria-expanded={filtersOpen} leftSection={<SlidersHorizontal size={16} aria-hidden="true" />} rightSection={<ChevronDown size={14} aria-hidden="true" />} onClick={() => setFiltersOpen((open) => !open)}>篩選{advancedFilterCount > 0 ? ` ${advancedFilterCount}` : ""}</Button>

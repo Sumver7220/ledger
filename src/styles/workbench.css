@@ -8,7 +8,7 @@
 
 @media (min-width: 921px) and (min-height: 700px) {
   .app-main:has(.workbench-panel) { height: 100dvh; min-height: 0 !important; }
-  .page-wrap:has(.workbench-panel) { flex: 1 1 0; min-height: 0; padding-bottom: 16px; overflow-y: auto; }
+  .page-wrap:has(.workbench-panel) { flex: 1 1 0; min-height: 0; padding-bottom: var(--page-pad); overflow-y: auto; }
   .workbench-panel {
     --workbench-pad-x: 24px; --workbench-pad-bottom: 24px;
     display: flex; flex: 1 1 0; min-height: 360px; flex-direction: column; overflow: hidden;

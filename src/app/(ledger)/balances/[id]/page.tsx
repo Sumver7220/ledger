@@ -257,7 +257,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           </div>}
     </section>
 
-    <section className="panel debt-history-panel" id="settlements" aria-label="結清歷史">
+    <section className="panel debt-history-panel page-fill" id="settlements" aria-label="結清歷史">
       <h2>結清歷史</h2>
       {debt.settlements.length === 0
         ? <p className="debt-history-empty">還沒有{verb}紀錄。</p>

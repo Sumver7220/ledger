@@ -165,7 +165,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
   return <main id="main-content" tabIndex={-1} className="page-wrap import-page">
     <div className="page-heading"><div><Link className="debt-back-link" href="/settings"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />設定</Link><h1>{prototype ? "原型資料接續" : "從完整備份還原"}</h1><p>{prototype ? "把舊版頁面匯出的備份搬進正式版。確認前帳本不會改動，舊版裡的資料也不會被動到。" : "用設定頁「匯出完整備份」產生的檔案取代整本帳本。確認前帳本不會改動。"}</p></div></div>
 
-    {!job && <section className="panel import-panel" aria-label="選擇檔案">
+    {!job && <section className="panel import-panel page-fill" aria-label="選擇檔案">
       <FileInput label={prototype ? "選擇原型匯出的備份（JSON）" : "完整備份檔（JSON）"} placeholder="選擇 JSON 檔案" value={selectedFile} accept="application/json,.json" disabled={busy} onChange={(file) => {
         setSelectedFile(file);
         if (!prototype && file) void uploadBackup(file);
@@ -176,7 +176,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
     {!confirmingRestore && errorBanner}
     {errorHint && <p className="import-hint">{errorHint}</p>}
 
-    {job && previewing && prototype && <section className="panel import-panel" aria-labelledby="prototype-preview-title">
+    {job && previewing && prototype && <section className="panel import-panel page-fill" aria-labelledby="prototype-preview-title">
       <h2 id="prototype-preview-title">預覽</h2>
       {job.alreadyImported && <div className="notice-banner" role="status"><p>這份資料先前已經匯入過，不能再匯入一次，以免收支重複。</p></div>}
       <dl className="import-summary">
@@ -210,7 +210,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
       </div>
     </section>}
 
-    {job && previewing && !prototype && <section className="panel import-panel" aria-labelledby="restore-preview-title">
+    {job && previewing && !prototype && <section className="panel import-panel page-fill" aria-labelledby="restore-preview-title">
       <h2 id="restore-preview-title">還原預覽</h2>
       {replace && <div className="notice-banner" role="status"><p>{replace.message}</p></div>}
       <dl className="import-summary">
@@ -237,7 +237,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
       </Modal>
     </section>}
 
-    {job?.status === "completed" && report && <section className="panel import-panel" aria-labelledby="restore-result-title">
+    {job?.status === "completed" && report && <section className="panel import-panel page-fill" aria-labelledby="restore-result-title">
       <h2 id="restore-result-title">{prototype ? "匯入完成" : "還原完成"}</h2>
       <p className="import-hint">{report.differences.length > 0 ? prototype ? "來源和正式版有差異，請核對下面的項目。" : `${sourceLabel}和${importedLabel}的內容有差異，請核對下面的項目。` : prototype ? "來源和正式版的筆數與金額一致。" : `${sourceLabel}和${importedLabel}的收支筆數與金額加總一致。`}</p>
       <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="差異報告">

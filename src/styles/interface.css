@@ -9,7 +9,6 @@
 .skip-link:focus { transform: none; outline: 2px solid var(--color-ink); outline-offset: 3px; }
 #main-content { scroll-margin-block-start: 84px; }
 #main-content:focus { outline: none; }
-.panel { border-radius: var(--radius-panel); }
 .page-heading h1 { font-size: var(--font-size-title); }
 /* 手機從底部升起，只圓上緣；桌面是置中的視窗，四角都圓。 */
 .mobile-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }

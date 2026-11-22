@@ -1,0 +1,39 @@
+/* ── 共用版面：所有帳本頁的唯一來源 ─────────────────────────────────────
+   每頁固定是 側欄（桌面）｜頁首帶 .page-heading｜主框架 .page-wrap。
+   主框架滿版（不設寬度上限），頁首帶以下用 .card-row／.card-stack 排卡片，間距一律 --card-gap；
+   每頁有一塊 .page-fill 撐滿剩下的高度，畫面不留空白。數值都在 tokens.css。
+   各頁的 CSS 只寫該頁特有的內容，不重新定義主框架、卡片間距或卡片內距。
+   這個檔最後載入，同權重時會蓋過舊檔殘留的規則。 */
+
+/* 主框架 */
+.page-wrap, .overview-page {
+  display: flex; flex-direction: column; gap: var(--card-gap);
+  width: 100%; max-width: none; margin-inline: 0;
+  padding-inline: var(--page-pad);
+}
+@media (min-width: 921px) {
+  .page-wrap, .overview-page { flex: 1 0 auto; padding-top: 0; padding-bottom: var(--page-pad); }
+  /* 頁首帶貼齊主框架兩側，下緣和第一張卡片之間就是 --card-gap。 */
+  .page-wrap > .page-heading { margin: 0 calc(-1 * var(--page-pad)); padding-inline: var(--page-pad); }
+}
+
+/* 撐滿剩下高度的那一塊：主框架或 card-stack 裡都可以用。 */
+.page-fill { flex: 1 1 auto; min-height: 0; }
+
+/* 卡片 */
+.panel {
+  min-width: 0; margin: 0; padding: var(--card-pad);
+  border: 1px solid var(--color-line); border-radius: var(--card-radius);
+  background: var(--color-paper);
+}
+
+/* 卡片橫排：flex 換行、等高；寬度不夠時自動變成一欄。
+   比例用 --grow（預設 1），最窄寬度用 --basis（預設 320px），由各頁在子元素上設定。 */
+.card-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--card-gap); min-width: 0; }
+.card-row > * { flex: var(--grow, 1) 1 var(--basis, 320px); min-width: 0; margin: 0; }
+
+/* 卡片直排：左欄或右欄裡疊幾張卡；裡面的 .page-fill 撐滿欄高。
+   放在 card-row 裡時，最後一張卡撐到欄底，左右兩欄底部對齊、不留空白。 */
+.card-stack { display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0; }
+.card-stack > * { margin: 0; }
+.card-row > .card-stack > :last-child { flex: 1 1 auto; }

@@ -73,3 +73,7 @@
   .statement-row-list .row-actions .mantine-Button-root { padding-inline: 12px; }
 }
 
+
+/* 帳單對帳首頁：左邊上傳較窄、右邊匯入紀錄較寬。 */
+.reconcile-layout > .statement-upload { --grow: .8; --basis: 290px; }
+.reconcile-layout > .statement-history { --grow: 1.2; }

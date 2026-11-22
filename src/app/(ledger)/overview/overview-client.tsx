@@ -155,7 +155,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
 
     {current?.totals.refundExceedsExpense && <p className="callout warning">退款超過當月消費：消費 {ntd(current.totals.grossExpense)}、退款 {ntd(current.totals.refunds)}，淨額 <strong className="expense">−{ntd(current.totals.expense)}</strong></p>}
 
-    <div className="overview-grid">
+    <div className="card-row overview-grid">
     <section className="panel budget-overview-panel" aria-label="支出與預算" aria-busy={!current && !failed}>
       <div className="budget-hero">
         <div className="budget-figure budget-figure-remaining">
@@ -227,7 +227,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
     </section>
     </div>
 
-    <div className="records-layout overview-detail-grid">
+    <div className="card-row records-layout overview-detail-grid">
       <section className="panel recent-panel"><div className="section-title"><h2>最近的紀錄</h2><Link className="text-link" href={`/records?month=${month}`}>查看全部</Link></div>
         {!current ? <p className="loading-state" role="status">{failed ? "紀錄載入失敗" : "正在載入紀錄…"}</p>
           : !current.recentTransactions.length ? <div className="empty-state"><h3>{monthWord}還沒有紀錄</h3><p>記下第一筆後，這裡會列出最近的變化。</p>{!readOnly && <Button variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div>

@@ -254,7 +254,7 @@ export function MonthlySpendingView({ data, error, state, onChange, onRetry, onR
   if (!data) return <section className="panel" aria-busy="true"><Stack role="status" aria-label="正在載入分析"><Skeleton height={72} /><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></Stack></section>;
   const returnTo = analysisHref({ ...state, month: state.month ?? data.month })!;
   return <>
-    <div className="spending-top">
+    <div className="card-row spending-top">
       <SpendingSummary data={data} returnTo={returnTo} />
       {data.comparison && <ComparisonPanel comparison={data.comparison} month={data.month} returnTo={returnTo} />}
     </div>

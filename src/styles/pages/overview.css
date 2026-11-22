@@ -30,14 +30,12 @@
 /* ── 總覽版面：寬螢幕三欄，留白收緊 ───────────────────────── */
 :root { --ring-pending: #dcbf9f; }
 :root[data-mantine-color-scheme="dark"] { --ring-pending: #7a6047; }
-/* 頂列要橫跨整個內容區（桌面外框由 ledger-shell 設為滿寬加左右留白），上限放在頂列以下的內容。 */
-.overview-page > :not(.page-heading) { width: 100%; max-width: 1600px; }
-.overview-page .panel { border-radius: 16px; }
-.overview-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 16px; }
-.overview-grid > .panel { min-width: 0; margin: 0; }
-.overview-page .overview-grid > .budget-overview-panel,
-.overview-page .overview-grid > .overview-spending,
-.overview-page .overview-grid > .action-panel { padding: 16px 24px; }
+/* 第一列三張卡（card-row）：預算稍寬；1920×1080 時第一列與最近紀錄約 4:5 分高度。 */
+.overview-grid > .budget-overview-panel { --grow: 1.2; --basis: 420px; }
+@media (min-width: 921px) {
+  .overview-page > .overview-grid { flex: 4 1 0; min-height: 320px; }
+  .overview-page > .overview-detail-grid { flex: 5 1 0; }
+}
 .overview-page .section-title h2 { font-size: 15px; font-weight: 600; }
 .overview-page .section-title .text-link { font-size: 13px; }
 
@@ -109,17 +107,7 @@
 .overview-page .budget-stats .budget-pending { padding-left: 0; }
 .records-panel .record-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 
-@media (max-width: 1279px) {
-  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .overview-grid > .budget-overview-panel { grid-column: 1 / -1; }
-}
-
 @media (max-width: 920px) {
-  .overview-page.page-wrap { width: min(1600px, calc(100% - 32px)); }
-  .overview-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .overview-page .overview-grid > .budget-overview-panel,
-  .overview-page .overview-grid > .overview-spending,
-  .overview-page .overview-grid > .action-panel { padding: 16px; }
   .info-tip { width: 32px; height: 32px; margin: -4px; }
 }
 
@@ -144,16 +132,12 @@
 
 /* 手機：紀錄頁少一層留白，列表上方的工具列收緊，第一筆紀錄早一點出現。 */
 @media (max-width: 640px) {
-  .page-wrap.records-page { width: calc(100% - 24px); }
-  .records-page .records-panel { padding: 12px; }
   .records-search .mantine-InputWrapper-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .records-page .records-summary { flex-wrap: nowrap; gap: 8px; }
   .records-page .records-summary strong { font-size: 14px; }
   .records-page .records-summary span { font-size: 13px; }
   .records-page .records-summary .view-toggle { flex: none; }
   .records-panel .record-row { gap: 4px 12px; }
-  .overview-page.page-wrap { width: calc(100% - 24px); }
-  .overview-page .overview-grid > .action-panel { padding-inline: 12px; }
 }
 
 /* 多行的列（分攤、往來）圖示對齊第一行，不跟著列高置中。 */
