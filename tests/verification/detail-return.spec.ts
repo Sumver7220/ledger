@@ -521,7 +521,7 @@ test("主導覽是重新開始：桌面與手機、多種條件、連續兩次�
         const seen = await page.evaluate(() => ({
           params: [...new URL(location.href).searchParams].map(([key, value]) => `${key}=${value}`).join("&"),
           search: [...document.querySelectorAll<HTMLInputElement>("#record-search")].find((input) => input.offsetParent !== null)?.value,
-          listView: [...document.querySelectorAll<HTMLButtonElement>(".view-toggle button")].find((button) => button.offsetParent !== null && button.textContent === "列表")?.getAttribute("aria-pressed"),
+          listView: String([...document.querySelectorAll<HTMLElement>(".view-toggle")].find((toggle) => toggle.offsetParent !== null)?.querySelector<HTMLInputElement>("input[value=list]")?.checked ?? null),
           pager: [...document.querySelectorAll<HTMLElement>(".records-pagination [role=status]")].find((item) => item.offsetParent !== null)?.textContent ?? null,
         }));
         expect(seen, `${mobile ? "手機" : "桌面"} ${condition.name} 第 ${round} 次`).toEqual({ params: `month=${month}`, search: "", listView: "true", pager: seen.pager === null ? null : expect.stringContaining("第 1 頁") });
@@ -548,7 +548,7 @@ const workspaceState = (page: Page) => page.evaluate(() => {
     params: [...new URL(location.href).searchParams].map(([key, value]) => `${key}=${value}`).join("&"),
     search: visible<HTMLInputElement>("#record-search")?.value,
     chips: [...document.querySelectorAll<HTMLElement>("[data-testid=record-filter-chip]")].filter((item) => item.offsetParent !== null).map((item) => item.textContent),
-    listView: [...document.querySelectorAll<HTMLButtonElement>(".view-toggle button")].find((button) => button.offsetParent !== null && button.textContent === "列表")?.getAttribute("aria-pressed"),
+    listView: String([...document.querySelectorAll<HTMLElement>(".view-toggle")].find((toggle) => toggle.offsetParent !== null)?.querySelector<HTMLInputElement>("input[value=list]")?.checked ?? null),
     pager: visible(".records-pagination [role=status]")?.textContent ?? null,
     summary: visible(".records-summary [aria-live]")?.textContent ?? "",
     firstRow: visible(".record-main a")?.textContent ?? "",
@@ -653,7 +653,7 @@ test("留在所有紀錄頁直接點主導覽：清除畫面上的搜尋、月�
       await page.waitForLoadState("networkidle");
     } },
     { name: "calendar-day", setup: async (page) => {
-      await page.locator(".view-toggle button:visible", { hasText: "月曆" }).click();
+      await page.locator(".view-toggle:visible").getByText("月曆", { exact: true }).click();
       await page.getByRole("button", { name: "上一個月", exact: true }).click();
       await page.waitForLoadState("networkidle");
       await page.locator("button.calendar-day:visible").nth(10).click();

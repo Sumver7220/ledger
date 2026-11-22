@@ -17,8 +17,9 @@ export class RecordsPage extends LedgerPage {
   }
 
   /** 合計列旁的檢視切換：「列表」或「月曆」。 */
+  /** 檢視方式是 Mantine SegmentedControl：選項為 radio（input 隱藏，點擊用 chooseMantineRadio）。 */
   viewToggle(name: "列表" | "月曆"): Locator {
-    return this.page.getByRole("group", { name: "檢視方式" }).getByRole("button", { name, exact: true });
+    return this.page.getByRole("radiogroup", { name: "檢視方式" }).getByRole("radio", { name, exact: true });
   }
 
   /** 月曆群組；month 為 `YYYY-MM`，可存取名稱為「2026 年 11 月月曆」。 */

@@ -103,8 +103,8 @@ Then(
     const recordsPage = new RecordsPage(page);
     const calendar = recordsPage.calendar(month);
     await expect(calendar).toBeVisible();
-    await expect(recordsPage.viewToggle('月曆')).toHaveAttribute('aria-pressed', 'true');
-    await expect(recordsPage.viewToggle('列表')).not.toHaveAttribute('aria-pressed', 'true');
+    await expect(recordsPage.viewToggle('月曆')).toBeChecked();
+    await expect(recordsPage.viewToggle('列表')).not.toBeChecked();
 
     const pageUrl = new URL(page.url());
     assert.equal(pageUrl.pathname, PAGE_PATHS['所有紀錄'], `應在所有紀錄頁：${page.url()}`);
@@ -314,7 +314,7 @@ Then(
     assert.match(month, /^\d{4}-\d{2}$/, `網址的 month 應仍為單一月份：${page.url()}`);
     const monthLabel = `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
 
-    await expect(recordsPage.viewToggle('月曆')).toHaveAttribute('aria-pressed', 'true');
+    await expect(recordsPage.viewToggle('月曆')).toBeChecked();
     await expect(recordsPage.calendar(month), `月曆應仍顯示網址的月份 ${monthLabel}`).toBeVisible();
     await expect(page.getByRole('group', { name: '切換月份', exact: true }).getByRole('button', { name: '月份', exact: true }))
       .toHaveText(monthLabel);
@@ -1322,9 +1322,8 @@ When(
     const page = await world.pageFor(userName);
     const recordsPage = new RecordsPage(page);
     const calendarToggle = recordsPage.viewToggle('月曆');
-    await expect(calendarToggle).toBeVisible();
 
-    await calendarToggle.click();
+    await chooseMantineRadio(calendarToggle);
     await settle(page);
 
     await expect(recordsPage.anyCalendar).toBeVisible();
@@ -1363,8 +1362,7 @@ When(
     await expect(monthControl).toHaveText(monthText);
 
     const calendarToggle = recordsPage.viewToggle('月曆');
-    await expect(calendarToggle).toBeVisible();
-    await calendarToggle.click();
+    await chooseMantineRadio(calendarToggle);
     await settle(page);
 
     await expect(recordsPage.calendar(month)).toBeVisible();

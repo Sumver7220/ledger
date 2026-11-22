@@ -4,7 +4,7 @@ import { useReadOnly } from "@/components/partner-view";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronLeft, SlidersHorizontal, XIcon } from "lucide-react";
-import { Button, Select, Skeleton, Stack, TextInput } from "@mantine/core";
+import { Button, Pill, SegmentedControl, Select, Skeleton, Stack, TextInput } from "@mantine/core";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { plainAmount, shortDate, taipeiToday as today } from "@/lib/format";
@@ -329,7 +329,9 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
     setPagination({ key: requestKey, page, cursors: cursor ? [...activePage.cursors.slice(0, activePage.page + 1), cursor] : activePage.cursors });
   };
 
-  const chip = (label: string | undefined, removeLabel: string, key: Parameters<typeof clearFilter>[0], removable = true) => <span className="filter-chip" data-testid="record-filter-chip"><span className="filter-chip-label">{label}</span>{removable && <button type="button" className="filter-chip-remove" aria-label={removeLabel} onClick={() => clearFilter(key)}><XIcon size={14} strokeWidth={1.8} aria-hidden /></button>}</span>;
+  // 已套用條件是 Mantine Pill；長名稱照樣換行（見 records.css）。Pill 的移除鈕預設 aria-hidden、tabIndex -1（給 PillsInput 用 Backspace 刪），
+  // 這裡是獨立按鈕，要能被鍵盤聚焦與朗讀「移除○○條件」，所以蓋回來。
+  const chip = (label: string | undefined, removeLabel: string, key: Parameters<typeof clearFilter>[0], removable = true) => <Pill data-testid="record-filter-chip" classNames={{ root: "filter-chip", label: "filter-chip-label", remove: "filter-chip-remove" }} withRemoveButton={removable} onRemove={() => clearFilter(key)} removeButtonProps={{ "aria-label": removeLabel, tabIndex: 0, "aria-hidden": false, icon: <XIcon size={14} strokeWidth={1.8} aria-hidden /> }}>{label}</Pill>;
   const sourceLabel = (source: PaymentSource) => `${source.name}${source.archived ? "（已封存）" : ""}`;
   const chosenSource = sources.find((source) => source.paymentSourceId === paymentSourceId);
   const sourceName = chosenSource ? sourceLabel(chosenSource) : "已選付款來源（資料暫未載入）";
@@ -375,10 +377,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
       {channel && <p className="records-filter-note">退款依原交易來源歸類</p>}
       <div className="records-summary">
         <div aria-live="polite">{summary ? <><strong>支出 {summary.totals.expense < 0 ? "+" : ""}{plainAmount(summary.totals.expense)}｜收入 {plainAmount(summary.totals.income)}</strong> <span>{recordCountText(summary, recordType)}</span>{updating && <span>・正在更新…</span>}</> : <strong>{error ? "目前無法取得合計" : "正在更新合計…"}</strong>}</div>
-        <div className="view-toggle" role="group" aria-label="檢視方式">
-          <button type="button" aria-pressed={view === "list"} onClick={() => switchView("list")}>列表</button>
-          <button type="button" aria-pressed={view === "calendar"} onClick={() => switchView("calendar")}>月曆</button>
-        </div>
+        <SegmentedControl className="view-toggle" aria-label="檢視方式" value={view} onChange={(next) => switchView(next as typeof view)} data={[{ value: "list", label: "列表" }, { value: "calendar", label: "月曆" }]} />
       </div>
       {settingsError && <div className="notice-banner records-error" role="alert"><p>{settingsError}</p><Button variant="default" onClick={() => void loadSettings()}>重試篩選選項</Button></div>}
       {error && <div className="notice-banner records-error" role="alert"><p>{error}{current ? "目前顯示上次載入的結果。" : ""}</p><Button variant="default" onClick={() => void load(apiKey)}>重試</Button>{pageIndex > 0 && !summary && <Button variant="default" onClick={() => navigatePage(0)}>回第一頁</Button>}</div>}

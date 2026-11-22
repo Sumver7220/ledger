@@ -1,9 +1,8 @@
 /* 002 所有紀錄的月曆檢視（specs/plans/002-calendar-view/ui/ui-plan.md） */
 .records-summary { align-items: center; }
-.filter-chip:not(:has(.filter-chip-remove)) { padding-right: 12px; }
-.view-toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--color-bg); }
-.view-toggle button { min-width: 60px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.view-toggle button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line); }
+.filter-chip.filter-chip:not(:has(.filter-chip-remove)) { padding-right: 12px; }
+/* 檢視方式是 Mantine SegmentedControl，外觀跟著主題（ledger-theme.ts），這裡只定最小寬度。 */
+.view-toggle .mantine-SegmentedControl-label { min-width: 60px; }
 .records-panel { container-type: inline-size; }
 .records-calendar { display: grid; gap: 16px; margin-top: 12px; }
 @container (min-width: 900px) {
@@ -29,7 +28,6 @@ button.calendar-day:hover { background: var(--color-bg); }
 .calendar-day-head span { color: var(--color-muted-strong); font-size: 14px; font-variant-numeric: tabular-nums; }
 .calendar-empty { padding: 24px 12px; }
 @media (max-width: 920px) {
-  .view-toggle button { height: 40px; }
   .calendar-day { height: 58px; padding: 4px 2px; }
   .calendar-day-number { font-size: 12px; }
   /* 手機上日期格約 48px 寬：未滿一萬的金額（如 −1,450）要完整放下，不被截成「−1,4…」。

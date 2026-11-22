@@ -50,7 +50,6 @@
   .mantine-Button-root { min-height: var(--tap-min); }
   .mantine-Menu-item { min-height: var(--tap-min); }
   .mantine-SegmentedControl-label { display: flex; min-height: var(--tap-min); align-items: center; justify-content: center; }
-  .view-toggle button { height: var(--tap-min); }
   .mobile-navigation button[aria-current="true"],
   .mobile-navigation a[aria-current="page"] { color: var(--color-primary-strong); background: var(--color-primary-soft); font-weight: 600; }
   .records-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
