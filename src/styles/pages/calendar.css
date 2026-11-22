@@ -17,7 +17,7 @@ button.calendar-day { cursor: pointer; }
 button.calendar-day:hover { background: var(--color-bg); }
 .calendar-day-number { color: var(--color-muted-strong); font-size: 13px; line-height: 1.3; }
 .calendar-day.outside .calendar-day-number { opacity: .45; }
-.calendar-amount { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.calendar-amount { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 13px; font-weight: 600; line-height: 1.35; }
 .calendar-format-note { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; }
 .calendar-amount.secondary { font-size: 12px; font-weight: 500; }
 .calendar-day[aria-current="date"]::after { content: ""; position: absolute; inset: 2px; border: 1px solid var(--color-primary); border-radius: 8px; pointer-events: none; }
@@ -30,12 +30,16 @@ button.calendar-day:hover { background: var(--color-bg); }
 .calendar-empty { padding: 24px 12px; }
 @media (max-width: 920px) {
   .view-toggle button { height: 40px; }
-  .calendar-day { height: 58px; padding: 4px 4px 4px 4px; }
-  .calendar-day-number, .calendar-amount, .calendar-amount.secondary { font-size: 12px; }
-  .calendar-amount { letter-spacing: 0; }
+  .calendar-day { height: 58px; padding: 4px 2px; }
+  .calendar-day-number { font-size: 12px; }
+  /* 手機上日期格約 48px 寬：未滿一萬的金額（如 −1,450）要完整放下，不被截成「−1,4…」。
+     改用比例數字與 500 字重；一萬以上仍由 calendarAmount 縮成「12k」。 */
+  .calendar-amount, .calendar-amount.secondary { font-size: 11px; font-weight: 500; letter-spacing: 0; font-variant-numeric: normal; }
 }
 @media (max-width: 360px) {
   .records-panel[data-view="calendar"] { padding: 12px 8px; }
   .calendar-day { padding-inline: 0; }
+  /* 320 寬時日期格只剩約 35px，四位數金額再小一號才放得下。 */
+  .calendar-amount, .calendar-amount.secondary { font-size: 10px; }
 }
 
