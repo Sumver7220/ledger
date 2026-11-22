@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
 import { Autocomplete } from "@mantine/core";
 import type { Schemas } from "@/contracts";
 import { counterpartyLabel } from "@/lib/debt-labels";
+import { emptyCounterparty, matchCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
 
 type Counterparty = Schemas["Counterparty"];
 
@@ -25,37 +26,41 @@ export function useCounterparties() {
   return { items, failed };
 }
 
-// 表單送出時用：有 counterpartyId 就記到現有的人，否則用 counterpartyNewName 建立新的人。
-export function counterpartyFromForm(form: FormData, index = 0) {
-  const counterpartyId = String(form.getAll("counterpartyId")[index] ?? "");
-  return counterpartyId ? { counterpartyId } : { newName: String(form.getAll("counterpartyNewName")[index] ?? "").trim() };
-}
-
-export function CounterpartyField({ items, failed, label, ariaLabel, placeholder, autoFocusField }: {
+/**
+ * 對象欄位：輸入名稱，完全符合現有的人時提示「會記到現有的…」，並可改成「是另一位同名的人」。
+ * 介面和 Mantine 的 uncontrolled 輸入一致（defaultValue、onChange、error），可以直接接 form.getInputProps；
+ * 其餘屬性（data-path、onBlur 等）交給輸入框。送出時用 counterpartyFromValue 算出要記到誰。
+ */
+export function CounterpartyField({ items, failed, label, ariaLabel, placeholder, autoFocusField, defaultValue, onChange, error, withAsterisk = true, ...inputProps }: {
   items: Counterparty[];
   failed: boolean;
   label?: string;
   ariaLabel?: string;
   placeholder?: string;
   autoFocusField?: boolean;
+  defaultValue?: CounterpartyValue;
+  onChange?: (value: CounterpartyValue) => void;
+  error?: ReactNode;
+  withAsterisk?: boolean;
+  onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
+  onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
+  "data-path"?: string;
 }) {
-  const [text, setText] = useState("");
-  const [separate, setSeparate] = useState(false);
-  const typed = text.trim();
-  const match = items.find((item) => counterpartyLabel(item) === typed);
-  const shown = counterpartyLabel(match ?? { name: typed });
+  const [value, setValue] = useState<CounterpartyValue>(defaultValue ?? emptyCounterparty());
+  const change = (next: CounterpartyValue) => { setValue(next); onChange?.(next); };
+  const match = matchCounterparty(items, value.text);
+  const shown = counterpartyLabel(match ?? { name: value.text.trim() });
   return <div className="counterparty-field">
     <Autocomplete
-      name="counterparty" label={label} aria-label={ariaLabel ?? label} placeholder={placeholder ?? "姓名或稱呼"} required maxLength={80}
+      {...inputProps}
+      name="counterparty" label={label} aria-label={ariaLabel ?? label} placeholder={placeholder ?? "姓名或稱呼"} withAsterisk={withAsterisk} error={error} maxLength={80}
       data-autofocus={autoFocusField || undefined}
-      data={[...new Set(items.map(counterpartyLabel))]} value={text}
-      onChange={(value) => { setText(value); setSeparate(false); }}
+      data={[...new Set(items.map(counterpartyLabel))]} value={value.text}
+      onChange={(text) => change({ text, separate: false })}
     />
-    <input type="hidden" name="counterpartyId" value={match && !separate ? match.counterpartyId : ""} readOnly />
-    <input type="hidden" name="counterpartyNewName" value={match?.name ?? typed} readOnly />
     {match && <p className="counterparty-hint" role="status">
-      {separate ? <>會新增另一位同名的「{match.name}」。</> : <>會記到現有的「{shown}」。</>}
-      <button type="button" onClick={() => setSeparate(!separate)}>{separate ? "改回現有的" : "是另一位同名的人"}</button>
+      {value.separate ? <>會新增另一位同名的「{match.name}」。</> : <>會記到現有的「{shown}」。</>}
+      <button type="button" onClick={() => change({ ...value, separate: !value.separate })}>{value.separate ? "改回現有的" : "是另一位同名的人"}</button>
     </p>}
     {failed && <p className="counterparty-hint" role="status">目前讀不到現有對象，這筆會新增一位。</p>}
   </div>;
