@@ -3,9 +3,9 @@
 import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button, Popover, SegmentedControl, Skeleton, Stack, VisuallyHidden } from "@mantine/core";
+import { Button, Popover, RingProgress, SegmentedControl, Skeleton, Stack, VisuallyHidden } from "@mantine/core";
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight } from "lucide-react";
-import { useMediaQuery } from "@mantine/hooks";
+import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import type { Schemas } from "@/contracts";
 import { plainAmount, signedAmount } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
@@ -147,14 +147,23 @@ function CategoryMix({ groups, compact }: { groups: Group[]; compact: boolean })
   if (compact) return <div className="analysis-mix-bar" role="img" aria-label="分類占比">
     {parts.map((part) => <span key={part.key} data-tone={part.tone} style={{ flexGrow: part.value }} />)}
   </div>;
-  const circumference = 2 * Math.PI * 80;
-  const lengths = parts.map((part) => (part.value / total) * circumference);
-  const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((sum, length) => sum + length, 0));
-  return <div className="analysis-mix-ring">
-    <svg viewBox="0 0 200 200" role="img" aria-label="分類占比">
-      <circle className="analysis-mix-track" cx="100" cy="100" r="80" />
-      {parts.map((part, index) => <circle key={part.key} data-tone={part.tone} cx="100" cy="100" r="80" style={{ strokeDasharray: `${Math.max(lengths[index]! - 3, 0.5)} ${circumference}`, strokeDashoffset: -starts[index]! }} />)}
-    </svg>
+  return <MixRing parts={parts} total={total} />;
+}
+
+const RING_MAX = 320;
+
+/** 桌機的占比環：Mantine RingProgress，尺寸跟著容器寬度（最大 320px）。每段帶 data-tone，顏色取 --tile-ink。 */
+function MixRing({ parts, total }: { parts: { key: string; value: number; tone?: string }[]; total: number }) {
+  const { ref, width } = useElementSize();
+  const size = Math.floor(Math.min(width, RING_MAX));
+  return <div ref={ref} className="analysis-mix-ring" role="img" aria-label="分類占比">
+    {size > 0 && <RingProgress
+      size={size}
+      thickness={Math.round(size * 0.1)}
+      sectionGap={2}
+      rootColor="var(--color-line)"
+      sections={parts.map((part) => ({ value: (part.value / total) * 100, color: "var(--tile-ink, var(--color-chart-muted))", "data-tone": part.tone }))}
+    />}
   </div>;
 }
 

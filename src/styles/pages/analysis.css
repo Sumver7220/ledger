@@ -34,9 +34,6 @@
 .analysis-mix-bar { display: flex; gap: 4px; height: 12px; }
 .analysis-mix-bar > span { min-width: 4px; border-radius: 64px; background: var(--tile-ink, var(--color-chart-muted)); }
 .analysis-mix-ring { display: flex; flex: 1 1 auto; min-height: 200px; align-items: center; justify-content: center; }
-.analysis-mix-ring svg { width: min(100%, 320px); height: auto; overflow: visible; transform: rotate(-90deg); }
-.analysis-mix-ring circle { fill: none; stroke: var(--tile-ink, var(--color-chart-muted)); stroke-width: 22; }
-.analysis-mix-ring .analysis-mix-track { stroke: var(--color-line); }
 
 /* 比較標籤：一句話；多用陶土色、少用主色，箭頭不畫，靠文字「多／少」。 */
 .analysis-compare-tag { display: inline-flex; align-self: flex-start; align-items: center; min-height: 28px; padding: 4px 12px; border-radius: 64px; background: var(--color-bg); color: var(--color-muted-strong); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
