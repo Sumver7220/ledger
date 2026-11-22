@@ -8,6 +8,7 @@ import { PAGE_PATHS } from "../pages";
 import { changedTables } from "../support/authority";
 import { apiRequestCount, lastApiResponse, settle } from "../support/wait";
 import type { FrontendWorld, Viewport } from "../support/world";
+import { radioHitTarget } from "../support/mantine-controls";
 
 async function openEntryForm(page: Page) {
   await page.goto(PAGE_PATHS["總覽"]!);
@@ -823,7 +824,8 @@ When(
     const regionCountBefore = await page.getByRole("region").count();
     const urlBefore = page.url();
     const requestCountBefore = apiRequestCount(page);
-    await (buttonCount === 1 ? button : linkCount === 1 ? link : radio).click();
+    // radio 若是 Mantine 的隱藏 input（Chip、SegmentedControl），點它關聯的 label。
+    await (buttonCount === 1 ? button : linkCount === 1 ? link : await radioHitTarget(radio)).click();
     await settle(page);
 
     if (page.url() !== urlBefore) {

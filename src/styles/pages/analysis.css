@@ -76,7 +76,8 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 .analysis-row-toggle { display: inline-grid; flex: none; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
 .analysis-row-toggle:hover { background: var(--color-bg); }
 .analysis-row-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-.analysis-children { display: flex; flex: 1 0 100%; flex-direction: column; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
+.analysis-children-wrap { flex: 1 0 100%; }
+.analysis-children { display: flex; flex-direction: column; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
 .analysis-children a { display: flex; min-height: var(--tap-min); align-items: center; justify-content: space-between; gap: 12px; color: var(--color-ink); font-size: 14px; text-decoration: none; }
 .analysis-children strong { font-weight: 500; font-variant-numeric: tabular-nums; }
 .analysis-expand { align-self: flex-start; }
@@ -84,10 +85,10 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 /* 趨勢的子類別：只有一個 ⌄，展開後列名稱與金額。 */
 .analysis-subcategories { flex: 1 0 100%; font-size: 14px; }
 .analysis-row > .analysis-subcategories { order: 0; }
-.analysis-subcategories > summary { display: flex; width: fit-content; min-width: var(--tap-min); min-height: 32px; align-items: center; justify-content: center; margin-left: 40px; color: var(--color-muted-strong); cursor: pointer; list-style: none; }
-.analysis-subcategories > summary::-webkit-details-marker { display: none; }
-.analysis-subcategories[open] > summary svg { transform: rotate(180deg); }
-.analysis-subcategories > ul { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
+.analysis-subcategories-toggle { display: flex; width: fit-content; min-width: var(--tap-min); min-height: 32px; align-items: center; justify-content: center; margin-left: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
+.analysis-subcategories-toggle:hover { background: var(--color-bg); }
+.analysis-subcategories-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.analysis-subcategories ul { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
 .analysis-subcategories li { display: flex; align-items: baseline; gap: 12px; }
 .analysis-subcategories li > a, .analysis-subcategories li > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
 .analysis-subcategories li > strong { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -103,10 +104,12 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 /* 趨勢：範圍標籤；主卡（數字＋長條圖）撐滿，下面花在哪裡與各月明細並排。 */
 .analysis-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
 .analysis-range-options { display: flex; flex-wrap: wrap; gap: 4px; }
-.analysis-chip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 64px; background: none; color: var(--color-muted-strong); font: inherit; font-size: 14px; cursor: pointer; }
-.analysis-chip:hover { background: var(--color-bg); }
-.analysis-chip[aria-checked="true"] { background: var(--color-primary-soft); color: var(--color-primary-strong); font-weight: 500; }
-.analysis-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* 範圍晶片是 Mantine Chip（radio）；不顯示勾勾，選中時淡主色底＋主色字。 */
+.analysis-chip.analysis-chip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 64px; background: none; color: var(--color-muted-strong); font-size: 14px; line-height: 1; }
+.analysis-chip.analysis-chip:hover { background: var(--color-bg); }
+.analysis-chip.analysis-chip[data-checked] { padding: 0 12px; background: var(--color-primary-soft); color: var(--color-primary-strong); font-weight: 500; }
+.analysis-chip-check { display: none; }
+.analysis-chip-root input:focus-visible + .analysis-chip { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .analysis-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 400px); }
 .analysis-trend { display: flex; flex-wrap: wrap; gap: 32px; min-height: 360px; }
 .analysis-trend-figures { display: flex; flex: 0 1 240px; flex-direction: column; gap: 16px; }
@@ -171,6 +174,8 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 @media (min-width: 921px) {
   .analysis-month .analysis-spending .analysis-rows { flex: 1 1 auto; }
   .analysis-month .analysis-rows > .analysis-row { flex: 1 1 0; max-height: 88px; }
+  /* 展開子類別的那一列不受 88px 上限，也不被壓縮，子類別才不會蓋到下一列。 */
+  .analysis-month .analysis-rows > .analysis-row:has(> .analysis-row-toggle[aria-expanded="true"]) { flex: 1 0 auto; max-height: none; }
 }
 
 @media (max-width: 920px) {
@@ -179,7 +184,7 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
   .analysis-heading-tools .mantine-SegmentedControl-root { order: -1; }
   .analysis-page .mantine-SegmentedControl-label { min-width: var(--tap-min); min-height: var(--tap-min); display: flex; align-items: center; justify-content: center; }
   .analysis-page .mantine-Button-root { min-height: var(--tap-min); }
-  .analysis-chip { height: var(--tap-min); }
+  .analysis-chip.analysis-chip { height: var(--tap-min); }
   .analysis-months .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
   .analysis-hero-value { font-size: 36px; }
   .analysis-trend { gap: 16px; min-height: 0; }
@@ -191,7 +196,7 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
   }
   .analysis-row[data-kind="trend"] .analysis-row-main { grid-template-areas: "tile name name amount" "tile bar bar share"; }
   .analysis-row-main > .category-tile { align-self: center; }
-  .analysis-subcategories > summary { min-height: var(--tap-min); }
+  .analysis-subcategories-toggle { min-height: var(--tap-min); }
 }
 @media (max-width: 640px) {
   .analysis-heading-tools .mantine-SegmentedControl-root { width: 100%; }
@@ -205,8 +210,8 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 }
 
 /* 排序選單 */
-.analysis-sort-menu [role="menu"] { display: flex; min-width: 128px; flex-direction: column; gap: 4px; }
-.analysis-sort-menu [role="menuitemradio"] { display: flex; min-height: 36px; align-items: center; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--color-ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.analysis-sort-menu [role="menuitemradio"]:hover, .analysis-sort-menu [role="menuitemradio"]:focus-visible { background: var(--color-bg); outline: none; }
+/* 排序選單是 Mantine Menu.RadioItem；目前排序有圓點，另以主色與字重加強。 */
+.analysis-sort-menu { min-width: 128px; }
+.analysis-sort-menu [role="menuitemradio"] { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
 .analysis-sort-menu [role="menuitemradio"][aria-checked="true"] { color: var(--color-primary-strong); font-weight: 500; }
 @media (max-width: 920px) { .analysis-sort-menu [role="menuitemradio"] { min-height: var(--tap-min); } }

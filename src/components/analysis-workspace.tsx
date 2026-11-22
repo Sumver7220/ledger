@@ -2,9 +2,9 @@
 
 import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, SegmentedControl, Skeleton, Stack } from "@mantine/core";
+import { Button, Chip, Collapse, SegmentedControl, Skeleton, Stack, Table } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
 import { useMediaQuery } from "@mantine/hooks";
 import { CalendarDays, ChevronDown, Plus } from "lucide-react";
@@ -92,11 +92,13 @@ function MonthlyChart({ months, asOf, average }: { months: MonthRow[]; asOf?: st
 
 // 大類的金額已含子類別；展開後列出各子類別，直接記在大類上的寫成「未細分」。
 function SubcategoryList({ parent, hrefFor }: { parent: BreakdownItem; hrefFor: (item: Pick<BreakdownItem, "key">) => string | null }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   const children = (parent.children ?? []).filter((child) => child.expense !== 0 || child.refunds > 0);
   if (!children.length) return null;
-  return <details className="analysis-subcategories">
-    <summary aria-label={`展開${parent.label}的子類別`}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></summary>
-    <ul>{children.map((child) => {
+  return <div className="analysis-subcategories">
+    <button type="button" className="analysis-subcategories-toggle" aria-expanded={open} aria-controls={listId} aria-label={`展開${parent.label}的子類別`} onClick={() => setOpen(!open)}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+    <Collapse expanded={open} id={listId}><ul>{children.map((child) => {
       const direct = child.key === parent.key;
       // 直接記在大類上的紀錄無法單獨篩選（篩大類會含子類別），所以不放連結。
       const href = direct ? null : hrefFor(child);
@@ -105,8 +107,8 @@ function SubcategoryList({ parent, hrefFor }: { parent: BreakdownItem; hrefFor: 
         {href ? <Link className="text-link" href={href}>{label}</Link> : <span>{label}</span>}
         <strong>{signedAmount(child.expense)}</strong>
       </li>;
-    })}</ul>
-  </details>;
+    })}</ul></Collapse>
+  </div>;
 }
 
 /** 趨勢的花在哪裡：和單月同一種列（名稱、占比條、占比、金額）；金額已扣退款，不另列消費與退款。 */
@@ -140,21 +142,22 @@ function BreakdownList({ items, kind, range }: { items: BreakdownItem[]; kind: B
 /** 各月明細（A02）：月份、支出、收入、結餘四欄；桌機直接列出，手機收成一列點開才看。 */
 function MonthlyDetails({ months, compact }: { months: MonthRow[]; compact: boolean }) {
   const [open, setOpen] = useState(false);
+  const tableId = useId();
   const sameYear = months[0]?.month.slice(0, 4) === months.at(-1)?.month.slice(0, 4);
   const table = <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="各月明細表">
-    <table className="analysis-table" aria-label="各月明細">
-      <thead><tr><th scope="col">月份</th><th scope="col">支出</th><th scope="col">收入</th><th scope="col">結餘</th></tr></thead>
-      <tbody>{months.map((month) => <tr key={month.month}>
-        <td>{sameYear ? monthWord(month.month) : formatLedgerMonth(month.month)}</td>
-        <td>{signedAmount(month.expense)}</td>
-        <td>{plainAmount(month.income)}</td>
-        <td className={month.net < 0 ? "analysis-negative" : undefined}>{netText(month.net)}</td>
-      </tr>)}</tbody>
-    </table>
+    <Table className="analysis-table" aria-label="各月明細" withRowBorders borderColor="var(--color-line)">
+      <Table.Thead><Table.Tr><Table.Th scope="col">月份</Table.Th><Table.Th scope="col">支出</Table.Th><Table.Th scope="col">收入</Table.Th><Table.Th scope="col">結餘</Table.Th></Table.Tr></Table.Thead>
+      <Table.Tbody>{months.map((month) => <Table.Tr key={month.month}>
+        <Table.Td>{sameYear ? monthWord(month.month) : formatLedgerMonth(month.month)}</Table.Td>
+        <Table.Td>{signedAmount(month.expense)}</Table.Td>
+        <Table.Td>{plainAmount(month.income)}</Table.Td>
+        <Table.Td className={month.net < 0 ? "analysis-negative" : undefined}>{netText(month.net)}</Table.Td>
+      </Table.Tr>)}</Table.Tbody>
+    </Table>
   </div>;
   if (compact) return <section className="panel analysis-details" data-open={open || undefined}>
-    <button type="button" className="analysis-details-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>各月明細<ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>
-    {open && table}
+    <button type="button" className="analysis-details-toggle" aria-expanded={open} aria-controls={tableId} onClick={() => setOpen(!open)}>各月明細<ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+    <Collapse expanded={open} id={tableId}>{table}</Collapse>
   </section>;
   return <section className="panel analysis-panel analysis-details" aria-labelledby="analysis-details-title">
     <h2 id="analysis-details-title">各月明細</h2>
@@ -220,11 +223,15 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
   return <>
     <div className="analysis-range">
       <div className="analysis-range-options" role="radiogroup" aria-label="統計範圍">
-        {PRESETS.map((count) => {
-          const checked = !customOpen && preset === count;
-          return <button key={count} type="button" role="radio" aria-checked={checked} className="analysis-chip" onClick={() => { setCustomOpen(false); choose({ from: shiftMonth(thisMonth, 1 - count), to: thisMonth }); }}>{count} 個月</button>;
-        })}
-        <button type="button" role="radio" aria-checked={customOpen} className="analysis-chip" onClick={() => setCustomOpen(true)}><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />自訂</button>
+        <Chip.Group value={customOpen ? "custom" : preset ? String(preset) : null} onChange={(value) => {
+          if (value === "custom") { setCustomOpen(true); return; }
+          setCustomOpen(false);
+          const count = Number(value);
+          choose({ from: shiftMonth(thisMonth, 1 - count), to: thisMonth });
+        }}>
+          {PRESETS.map((count) => <Chip key={count} value={String(count)} type="radio" classNames={{ root: "analysis-chip-root", label: "analysis-chip", iconWrapper: "analysis-chip-check" }}>{count} 個月</Chip>)}
+          <Chip value="custom" type="radio" classNames={{ root: "analysis-chip-root", label: "analysis-chip", iconWrapper: "analysis-chip-check" }}><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />自訂</Chip>
+        </Chip.Group>
       </div>
       {customOpen && <div className="analysis-months">
         <MonthPickerInput label="起始月份" aria-label="起始月份" value={shownRange ? `${shownRange.from}-01` : null} onChange={(value) => pickMonth("from", value)} {...pickerProps} />

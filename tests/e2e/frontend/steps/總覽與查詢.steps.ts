@@ -10,6 +10,7 @@ import { OverviewPage } from "../pages/overview.page";
 import { RecordsPage } from "../pages/records.page";
 import { apiResponses, settle } from "../support/wait";
 import type { FrontendWorld, Viewport } from "../support/world";
+import { chooseMantineRadio } from "../support/mantine-controls";
 
 async function chooseMonth(page: Page, controlLabel: string, month: string) {
   const control = page.getByRole("button", { name: controlLabel, exact: true });
@@ -2111,7 +2112,7 @@ When('{string} 在分析頁比較 {month}與 {int} 月，切換到 {int} 個月�
   await expect(comparisonTableOf(page)).toBeVisible();
   analysisLoadsFail = true;
   await page.route((url) => url.pathname === '/api/v1/analysis', (route) => (analysisLoadsFail ? route.abort() : route.fallback()));
-  await page.getByRole('radiogroup', { name: '統計範圍', exact: true }).getByRole('radio', { name: `${presetMonths} 個月`, exact: true }).click();
+  await chooseMantineRadio(page.getByRole('radiogroup', { name: '統計範圍', exact: true }).getByRole('radio', { name: `${presetMonths} 個月`, exact: true }));
 });
 
 Then('分析頁說明目前無法載入，且不顯示任何數字', async ({ world }: { world: FrontendWorld }) => {
@@ -3037,7 +3038,9 @@ Then('分析頁看不到起始月份與結束月份', async ({ world }: { world:
   await expect(page.getByRole('textbox', { name: '起始月份' }).or(page.getByRole('button', { name: '起始月份' }))).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: '結束月份' }).or(page.getByRole('button', { name: '結束月份' }))).toHaveCount(0);
   const options = page.getByRole('radiogroup', { name: '統計範圍', exact: true }).getByRole('radio');
-  assert.deepEqual((await options.allTextContents()).map((text) => text.trim()), ['3 個月', '6 個月', '12 個月', '自訂']);
+  // 選項名稱取關聯 label 的文字（Mantine Chip 的 radio 是 input，文字在 label）；沒有 label 時用自身文字。
+  const names = await options.evaluateAll((elements) => elements.map((element) => ((element as HTMLInputElement).labels?.[0] ?? element).textContent ?? ''));
+  assert.deepEqual(names.map((text) => text.trim()), ['3 個月', '6 個月', '12 個月', '自訂']);
 });
 
 // `分析頁的起始月份為 {起月}、結束月份為 {迄月}`
@@ -3049,7 +3052,7 @@ Then('分析頁的起始月份為 {month}、結束月份為 {month}', async ({ w
     await expect(picker).toBeVisible();
     await expect(picker).toHaveText(label(month));
   }
-  await expect(page.getByRole('radio', { name: '自訂', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '自訂', exact: true })).toBeChecked();
 });
 
 // `長條圖的 {月份} 標示為 "{文字}"`

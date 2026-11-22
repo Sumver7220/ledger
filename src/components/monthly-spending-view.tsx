@@ -2,8 +2,8 @@
 
 import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Button, Popover, RingProgress, SegmentedControl, Skeleton, Stack, VisuallyHidden } from "@mantine/core";
+import { useEffect, useId, useRef, useState } from "react";
+import { Button, Collapse, Menu, RingProgress, SegmentedControl, Skeleton, Stack, VisuallyHidden } from "@mantine/core";
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight } from "lucide-react";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import type { Schemas } from "@/contracts";
@@ -217,6 +217,7 @@ function ComparisonCard({ comparison, month }: { comparison: Comparison; month: 
 /** 花在哪裡的一列（A02）：名稱、占比條、占比、金額、同期差額；金額已扣退款，不另列筆數與退款。 */
 function SpendingRow({ group, data, shareAvailable, returnTo, byCategory }: { group: Group; data: Spending; shareAvailable: boolean; returnTo: string; byCategory: boolean }) {
   const [open, setOpen] = useState(false);
+  const childrenId = useId();
   const share = shareAvailable && typeof group.share === "number" ? group.share : null;
   const shareText = share === null ? "—" : `${share}%`;
   const children = group.children ?? [];
@@ -232,37 +233,29 @@ function SpendingRow({ group, data, shareAvailable, returnTo, byCategory }: { gr
       <strong className="analysis-row-amount">{signedAmount(group.month.expense)}</strong>
       {data.comparison && <Change value={group.difference} />}
     </Link>
-    {children.length > 0 && <button type="button" className="analysis-row-toggle" aria-expanded={open} aria-label={`展開${group.label}的子類別`} onClick={() => setOpen(!open)}><ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>}
-    {open && <ul className="analysis-children">{children.map((child) => <li key={child.key}>
+    {children.length > 0 && <button type="button" className="analysis-row-toggle" aria-expanded={open} aria-controls={childrenId} aria-label={`展開${group.label}的子類別`} onClick={() => setOpen(!open)}><ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>}
+    {children.length > 0 && <Collapse expanded={open} id={childrenId} className="analysis-children-wrap"><ul className="analysis-children">{children.map((child) => <li key={child.key}>
       <Link href={recordsHref({ kind: "month", month: data.month }, child.filter, returnTo)}><span>{child.label}</span><strong>{signedAmount(child.month.expense)}</strong></Link>
-    </li>)}</ul>}
+    </li>)}</ul></Collapse>}
   </li>;
 }
 
 /**
- * 排序選單（A02）：按鈕「排序：{目前排序}」，打開後是 menu＋menuitemradio（Mantine Menu 會把 role 固定成 menuitem，所以自己做）。
- * 打開時焦點落在目前的選項，上下鍵移動、Enter 選定，Escape 或選完關閉並回到按鈕。
+ * 排序選單（A02）：按鈕「排序：{目前排序}」，打開後是 Mantine Menu 的 RadioGroup（menuitemradio＋aria-checked）。
+ * 方向鍵移動、Enter 選定；選完或 Escape 關閉並回到按鈕。
  */
 function SortMenu({ value, options, onChange }: { value: SpendingSort; options: { value: SpendingSort; label: string }[]; onChange: (value: SpendingSort) => void }) {
-  const [opened, setOpened] = useState(false);
   const label = SORT_OPTIONS.find((option) => option.value === value)?.label ?? "金額";
-  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
-    const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]")];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
-  };
-  return <Popover opened={opened} onChange={setOpened} position="bottom-end" shadow="md" trapFocus returnFocus withinPortal>
-    <Popover.Target>
-      <Button type="button" variant="subtle" color="gray" className="analysis-sort" aria-label={`排序：${label}`} aria-haspopup="menu" aria-expanded={opened} leftSection={<ArrowDownWideNarrow size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setOpened(!opened)}>{label}</Button>
-    </Popover.Target>
-    <Popover.Dropdown className="analysis-sort-menu">
-      <div role="menu" aria-label="排序" onKeyDown={move}>
-        {options.map((option) => <button key={option.value} type="button" role="menuitemradio" aria-checked={option.value === value} tabIndex={option.value === value ? 0 : -1} onClick={() => { setOpened(false); onChange(option.value); }}>{option.label}</button>)}
-      </div>
-    </Popover.Dropdown>
-  </Popover>;
+  return <Menu position="bottom-end" shadow="md" withinPortal alignItemsLabels="none">
+    <Menu.Target>
+      <Button type="button" variant="subtle" color="gray" className="analysis-sort" aria-label={`排序：${label}`} leftSection={<ArrowDownWideNarrow size={16} strokeWidth={1.75} aria-hidden="true" />}>{label}</Button>
+    </Menu.Target>
+    <Menu.Dropdown className="analysis-sort-menu" aria-label="排序">
+      <Menu.RadioGroup value={value} onChange={(next) => onChange(next as SpendingSort)}>
+        {options.map((option) => <Menu.RadioItem key={option.value} value={option.value} closeMenuOnClick>{option.label}</Menu.RadioItem>)}
+      </Menu.RadioGroup>
+    </Menu.Dropdown>
+  </Menu>;
 }
 
 function SpendingGroups({ data, state, onChange, returnTo, compact }: { data: Spending; state: MonthAnalysis; onChange: (next: MonthAnalysis) => void; returnTo: string; compact: boolean }) {
