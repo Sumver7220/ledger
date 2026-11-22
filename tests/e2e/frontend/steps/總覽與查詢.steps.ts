@@ -574,16 +574,16 @@ Then(
 
     const cards = page.getByRole('region', { name: '支出與預算', exact: true });
     await expect(cards).toBeVisible();
-    // 項目名稱是畫面上的文字：本月寫「本月支出」，其他月份寫「10 月支出」。
-    const fields: Array<[RegExp, { key: 'expense' | 'income' | 'net'; prefix: string }]> = [
-      [/結餘$/, { key: 'net', prefix: 'NT$ ' }],
-      [/支出$/, { key: 'expense', prefix: '−NT$ ' }],
-      [/收入$/, { key: 'income', prefix: '+NT$ ' }],
+    // 項目名稱是畫面上的文字（已花／收入／結餘，不帶月份）；數字不寫 NT$，已花不加負號、收入加「+」、結餘為負時加「−」。
+    const fields: Array<[string, { key: 'expense' | 'income' | 'net'; prefix: (value: number) => string }]> = [
+      ['結餘', { key: 'net', prefix: (value) => value < 0 ? '−' : '' }],
+      ['已花', { key: 'expense', prefix: () => '' }],
+      ['收入', { key: 'income', prefix: (value) => value > 0 ? '+' : '' }],
     ];
     for (const row of rows) {
       const label = row['項目']?.trim() ?? '';
       const valueText = row['值']?.trim().replaceAll(',', '') ?? '';
-      const field = fields.find(([pattern]) => pattern.test(label))?.[1];
+      const field = fields.find(([name]) => name === label)?.[1];
       assert.ok(field, `不支援的總覽摘要項目：「${label}」`);
       const value = Number(valueText);
       assert.ok(Number.isSafeInteger(value), `總覽摘要「${label}」值無效：「${row['值']}」`);
@@ -594,7 +594,7 @@ Then(
         ? cards.locator('.budget-figure').filter({ has: page.getByRole('link', { name: label, exact: true }) })
         : page.locator('.overview-financial-item').filter({ has: page.getByText(label, { exact: true }) });
       await expect(card).toHaveCount(1);
-      await expect(card.locator(isExpense ? '.budget-expense-value' : 'strong')).toHaveText(`${field.prefix}${new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 }).format(value)}`);
+      await expect(card.locator(isExpense ? '.budget-expense-value' : 'strong')).toHaveText(`${field.prefix(value)}${new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 }).format(Math.abs(value))}`);
     }
   },
 );
@@ -1545,9 +1545,9 @@ Then(
   '總覽顯示每天可花 {amount}',
   async ({ world }: { world: FrontendWorld }, amount: number) => {
     const page = await world.pageFor(world.currentUserName!);
-    const daily = page.locator('.budget-daily');
+    const daily = page.locator('.budget-daily').filter({ hasText: '每天可花' });
     await expect(daily).toBeVisible();
-    await expect(daily.locator('strong')).toHaveText(`NT$ ${new Intl.NumberFormat('zh-TW').format(amount)}`);
+    await expect(daily.locator('strong')).toHaveText(new Intl.NumberFormat('zh-TW').format(amount));
     const month = new URL(page.url()).searchParams.get('month');
     const overview = await world.api<{
       month: string;
@@ -1897,18 +1897,18 @@ Then(
   },
 );
 
-// T469 `總覽顯示預算剩餘 {剩餘}`
-// 確認總覽預算卡片顯示預算剩餘，並與 GET /overview 的 budget.remaining 權威狀態一致。
+// T469 `總覽顯示還能花 {剩餘}`
+// 確認預算環中間標題為「還能花」、數字不帶 NT$，並與 GET /overview 的 budget.remaining 權威狀態一致。
 Then(
-  '總覽顯示預算剩餘 {amount}',
+  '總覽顯示還能花 {amount}',
   async ({ world }: { world: FrontendWorld }, expectedRemaining: number) => {
     assert.ok(Number.isSafeInteger(expectedRemaining),
-      `預期預算剩餘必須是安全整數，實際為 ${expectedRemaining}`);
+      `預期還能花必須是安全整數，實際為 ${expectedRemaining}`);
 
     const userName = world.currentUserName!;
     const page = await world.pageFor(userName);
     assert.equal(new URL(page.url()).pathname, PAGE_PATHS['總覽'],
-      `預算剩餘斷言應在總覽頁執行，實際網址：${page.url()}`);
+      `還能花斷言應在總覽頁執行，實際網址：${page.url()}`);
 
     const overview = await world.api<{
       budget?: { remaining?: number | null };
@@ -1919,8 +1919,8 @@ Then(
       `GET /overview budget.remaining 預期為 ${expectedRemaining}，實際為 ${overview.body.budget?.remaining}`);
 
     const remainingFigure = page.locator('.budget-figure-remaining');
-    await expect(remainingFigure.getByRole('heading')).toHaveText(expectedRemaining < 0 ? '超支' : '預算剩餘');
-    await expect(remainingFigure.locator('.budget-remaining-value')).toHaveText(`NT$ ${new Intl.NumberFormat('zh-TW').format(Math.abs(expectedRemaining))}`);
+    await expect(remainingFigure.getByRole('heading')).toHaveText(expectedRemaining < 0 ? '超支' : '還能花');
+    await expect(remainingFigure.locator('.budget-remaining-value')).toHaveText(new Intl.NumberFormat('zh-TW').format(Math.abs(expectedRemaining)));
   },
 );
 
@@ -1941,23 +1941,22 @@ Then(
 
     const remainingFigure = page.locator('.budget-figure-remaining');
     await expect(remainingFigure.getByRole('heading')).toHaveText('超支');
-    await expect(remainingFigure.locator('.budget-remaining-value')).toHaveText(`NT$ ${new Intl.NumberFormat('zh-TW').format(overspent)}`);
+    await expect(remainingFigure.locator('.budget-remaining-value')).toHaveText(new Intl.NumberFormat('zh-TW').format(overspent));
     const progress = page.getByRole('progressbar', { name: /預算使用比例/ });
     await expect(progress).toHaveAttribute('aria-valuenow', '100');
     await expect(progress.locator('span')).toHaveClass(/over/);
     const panel = page.getByRole('region', { name: '支出與預算' });
-    await expect(panel.getByText('新增預算後即可追蹤使用進度')).toHaveCount(0);
     await expect(panel.getByText(/尚未設定/)).toHaveCount(0);
   },
 );
 
-// T468 `需要處理區塊出現 "{內容}"`
-// 核對近期固定扣款出現在總覽的需要處理區塊，且權威 API 仍將其列為待處理、未算入本月支出。
+// T468 `待處理區塊出現 "{內容}"`
+// 核對近期固定扣款出現在總覽的待處理區塊，且權威 API 仍將其列為待處理、到期日相符、未算入已花。
 Then(
-  '需要處理區塊出現 {string}',
+  '待處理區塊出現 {string}',
   async ({ world }: { world: FrontendWorld }, content: string) => {
     const match = content.match(/^(.+) (\d{4}-\d{2}-\d{2}) ([\d,]+)$/);
-    assert.ok(match, `需要處理項目格式錯誤：「${content}」`);
+    assert.ok(match, `待處理項目格式錯誤：「${content}」`);
     const [, planName, dueDate, amountText] = match;
     const amount = Number(amountText!.replaceAll(',', ''));
     assert.ok(Number.isSafeInteger(amount) && amount > 0, `固定扣款金額無效：「${amountText}」`);
@@ -1980,13 +1979,12 @@ Then(
     assert.equal(response.body.totals?.expense, 0,
       `待處理固定扣款不可計入本月支出，實際為 ${response.body.totals?.expense}`);
 
-    const actionRegion = page.getByRole('region', { name: '需要處理', exact: true });
+    const actionRegion = page.getByRole('region', { name: '待處理', exact: true });
     await expect(actionRegion).toBeVisible();
     const row = actionRegion.locator('.action-row').filter({ hasText: planName! });
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText(`${Number(dueDate!.slice(5, 7))} 月 ${Number(dueDate!.slice(8, 10))} 日`);
-    await expect(row.locator('.action-row-amount')).toHaveText(`NT$ ${new Intl.NumberFormat('zh-TW').format(amount)}`);
-    await expect(row.getByRole('button', { name: '記下本次', exact: true })).toBeVisible();
+    await expect(row.locator('.action-row-amount')).toHaveText(new Intl.NumberFormat('zh-TW').format(amount));
+    await expect(row.getByRole('button', { name: '記下', exact: true })).toBeVisible();
   },
 );
 
@@ -2027,32 +2025,47 @@ Then(
   },
 );
 
-// 需要處理的期別要在該列標示到期狀態，逾期不能只靠顏色表達。
+// 待處理的期別第二行只寫到期狀態（逾期 N 天／今天到期／M 月 D 日），逾期不能只靠顏色表達。
 Then(
-  '需要處理項目 {string} 標示 {string}',
+  '待處理項目 {string} 標示 {string}',
   async ({ world }: { world: FrontendWorld }, itemName: string, label: string) => {
     const page = await world.pageFor(world.currentUserName!);
-    const row = page.getByRole('region', { name: '需要處理', exact: true }).locator('.action-row').filter({ hasText: itemName });
+    const row = page.getByRole('region', { name: '待處理', exact: true }).locator('.action-row').filter({ hasText: itemName });
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText(label);
+    await expect(row.locator('.action-row-due')).toHaveText(label);
+  },
+);
+
+Then(
+  '待處理區塊每列的按鈕都是 {string}',
+  async ({ world }: { world: FrontendWorld }, buttonName: string) => {
+    const page = await world.pageFor(world.currentUserName!);
+    const rows = page.getByRole('region', { name: '待處理', exact: true }).locator('.action-row');
+    const count = await rows.count();
+    assert.ok(count > 0, '待處理區塊沒有任何列');
+    for (let index = 0; index < count; index += 1) {
+      const buttons = rows.nth(index).getByRole('button');
+      await expect(buttons).toHaveCount(1);
+      await expect(buttons).toHaveAccessibleName(buttonName);
+    }
   },
 );
 
 // 在總覽就地確認實付金額後入帳，全程不離開總覽。
 When(
-  '{string} 在總覽把 {string} 以實付 {amount} 記下本次',
+  '{string} 在總覽把 {string} 以實付 {amount} 記下',
   async ({ world }: { world: FrontendWorld }, userName: string, planName: string, amount: number) => {
     world.currentUserName = userName;
     const page = await world.pageFor(userName);
-    const region = page.getByRole('region', { name: '需要處理', exact: true });
+    const region = page.getByRole('region', { name: '待處理', exact: true });
     const row = region.locator('.action-row').filter({ hasText: planName });
-    await row.getByRole('button', { name: '記下本次', exact: true }).click();
+    await row.getByRole('button', { name: '記下', exact: true }).click();
     await row.getByLabel('實付金額（元）', { exact: true }).fill(String(amount));
     const posted = page.waitForResponse((response) =>
       response.request().method() === 'POST' && /\/periods\/\d+\/post$/.test(new URL(response.url()).pathname));
     await row.getByRole('button', { name: '確認入帳', exact: true }).click();
     const response = await posted;
-    assert.equal(response.status(), 201, `記下本次失敗（${response.status()}）`);
+    assert.equal(response.status(), 201, `記下失敗（${response.status()}）`);
     await settle(page);
   },
 );
@@ -2062,15 +2075,15 @@ Then(
   async ({ world }: { world: FrontendWorld }, message: string) => {
     const page = await world.pageFor(world.currentUserName!);
     assert.equal(new URL(page.url()).pathname, PAGE_PATHS['總覽'], `應停留在總覽，實際為 ${page.url()}`);
-    await expect(page.getByRole('region', { name: '需要處理', exact: true }).getByRole('status')).toHaveText(message);
+    await expect(page.getByRole('region', { name: '待處理', exact: true }).getByRole('status')).toHaveText(message);
   },
 );
 
 Then(
-  '需要處理區塊不再出現 {string}',
+  '待處理區塊不再出現 {string}',
   async ({ world }: { world: FrontendWorld }, itemName: string) => {
     const page = await world.pageFor(world.currentUserName!);
-    await expect(page.getByRole('region', { name: '需要處理', exact: true }).locator('.action-row').filter({ hasText: itemName })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '待處理', exact: true }).locator('.action-row').filter({ hasText: itemName })).toHaveCount(0);
   },
 );
 
@@ -2102,12 +2115,29 @@ Then(
   },
 );
 
-// 003 T009a `預算剩餘下方提醒 "{提醒}"`：DSL 為「預算剩餘區塊顯示該提醒」，不限待入帳提醒那一行。
+// 003 T009a `還能花下方顯示 "{文字}"`：預算環中間數字下方那一行（預算總額）。
 Then(
-  '預算剩餘下方提醒 {string}',
-  async ({ world }: { world: FrontendWorld }, message: string) => {
+  '還能花下方顯示 {string}',
+  async ({ world }: { world: FrontendWorld }, text: string) => {
     const page = await world.pageFor(world.currentUserName!);
-    await expect(page.locator('.budget-figure-remaining').getByText(message, { exact: true })).toBeVisible();
+    await expect(page.locator('.budget-figure-remaining .budget-total')).toHaveText(text);
+  },
+);
+
+// `總覽顯示固定待入 {金額}`：預算區塊「固定待入」數字不帶 NT$，等於 actionItems.monthPendingTotal。
+Then(
+  '總覽顯示固定待入 {amount}',
+  async ({ world }: { world: FrontendWorld }, amount: number) => {
+    const userName = world.currentUserName!;
+    const page = await world.pageFor(userName);
+    const month = new URL(page.url()).searchParams.get('month');
+    const overview = await world.api<{ actionItems?: { monthPendingTotal?: number } }>(
+      'GET', '/overview', month ? { query: { month } } : {}, userName);
+    assert.equal(overview.status, 200, `讀取總覽失敗（${overview.status}）：${JSON.stringify(overview.body)}`);
+    assert.equal(overview.body.actionItems?.monthPendingTotal, amount, 'actionItems.monthPendingTotal 與預期不符');
+    const stat = page.getByRole('region', { name: '支出與預算', exact: true }).locator('.budget-pending');
+    await expect(stat.locator('span').first()).toHaveText('固定待入');
+    await expect(stat.locator('strong')).toHaveText(new Intl.NumberFormat('zh-TW').format(amount));
   },
 );
 
@@ -2539,7 +2569,7 @@ Then(
       `頁面最後一次 GET /records 應帶 ${date.slice(0, 7)} 的 month`);
     const days = (observed.body as { days?: Array<{ date: string; expense: number; income: number }> | null }).days;
     assert.ok(Array.isArray(days), 'GET /records 的 days 不應為 null');
-    const day = days.find((item) => item.date === date);
+    const day: { date: string; expense: number; income: number } | undefined = days.find((item) => item.date === date);
     assert.ok(day && day.expense !== 0, `GET /records 的 days 缺少 ${date} 的支出`);
     const authoritativeText = `${day.expense > 0 ? '−' : '+'}${calendarCellAmount(day.expense)}`;
     assert.equal(authoritativeText, text,
@@ -2977,3 +3007,64 @@ Then('{string} 列沒有來源標記', async ({ world }: { world: FrontendWorld 
 Then('所有紀錄說明 {string}', async ({ world }: { world: FrontendWorld }, note: string) => {
   await expect(world.page.locator('.records-panel').getByText(note, { exact: true })).toBeVisible();
 });
+
+// ── 所有紀錄日期標題與金額句型（2026-11-22） ──
+
+// 依畫面順序讀出所有紀錄列表的日期標題：日期文字與合計文字（沒有合計時為空字串）。
+async function recordDayHeadings(page: Page) {
+  const headings = page.locator('.records-panel .record-list > .record-day-heading');
+  await headings.first().waitFor({ state: 'visible' });
+  return headings.evaluateAll((elements) => elements.map((element) => ({
+    date: element.firstElementChild?.textContent?.trim() ?? '',
+    total: [...element.querySelectorAll('.record-day-total > span')].map((span) => span.textContent?.trim() ?? '').join(' '),
+  })));
+}
+
+Then('所有紀錄的日期標題依序為：', async ({ world }: { world: FrontendWorld }, table: DataTable) => {
+  const page = await world.pageFor(world.currentUserName!);
+  const expected = table.hashes().map((row) => ({ date: row['日期']!.trim(), total: row['合計']!.trim() }));
+  await expect.poll(() => recordDayHeadings(page)).toEqual(expected);
+  // 權威狀態：合計等於 GET /records?month= 的 days。
+  const month = new URL(page.url()).searchParams.get('month');
+  assert.ok(month, `所有紀錄網址缺少 month：${page.url()}`);
+  const response = await world.api<{ days?: Array<{ date: string; expense: number; income: number }> | null }>(
+    'GET', '/records', { query: { month } }, world.currentUserName!);
+  assert.equal(response.status, 200, `讀取所有紀錄失敗（${response.status}）`);
+  const days = response.body.days ?? [];
+  for (const row of expected) {
+    const match = row.date.match(/^(\d+) 月 (\d+) 日/);
+    assert.ok(match, `日期格式錯誤：「${row.date}」`);
+    const date: string = `${month.slice(0, 4)}-${match[1]!.padStart(2, '0')}-${match[2]!.padStart(2, '0')}`;
+    const day: { date: string; expense: number; income: number } | undefined = days.find((item) => item.date === date);
+    assert.ok(day, `GET /records days 缺少 ${date}`);
+    const parts: string[] = [day.expense > 0 ? day.expense.toLocaleString('en-US') : '', day.income > 0 ? `+${day.income.toLocaleString('en-US')}` : ''].filter(Boolean);
+    assert.equal(parts.join(' '), row.total, `${date} 的合計與 GET /records days 不符`);
+  }
+});
+
+Then('所有紀錄的日期標題都沒有合計', async ({ world }: { world: FrontendWorld }) => {
+  const page = await world.pageFor(world.currentUserName!);
+  const headings = await recordDayHeadings(page);
+  assert.ok(headings.length > 0, '列表沒有日期標題');
+  for (const heading of headings) assert.equal(heading.total, '', `「${heading.date}」不應顯示合計`);
+  await expect(page.locator('.record-day-total')).toHaveCount(0);
+  assert.equal(new URL(page.url()).searchParams.get('month'), 'all', `應在全部月份：${page.url()}`);
+  const response = await world.api<{ days?: unknown }>('GET', '/records', {}, world.currentUserName!);
+  assert.equal(response.status, 200, `讀取所有紀錄失敗（${response.status}）`);
+  assert.equal(response.body.days, null, '看全部月份時 GET /records 不應提供 days');
+});
+
+Then('所有紀錄的列金額如下：', async ({ world }: { world: FrontendWorld }, table: DataTable) => {
+  const page = await world.pageFor(world.currentUserName!);
+  for (const row of table.hashes()) {
+    const title = row['項目']!.trim();
+    const style = row['樣式']!.trim();
+    assert.ok(style === '支出' || style === '收入', `不支援的樣式：「${style}」`);
+    const item = page.locator('.records-panel .record-row').filter({ has: page.getByRole('link', { name: title, exact: true }) });
+    await expect(item).toHaveCount(1);
+    const amount = item.locator('.record-amount');
+    await expect(amount).toHaveText(row['金額']!.trim());
+    await expect(amount).toHaveClass(new RegExp(`\\b${style === '支出' ? 'expense' : 'income'}\\b`));
+  }
+});
+

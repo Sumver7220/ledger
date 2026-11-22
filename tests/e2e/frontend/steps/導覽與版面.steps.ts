@@ -623,7 +623,8 @@ Then("列表每一列都顯示金額、項目或對象與狀態，並排在所�
     const headingOfRow = await page.locator(".records-panel .record-list").evaluate((list) => {
       let heading = "";
       return [...list.children].flatMap((child) => {
-        if (child.classList.contains("record-day-heading")) { heading = child.textContent ?? ""; return []; }
+        // 標題第一段是日期，後面是當日合計。
+        if (child.classList.contains("record-day-heading")) { heading = child.firstElementChild?.textContent ?? ""; return []; }
         return child.classList.contains("record-row") ? [{ text: (child as HTMLElement).innerText, heading }] : [];
       });
     });
@@ -633,7 +634,8 @@ Then("列表每一列都顯示金額、項目或對象與狀態，並排在所�
       assert.ok(record, `紀錄列 ${item.recordType} 缺少摘要`);
       const name = isDebt ? record.counterparty.name : record.title;
       const date = isDebt ? record.occurredOn : record.transactionDate;
-      const amount = isDebt ? formatAmount(record.originalAmount) : `${record.kind === "income" ? "+" : "−"}${formatAmount(record.amount)}`;
+      // 交易金額不寫 NT$，支出不加負號、收入加「+」；往來維持 NT$。
+      const amount = isDebt ? formatAmount(record.originalAmount) : `${record.kind === "income" ? "+" : ""}${record.amount.toLocaleString("zh-TW")}`;
       const matches = headingOfRow.filter((row) => row.text.split(/\n/).some((line) => line.trim() === name) && row.text.includes(amount) && row.heading === dayTitle(date));
       assert.equal(matches.length, 1, `畫面中找不到唯一排在「${dayTitle(date)}」下的「${name}」列`);
       const text = matches[0]!.text.replace(/\s+/g, " ").trim();

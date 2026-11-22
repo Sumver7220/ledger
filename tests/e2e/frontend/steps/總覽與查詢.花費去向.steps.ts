@@ -518,7 +518,8 @@ Then("總覽的花在哪裡依序列出：", async ({ world }: { world: Frontend
   for (const [index, row] of rows.entries()) {
     const amount = Number(row["淨額"]!.trim().replaceAll(",", ""));
     await expect(items.nth(index)).toContainText(row["名稱"]!.trim());
-    await expect(items.nth(index)).toContainText(ntdText(amount));
+    // 列上數字不寫 NT$（2026-11-22）。
+    await expect(items.nth(index).locator(".spending-row-figures strong")).toHaveText(`${amount < 0 ? "−" : ""}${Math.abs(amount).toLocaleString("en-US")}`);
     await expect(items.nth(index)).toContainText(`${row["筆數"]!.trim()} 筆`);
   }
   const request = apiResponses(page).filter((response) => isSpendingResponse(response.url)).at(-1);
@@ -531,13 +532,13 @@ Then("總覽的花在哪裡顯示 {string}", async ({ world }: { world: Frontend
   await expect(overviewSpending(world.page)).toContainText(message);
 });
 
-// `總覽的花在哪裡顯示載入失敗與 "{按鈕}"，月支出仍顯示 {金額}`
-Then("總覽的花在哪裡顯示載入失敗與 {string}，月支出仍顯示 {amount}", async ({ world }: { world: FrontendWorld }, button: string, amount: number) => {
+// `總覽的花在哪裡顯示載入失敗與 "{按鈕}"，已花仍顯示 {金額}`
+Then("總覽的花在哪裡顯示載入失敗與 {string}，已花仍顯示 {amount}", async ({ world }: { world: FrontendWorld }, button: string, amount: number) => {
   const page = world.page;
   await expect(overviewSpending(page).getByRole("button", { name: button, exact: true })).toBeVisible();
-  await expect(main(page)).toContainText(amount.toLocaleString("en-US"));
+  await expect(main(page).locator(".budget-expense-value")).toHaveText(amount.toLocaleString("en-US"));
   const overview = apiResponses(page).filter((response) => new URL(response.url).pathname === "/api/v1/overview" && response.status === 200).at(-1);
-  assert.equal(overview?.body?.totals?.expense, amount, "總覽本身應成功且月支出不變");
+  assert.equal(overview?.body?.totals?.expense, amount, "總覽本身應成功且已花不變");
 });
 
 // `單月摘要顯示 "{文字}"`

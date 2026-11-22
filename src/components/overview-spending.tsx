@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button, Skeleton, Stack } from "@mantine/core";
-import { ntd, signedNtd } from "@/lib/format";
+import { ntd, signedAmount, signedNtd } from "@/lib/format";
 import { analysisHref } from "@/lib/analysis-url";
 import { sortSpendingGroups } from "@/lib/spending-sort";
 import { recordsHref, useMonthlySpending } from "@/components/monthly-spending-view";
@@ -53,7 +53,7 @@ export function OverviewSpending({ month, monthWord }: { month: string; monthWor
           <Link className="spending-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter)}
             aria-label={`${group.label}，${signedNtd(group.month.expense)}，消費 ${group.month.expenseCount} 筆${group.month.refundCount > 0 ? `、退款 ${group.month.refundCount} 筆` : ""}`}>
             <span className="spending-row-name">{group.label}</span>
-            <span className="spending-row-figures"><strong>{signedNtd(group.month.expense)}</strong><small>{group.month.expenseCount} 筆</small></span>
+            <span className="spending-row-figures"><strong>{signedAmount(group.month.expense)}</strong><small>{group.month.expenseCount} 筆</small></span>
           </Link>
           <span className="spending-share" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (group.month.expense / totals.expense) * 100))}%` }} /></span>
         </li>)}</ul>}

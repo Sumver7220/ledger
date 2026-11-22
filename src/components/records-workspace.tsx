@@ -43,14 +43,27 @@ function recordCountText(page: WorkspaceData, recordType: string) {
   return `${page.count} 筆（消費 ${page.counts.expense} 筆、退款 ${page.counts.refund} 筆）`;
 }
 
-function RecordList({ items }: { items: RecordItem[] }) {
+type DailyTotals = Schemas["DailyTotals"];
+
+// 日期標題旁的當日合計取自伺服器的 days（與月曆同一份），不從這一頁的列加總；沒有 days（全部月份、自訂期間）就只寫日期。
+function DayTotal({ totals }: { totals: DailyTotals | undefined }) {
+  if (!totals || (totals.expense === 0 && totals.income === 0)) return null;
+  return <span className="record-day-total">
+    {totals.expense > 0 && <span className="expense">{plainAmount(totals.expense)}</span>}
+    {totals.expense < 0 && <span className="income">退款 {plainAmount(totals.expense)}</span>}
+    {totals.income > 0 && <span className="income">+{plainAmount(totals.income)}</span>}
+  </span>;
+}
+
+function RecordList({ items, days }: { items: RecordItem[]; days: DailyTotals[] | null }) {
+  const totalsByDate = new Map((days ?? []).map((day) => [day.date, day]));
   const groups = groupByMonth(items);
   const showMonths = groups.length > 1;
   return <div className="record-list">{groups.map((group) => <Fragment key={group.month}>
     {showMonths && <h2 className="record-month-heading">{formatLedgerMonth(group.month)}</h2>}
     {group.items.map((item, index) => <Fragment key={recordKey(item)}>
       {/* 同一天的紀錄排在一起，日期只在每天第一筆前寫一次，列裡不再重複。 */}
-      {recordDate(item) !== recordDate(group.items[index - 1] ?? ({} as RecordItem)) && <h3 className="record-day-heading">{dayTitle(recordDate(item))}</h3>}
+      {recordDate(item) !== recordDate(group.items[index - 1] ?? ({} as RecordItem)) && <h3 className="record-day-heading"><span>{dayTitle(recordDate(item))}</span><DayTotal totals={totalsByDate.get(recordDate(item))} /></h3>}
       <RecordRow item={item} />
     </Fragment>)}
   </Fragment>)}</div>;
@@ -375,7 +388,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
           : view === "calendar" && month ? <RecordsCalendar month={month} today={serverToday} days={current.days ?? []} completeItems={pageIndex === 0 && !current.nextCursor ? current.items : undefined} filterKey={requestKey} selected={selectedDate} onSelect={setPickedDate} onAddEntry={openEntryOn} />
           : !current.items.length && current.count > 0 && pageIndex > 0 ? <p>此頁已沒有紀錄，請回第一頁查看。</p>
           : !current.items.length ? <div className="empty-state"><h2>沒有符合條件的紀錄</h2><p>換個月份、清除條件，或直接記下一筆。</p><div className="records-empty-actions"><Button variant="light" color="ledger" type="button" onClick={() => { setMonth(""); setDateRange(null); setRecordType(""); setCategoryId(""); setExact({}); setPaymentSourceId(""); setChannel(""); setQuery(""); }}>清除條件</Button>{!readOnly && <Button variant="default" type="button" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></div>
-          : <RecordList items={current.items} />}
+          : <RecordList items={current.items} days={current.days} />}
       </div>
       </DetailReturnContext.Provider>
       {view === "list" && summary && <RecordsPager label="紀錄分頁" page={pageIndex} count={summary.count} hasNext={Boolean(current?.nextCursor)} busy={updating} onPrevious={() => navigatePage(pageIndex - 1)} onNext={() => { if (current?.nextCursor) navigatePage(pageIndex + 1, current.nextCursor); }} onFirst={() => navigatePage(0)} />}

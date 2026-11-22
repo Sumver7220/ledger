@@ -9,6 +9,9 @@ export const ntd = (value: number) => `NT$ ${plainAmount(value)}`;
 // 退款超過消費時，已使用可能是負的。
 export const signedNtd = (value: number) => `${value < 0 ? "−" : ""}${ntd(value)}`;
 
+// 總覽與所有紀錄列表上的數字不寫 NT$（2026-11-22 樣稿）；說明句仍用 ntd。
+export const signedAmount = (value: number) => `${value < 0 ? "−" : ""}${plainAmount(value)}`;
+
 // 畫面上的日期一律寫成「11 月 25 日」；不是今年的才加上年份。
 export function shortDate(value: string) {
   const label = `${Number(value.slice(5, 7))} 月 ${Number(value.slice(8, 10))} 日`;

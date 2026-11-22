@@ -84,16 +84,29 @@
 .overview-page .overview-spending .spending-row-main { min-height: 24px; }
 .overview-page .overview-spending .spending-share { height: 6px; border-radius: 64px; }
 
-/* 需要處理：圖示｜名稱與到期｜金額｜記下本次 */
+/* 待處理：圖示｜名稱與到期｜金額｜記下，手機也排成一列 */
 .overview-page .action-row { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 12px; min-height: 56px; border-bottom-color: color-mix(in srgb, var(--color-line) 70%, transparent); }
-.overview-page .action-row-main strong { font-weight: 500; }
+.overview-page .action-row > * { grid-row: auto; align-self: center; }
+.overview-page .action-row > .action-row-form { grid-column: 1 / -1; }
+.overview-page .action-row-main { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; }
+.overview-page .action-row-main strong { flex: none; font-weight: 500; }
+.overview-page .action-row-main .action-row-sequence { color: inherit; font-size: inherit; }
+.overview-page .action-row-main .action-row-due { font-size: 12px; }
+.overview-page .action-row-main .action-row-due.overdue { font-weight: 500; }
+.overview-page .action-row-amount { font-weight: 500; }
+.overview-page .action-row > .action-row-post { justify-self: end; min-height: 32px; padding-inline: 12px; }
 
 /* 最近的紀錄 */
 .overview-page .overview-detail-grid .record-row { gap: 12px; }
 
 /* ── 所有紀錄：每天一個日期標題，列前加分類圖示 ───────────── */
-.record-list > .record-day-heading { margin: 0; padding: 16px 0 8px; border-bottom: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 13px; font-weight: 500; }
+.record-list > .record-day-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 16px 0 8px; border-bottom: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 13px; font-weight: 500; }
 .record-list > .record-day-heading:first-child { padding-top: 4px; }
+.record-day-total { display: flex; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.record-day-total .expense { color: var(--color-muted-strong); }
+/* 固定待入的色點對應預算環上的淡色段 */
+.budget-pending > span { display: flex; align-items: center; gap: 8px; }
+.overview-page .budget-stats .budget-pending { padding-left: 0; }
 .records-panel .record-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 
 @media (max-width: 1279px) {
@@ -115,9 +128,6 @@
   .budget-ring-box { width: 200px; height: 200px; }
   .overview-page .budget-ring-center .budget-remaining-value { font-size: 26px; }
   .budget-stats { width: 100%; }
-  .overview-page .action-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .overview-page .action-row > .category-tile { grid-row: span 2; align-self: start; }
-  .overview-page .action-row > .action-row-main { grid-row: span 2; }
 }
 
 /* 捷徑記帳的標記改成小閃電圖示；「捷徑」兩字留給螢幕閱讀器。 */
@@ -273,4 +283,10 @@
 @media (max-width: 640px) {
   .analysis-page .spending-row-figures { gap: 8px; }
   .analysis-page .spending-row-figures small { font-size: 12px; }
+}
+/* 很窄時名稱會被金額擠到剩一個字寬：金額改排到名稱下一行，仍對齊名稱 */
+@media (max-width: 480px) {
+  .analysis-page .spending-row-main:has(> .category-tile) { flex-wrap: wrap; row-gap: 4px; }
+  .analysis-page .spending-row-main:has(> .category-tile) > .spending-row-name { flex-basis: calc(100% - 44px); }
+  .analysis-page .spending-row-main:has(> .category-tile) > .spending-row-figures { margin-left: 44px; }
 }

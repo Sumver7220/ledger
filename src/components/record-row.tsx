@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext } from "react";
 import { Zap } from "lucide-react";
-import { ntd } from "@/lib/format";
+import { ntd, plainAmount } from "@/lib/format";
 import { counterpartyLabel } from "@/lib/debt-labels";
 import type { Schemas } from "@/contracts";
 import { categoryPath } from "@/lib/categories";
@@ -25,6 +25,7 @@ function Money({ value }: { value: number }) {
   return <span className="nowrap">{ntd(value)}</span>;
 }
 
+// 列表金額不寫 NT$：支出不加負號、用支出色，收入加「+」；往來款是待收付餘額，維持 NT$（2026-11-22）。
 // 整列連到明細頁；要修改就進明細頁按「修改」，列上不再放按鈕（2026-11-22）。
 export function RecordRow({ item }: { item: RecordItem }) {
   const returnTo = useContext(DetailReturnContext);
@@ -32,7 +33,7 @@ export function RecordRow({ item }: { item: RecordItem }) {
   if (item.refund) return <article className="record-row">
     <CategoryTile names={["退款"]} kind="income" />
     <div className="record-main"><strong><Link href={detailHref(item.refund.transactionId, returnTo)}>退款・{item.refund.transactionTitle}</Link></strong><div className="record-meta"><span>退款</span></div></div>
-    <strong className="record-amount income">+{ntd(item.refund.selfAmount)}</strong>
+    <strong className="record-amount income">+{plainAmount(item.refund.selfAmount)}</strong>
   </article>;
   if (item.debt) return <article className="record-row">
     <CategoryTile names={["往來"]} />
@@ -49,6 +50,6 @@ export function RecordRow({ item }: { item: RecordItem }) {
       {transaction.kind === "paid_by_other" && transaction.paidByOther && <small>由 {counterpartyLabel(transaction.paidByOther.payer)} 代付・待還 <Money value={transaction.paidByOther.remainingAmount} /> / <Money value={transaction.paidByOther.amount} /></small>}
       {refundable && transaction.refundedTotal > 0 && <small>已退款 <Money value={transaction.refundedTotal} />・可退 <Money value={transaction.refundableAmount} /></small>}
     </div>
-    <strong className={`record-amount ${transaction.kind === "income" ? "income" : "expense"}`}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</strong>
+    <strong className={`record-amount ${transaction.kind === "income" ? "income" : "expense"}`}>{transaction.kind === "income" ? "+" : ""}{plainAmount(transaction.amount)}</strong>
   </article>;
 }
