@@ -9,6 +9,8 @@ import { checkOptionalAmount } from "@/lib/amount-input";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { ntd, plainAmount, signedNtd, taipeiToday } from "@/lib/format";
 import type { Schemas } from "@/contracts";
+import { CategoryTile } from "@/components/category-tile";
+import { InfoTip } from "@/components/info-tip";
 
 type BudgetCategory = Schemas["CategoryBudgetLine"];
 type BudgetStatus = Schemas["BudgetStatus"];
@@ -21,6 +23,7 @@ function monthLabel(month: string) {
 
 function BudgetCategoryRow({ item }: { item: BudgetCategory }) {
   return <div className="budget-category-row">
+    <CategoryTile names={[item.category.name]} />
     <div className="budget-progress-meta">
       <strong>{item.category.name}</strong>
       {item.budgetAmount === null
@@ -199,7 +202,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
   const total = current?.total;
   const remaining = total?.remaining ?? 0;
   return <main id="main-content" tabIndex={-1} className="page-wrap budget-page">
-    <div className="page-heading budget-heading"><div><h1>{monthLabel(month)} 預算</h1><p className="muted">每個月份獨立保存，修改這個月不會影響其他月份</p></div>
+    <div className="page-heading budget-heading"><div><h1>{monthLabel(month)} 預算</h1><InfoTip label="預算怎麼保存">每個月份獨立保存，修改這個月不會影響其他月份。</InfoTip></div>
       <MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="預算月份" onChange={(next) => { if (next) goToMonth(next); }} />
     </div>
     {error && <div className="notice-banner budget-message" role="alert"><p>{error}</p><Button variant="default" onClick={() => void load()}>重新載入</Button></div>}

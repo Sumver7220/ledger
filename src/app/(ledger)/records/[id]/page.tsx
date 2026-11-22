@@ -19,6 +19,7 @@ import { categoryPath } from "@/lib/categories";
 import { channelLabel, formatRecordedAt } from "@/lib/entry-channel";
 import { CategoryPicker } from "@/components/category-picker";
 import { defaultReturnTarget, parseReturnTarget, returnTargetLabel } from "@/lib/detail-return";
+import { CategoryTile } from "@/components/category-tile";
 
 type DeleteImpact = Schemas["ChangeImpact"];
 
@@ -518,7 +519,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   return <main id="main-content" tabIndex={-1} className="page-wrap transaction-page">
     <div className="page-heading"><div>
       <GuardedLink className="debt-back-link transaction-back-link" href={returnTarget} replace scroll={!returnsToRecords} aria-label={`返回${returnLabel}`}><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />{returnLabel}</GuardedLink>
-      <h1>{transaction?.title ?? "交易明細"}</h1>
+      <h1>{transaction && <CategoryTile names={[transaction.category?.name, transaction.category?.parentName, transaction.title]} kind={transaction.kind === "income" ? "income" : "expense"} />}{transaction?.title ?? "交易明細"}</h1>
     </div></div>
     {dirty && draftStorageFailed && <p className="form-error" role="alert">目前無法在此裝置暫存草稿，請先儲存修改再離開。</p>}
     {!transaction ? error ? <p className="form-error" role="alert">{error}</p> : <p role="status">載入交易明細中…</p> : <section className="panel transaction-detail" aria-label="交易明細">

@@ -21,6 +21,8 @@ import { paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
 import { CategoryPicker } from "@/components/category-picker";
+import { CategoryTile } from "@/components/category-tile";
+import { InfoTip } from "@/components/info-tip";
 
 type Category = Schemas["Category"];
 type PaymentSource = Schemas["PaymentSource"];
@@ -74,6 +76,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
 
   return <article className="plan-period-row" data-period-month={period.periodMonth}>
     <div className="plan-row-main">
+      <CategoryTile names={[period.planName, period.planKind === "installment" ? "分期" : "固定"]} />
       <strong>{period.planName}</strong>
       <small>{period.planKind === "installment" ? `分期第 ${period.sequence} 期` : "固定支出"}・{shortDate(period.dueDate)}・待處理{late > 0 && <span className="plan-overdue">・已逾期 {late} 天</span>}</small>
     </div>
@@ -147,6 +150,7 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
 
   return <article className={`plan-row${plan.status === "active" ? "" : " plan-row-inactive"}`}>
     <div className="plan-row-main">
+      <CategoryTile names={[plan.name, plan.category?.name, installment ? "分期" : "固定"]} />
       <strong>{plan.name}{plan.status !== "active" && <span className="plan-status">{plan.status === "paused" ? "暫停中" : "已結束"}</span>}</strong>
       <small>{installment ? "分期" : "固定支出"}・{categoryPath(plan.category)}・每月 {plan.dayOfMonth} 日・{formatLedgerMonth(plan.startMonth)}{plan.endMonth ? `至 ${formatLedgerMonth(plan.endMonth)}` : "起"}</small>
       {installment && progress && <>
@@ -361,7 +365,7 @@ export function FixedPlanWorkspace() {
 
   return <main id="main-content" tabIndex={-1} className="page-wrap scheduled-page">
     <div className="page-heading">
-      <div><h1>固定與分期</h1><p>先排好日期和預計金額；要等入帳後才會算進支出</p></div>
+      <div><h1>固定與分期</h1><InfoTip label="固定與分期怎麼算">先排好日期和預計金額；要等入帳後才會算進支出。</InfoTip></div>
       <div className="scheduled-heading-actions">
         {!creating && <><MonthSwitcher value={month} currentMonth={taipeiToday().slice(0, 7)} label="查看月份" onChange={(next) => { if (next) { setNotice(""); setPosted([]); setMonth(next); } }} />{!readOnly && <><Button type="button" variant="light" color="ledger" onClick={() => setCreating("fixed")}>新增固定支出</Button><Button type="button" variant="default" onClick={() => setCreating("installment")}>新增分期</Button></>}</>}
       </div>

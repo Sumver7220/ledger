@@ -10,6 +10,7 @@ import { ntd, signedNtd } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { analysisHref, type MonthAnalysis, type SpendingBy, type SpendingSort } from "@/lib/analysis-url";
 import { sortSpendingGroups, VISIBLE_ROWS } from "@/lib/spending-sort";
+import { CategoryTile } from "@/components/category-tile";
 
 type Spending = Schemas["MonthlySpending"];
 type Group = Schemas["SpendingGroup"];
@@ -177,13 +178,14 @@ function Disclosure({ summary, children }: { summary: string; children: ReactNod
   </details>;
 }
 
-function SpendingRow({ group, data, shareAvailable, returnTo }: { group: Group; data: Spending; shareAvailable: boolean; returnTo: string }) {
+function SpendingRow({ group, data, shareAvailable, returnTo, withIcon }: { group: Group; data: Spending; shareAvailable: boolean; returnTo: string; withIcon: boolean }) {
   const comparison = data.comparison;
   const share = shareAvailable ? group.share : null;
   const amountLabel = `${signedNtd(group.month.expense)}，消費 ${group.month.expenseCount} 筆${group.month.refundCount > 0 ? `、退款 ${group.month.refundCount} 筆` : ""}`;
   const children = group.children ?? [];
   return <li className="spending-row" data-previous-only={group.previousOnly || undefined}>
     <Link className="spending-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter, returnTo)} aria-label={`${group.label}，${amountLabel}`}>
+      {withIcon && <CategoryTile names={[group.label]} size="sm" />}
       <span className="spending-row-name">{group.label}</span>
       <GroupFigures group={group} share={share} />
     </Link>
@@ -231,7 +233,7 @@ function SpendingGroups({ data, state, onChange, returnTo }: { data: Spending; s
     {!shareAvailable && groups.length > 0 && <p className="spending-note">有退款多於消費的組，或整月淨額不是正數，占比以「—」表示。</p>}
     {groups.length === 0
       ? <p className="analysis-empty-note">這個月與上期都沒有消費或退款紀錄。</p>
-      : <ul className="spending-list" aria-label="花費去向列表">{shown.map((group) => <SpendingRow key={group.key} group={group} data={data} shareAvailable={shareAvailable} returnTo={returnTo} />)}</ul>}
+      : <ul className="spending-list" aria-label="花費去向列表">{shown.map((group) => <SpendingRow key={group.key} group={group} data={data} shareAvailable={shareAvailable} returnTo={returnTo} withIcon={state.by === "category"} />)}</ul>}
     {groups.length > limit && <Button type="button" variant="subtle" color="ledger" className="spending-expand" aria-expanded={state.all} onClick={() => onChange({ ...state, all: !state.all })}>
       {state.all ? "收合" : `顯示全部 ${groups.length} 組${previousOnly > 0 ? `（含上期 ${previousOnly} 組）` : ""}`}
     </Button>}

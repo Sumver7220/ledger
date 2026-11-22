@@ -9,6 +9,8 @@ import { InvitePanel } from "./invite-panel";
 import { PartnerPanel } from "./partner-panel";
 import { ShortcutPanel } from "./shortcut-panel";
 import { categorySelectData, orderedCategories } from "@/lib/categories";
+import { CategoryTile } from "@/components/category-tile";
+import { InfoTip } from "@/components/info-tip";
 
 type PaymentSource = Schemas["PaymentSource"];
 type Category = Schemas["Category"];
@@ -33,7 +35,8 @@ async function send(url: string, method: string, body: object | undefined, versi
   return { ok: false, message: result?.error?.message ?? "目前無法儲存，請稍後再試。" };
 }
 
-function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive }: {
+function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive, icon }: {
+  icon?: (string | null | undefined)[];
   name: string;
   meta?: string;
   isDefault: boolean;
@@ -57,6 +60,7 @@ function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive }: {
 
   return <article className="settings-row">
     <div className="settings-row-main">
+      {icon && <CategoryTile names={icon} size="sm" />}
       <strong>{name}{isDefault && <span className="settings-default">預設</span>}</strong>
       {meta && <small>{meta}</small>}
     </div>
@@ -240,6 +244,7 @@ export function SettingsWorkspace() {
         const children = item.parentCategoryId ? 0 : childCount(item.categoryId);
         return <div key={item.categoryId} className={item.parentCategoryId ? "settings-subcategory" : undefined}>
           <NameRow
+            icon={[item.name, item.parentCategoryId ? path.split(" › ")[0] : null]}
             name={item.name}
             meta={item.parentCategoryId ? `${path.split(" › ")[0]} 的子類別` : undefined}
             isDefault={settings?.defaults.category?.categoryId === item.categoryId}
@@ -268,14 +273,14 @@ export function SettingsWorkspace() {
   };
 
   return <main id="main-content" tabIndex={-1} className="page-wrap settings-page">
-    <div className="page-heading"><div><h1>設定</h1><p>管理記帳的預設值、分類與付款來源。封存不會改動過去的紀錄。</p></div></div>
+    <div className="page-heading"><div><h1>設定</h1><InfoTip label="設定說明">管理記帳的預設值、分類與付款來源。封存不會改動過去的紀錄。</InfoTip></div></div>
     {loadFailed && <div className="notice-banner" role="alert"><p>目前無法載入設定。{settings ? "下面是上次載入的內容。" : ""}</p><Button type="button" variant="default" onClick={() => void refresh()}>重新載入</Button></div>}
     {!settings && !loadFailed && <p role="status" className="settings-loading">載入設定中…</p>}
 
     {settings && <>
       <section className="panel settings-panel" aria-label="記帳預設值">
-        <h2>記帳預設值</h2>
-        <p className="settings-help">記一筆時會先帶入這些，當下還是可以改。</p>
+        <div className="settings-panel-title"><h2>記帳預設值</h2><InfoTip label="記帳預設值說明">記一筆時會先帶入這些，當下還是可以改。</InfoTip></div>
+        
         <DefaultsForm key={settings.ledgerVersion} settings={settings} onSaved={refresh} />
       </section>
 
