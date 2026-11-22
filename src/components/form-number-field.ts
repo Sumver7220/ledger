@@ -6,8 +6,8 @@ import type { AmountCheck } from "@/lib/amount-input";
 
 type Rule = (raw: unknown) => AmountCheck;
 
-/** 把 amountRule／wholeNumberRule 轉成 useForm 的 validate 規則：合法回 null，否則回錯誤訊息。 */
-export const ruleValidator = (rule: Rule) => (value: unknown) => {
+/** 把 amountRule／wholeNumberRule／checkOptionalAmount 轉成 useForm 的 validate 規則：合法回 null，否則回錯誤訊息。 */
+export const ruleValidator = (rule: (raw: unknown) => { ok: true } | { ok: false; message: string }) => (value: unknown) => {
   const check = rule(value);
   return check.ok ? null : check.message;
 };

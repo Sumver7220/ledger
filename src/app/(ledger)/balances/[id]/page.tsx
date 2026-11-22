@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import { Button, Modal, TextInput } from "@mantine/core";
+import { useForm } from "@mantine/form";
 import { AmountInput } from "@/components/amount-input";
-import { amountRule, useNumberField } from "@/components/use-number-field";
+import { amountRule } from "@/components/use-number-field";
+import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { SettlementForm } from "@/components/debt-settlement-form";
@@ -20,6 +22,35 @@ type DeleteImpact = { blocked: boolean; blockingReasons: Array<{ message: string
 
 const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
 
+/** 修改一筆結清（@mantine/form）：每次按「修改」重新掛載，初始值就是這筆結清。送出、忙碌與錯誤由所在的列處理。 */
+function SettlementEditForm({ settlement, verb, busy, error, onSave, onCancel }: {
+  settlement: Settlement;
+  verb: string;
+  busy: boolean;
+  error: string;
+  onSave: (amount: number, settledOn: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: { amount: settlement.amount as number | string, settledOn: settlement.settledOn },
+    validate: { amount: ruleValidator(amountRule(1)) },
+  });
+  return <form className="settlement-edit-form" noValidate onSubmit={form.onSubmit((values) => onSave(ruleValue(amountRule(1), values.amount), values.settledOn), () => form.getInputNode("amount")?.focus())}>
+    <div className="settlement-form-fields">
+      <AmountInput label={`${verb}金額`} key={form.key("amount")} {...numberFieldProps(form, "amount")} />
+      <DatePickerInput label="日期" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} valueFormat="YYYY年M月D日" withAsterisk key={form.key("settledOn")} {...form.getInputProps("settledOn")} />
+    </div>
+    {error && <p role="alert" className="form-error">{error}</p>}
+    <div className="settlement-form-actions settlement-form-actions-end">
+      <span>
+        <Button type="button" variant="default" onClick={onCancel}>取消</Button>
+        <Button type="submit" loading={busy}>儲存</Button>
+      </span>
+    </div>
+  </form>;
+}
+
 function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
   debt: Debt;
   settlement: Settlement;
@@ -29,8 +60,6 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const amount = useNumberField(settlement.amount, amountRule(1));
-  const [settledOn, setSettledOn] = useState(settlement.settledOn);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const endpoint = `/api/v1/debts/${debt.debtId}/settlements/${settlement.settlementId}`;
@@ -55,13 +84,10 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
     }
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    const value = amount.validate();
-    if (value === null) return;
-    void send(
-      { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: value, settledOn }) },
+  function save(amount: number, settledOn: string) {
+    if (busy) return Promise.resolve();
+    return send(
+      { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount, settledOn }) },
       () => setEditing(false),
     );
   }
@@ -71,23 +97,11 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
       <span>{shortDate(settlement.settledOn)} {verb}</span>
       <strong>{ntd(settlement.amount)}</strong>
       {!editing && <div className="settlement-history-actions">
-        <Button type="button" size="xs" variant="default" aria-label={`修改 ${label}`} onClick={() => { amount.reset(settlement.amount); setSettledOn(settlement.settledOn); setError(""); setEditing(true); }}>修改</Button>
+        <Button type="button" size="xs" variant="default" aria-label={`修改 ${label}`} onClick={() => { setError(""); setEditing(true); }}>修改</Button>
         <Button type="button" size="xs" variant="subtle" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} aria-label={`刪除 ${label}`} onClick={() => { setError(""); setConfirmingDelete(true); }}>刪除</Button>
       </div>}
     </div>
-    {editing && <form className="settlement-edit-form" onSubmit={submit}>
-      <div className="settlement-form-fields">
-        <AmountInput label={`${verb}金額`} {...amount.props} />
-        <DatePickerInput label="日期" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} valueFormat="YYYY年M月D日" value={settledOn} onChange={(value) => { if (value) setSettledOn(value); }} required />
-      </div>
-      {error && <p role="alert" className="form-error">{error}</p>}
-      <div className="settlement-form-actions settlement-form-actions-end">
-        <span>
-          <Button type="button" variant="default" onClick={() => setEditing(false)}>取消</Button>
-          <Button type="submit" loading={busy}>儲存</Button>
-        </span>
-      </div>
-    </form>}
+    {editing && <SettlementEditForm settlement={settlement} verb={verb} busy={busy} error={error} onSave={save} onCancel={() => setEditing(false)} />}
     {!editing && error && <p role="alert" className="form-error">{error}</p>}
     <Modal opened={confirmingDelete} onClose={() => setConfirmingDelete(false)} title="刪除這筆結清？">
       <p className="debt-modal-text">{label} {ntd(settlement.amount)} 會被刪除，這筆金額會加回剩餘。</p>
@@ -106,48 +120,41 @@ function DebtEditForm({ debt, onSaved, onCancel, onStale }: {
   onCancel: () => void;
   onStale: () => Promise<void>;
 }) {
-  const amount = useNumberField(debt.originalAmount, amountRule(1));
-  const [occurredOn, setOccurredOn] = useState(debt.occurredOn);
-  const [dueOn, setDueOn] = useState<string | null>(debt.dueOn);
-  const [description, setDescription] = useState(debt.description ?? "");
-  const [busy, setBusy] = useState(false);
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: { originalAmount: debt.originalAmount as number | string, occurredOn: debt.occurredOn, dueOn: debt.dueOn as string | null, description: debt.description ?? "" },
+    validate: { originalAmount: ruleValidator(amountRule(1)) },
+  });
   const [error, setError] = useState("");
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    const originalAmount = amount.validate();
-    if (originalAmount === null) return;
-    setBusy(true);
+  async function submit(values: typeof form.values) {
+    if (form.submitting) return;
+    const originalAmount = ruleValue(amountRule(1), values.originalAmount);
     setError("");
-    try {
-      const response = await fetch(`/api/v1/debts/${debt.debtId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json", "if-match": String(debt.version) },
-        body: JSON.stringify({ originalAmount, occurredOn, dueOn, description: description.trim() || null }),
-      }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "目前無法儲存，請稍後再試。");
-        if (response.status === 409) await onStale();
-        return;
-      }
-      onSaved(result);
-    } finally {
-      setBusy(false);
+    const response = await fetch(`/api/v1/debts/${debt.debtId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", "if-match": String(debt.version) },
+      body: JSON.stringify({ originalAmount, occurredOn: values.occurredOn, dueOn: values.dueOn, description: values.description.trim() || null }),
+    }).catch(() => null);
+    if (!response) { setError(CONNECTION_FAILED); return; }
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      setError(result?.error?.message ?? "目前無法儲存，請稍後再試。");
+      if (response.status === 409) await onStale();
+      return;
     }
+    onSaved(result);
   }
 
-  return <form className="debt-edit-form" aria-label="修改往來款" onSubmit={(event) => void submit(event)}>
-    <AmountInput label="原始金額" {...amount.props} />
-    <DatePickerInput label="日期" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} valueFormat="YYYY年M月D日" value={occurredOn} onChange={(value) => { if (value) setOccurredOn(value); }} required />
-    <DatePickerInput label="到期日" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} clearable valueFormat="YYYY年M月D日" value={dueOn} onChange={setDueOn} />
-    <TextInput label="備註" maxLength={200} value={description} onChange={(event) => setDescription(event.currentTarget.value)} />
+  return <form className="debt-edit-form" aria-label="修改往來款" noValidate onSubmit={form.onSubmit(submit, () => form.getInputNode("originalAmount")?.focus())}>
+    <AmountInput label="原始金額" key={form.key("originalAmount")} {...numberFieldProps(form, "originalAmount")} />
+    <DatePickerInput label="日期" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} valueFormat="YYYY年M月D日" withAsterisk key={form.key("occurredOn")} {...form.getInputProps("occurredOn")} />
+    <DatePickerInput label="到期日" ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} clearable valueFormat="YYYY年M月D日" key={form.key("dueOn")} {...form.getInputProps("dueOn")} />
+    <TextInput label="備註" maxLength={200} key={form.key("description")} {...form.getInputProps("description")} />
     {error && <p role="alert" className="form-error">{error}</p>}
     <div className="debt-edit-actions">
       <Button type="button" variant="default" onClick={onCancel}>取消</Button>
-      <Button type="submit" loading={busy}>儲存</Button>
+      <Button type="submit" loading={form.submitting}>儲存</Button>
     </div>
   </form>;
 }
