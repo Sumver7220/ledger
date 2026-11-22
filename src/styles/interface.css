@@ -22,6 +22,8 @@
 .more-drawer-inner { justify-content: center; }
 /* Drawer 的 size="auto" 在底部會撐成 100%；高度改跟內容走，最多到導覽列上方。 */
 .more-sheet.more-sheet { flex: 0 0 auto; height: auto; }
+/* 記帳類型是 Mantine Tabs（pills），字級與粗細維持原本 xs 按鈕的樣子。 */
+.entry-type-tabs .mantine-Tabs-tab { font-size: var(--mantine-font-size-xs); font-weight: 600; }
 /* 手機從底部升起，只圓上緣；桌面是置中的視窗，四角都圓。 */
 .mobile-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
 @media (min-width: 921px) {
