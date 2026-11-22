@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button, FileInput, Select, Skeleton, Stack } from "@mantine/core";
+import { isNotEmpty } from "@mantine/form";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import type { Schemas } from "@/contracts";
 import { ntd, shortDate, signedNtd } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
@@ -335,12 +337,21 @@ function ImportHome() {
   const [sources, setSources] = useState<PaymentSource[] | null>(null);
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [paymentSourceId, setPaymentSourceId] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  // 伺服器認不出欄位名稱時才出現欄位對應，這時三個都要選。
   const [unknownColumns, setUnknownColumns] = useState<string[] | null>(null);
-  const [manualMapping, setManualMapping] = useState<Partial<StatementMapping>>({});
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const form = useLedgerForm({
+    initialValues: { paymentSourceId: null as string | null, file: null as File | null, date: null as string | null, amount: null as string | null, description: null as string | null },
+    validate: {
+      paymentSourceId: isNotEmpty("請選擇付款來源。"),
+      file: isNotEmpty("請選擇帳單檔案。"),
+      date: (value) => unknownColumns && !value ? "請選擇日期是哪一欄。" : null,
+      amount: (value) => unknownColumns && !value ? "請選擇金額是哪一欄。" : null,
+      description: (value) => unknownColumns && !value ? "請選擇摘要是哪一欄。" : null,
+    },
+  });
+  const paymentSourceId = form.useWatchValue("paymentSourceId");
+  const file = form.useWatchValue("file");
   const [showAllBatches, setShowAllBatches] = useState(false);
   const HISTORY_LIMIT = 5;
 
@@ -354,49 +365,50 @@ function ImportHome() {
     const list = await batchesResponse.json() as Schemas["StatementImportList"];
     const cards = settings.paymentSources.filter((source) => source.sourceType === "credit_card" && !source.archived);
     setSources(cards);
-    setPaymentSourceId((current) => current ?? cards[0]?.paymentSourceId ?? null);
+    // 使用者還沒選時才帶入第一張信用卡。
+    if (!form.getValues().paymentSourceId && cards[0]) form.setFieldValue("paymentSourceId", cards[0].paymentSourceId);
     setBatches(list.items);
     setLoadFailed(false);
+  // useForm 回傳的物件每次 render 都不同，放進相依會讓 load 每次都重建、一直重新載入；這裡只用它帶入預設的信用卡。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
+  // 換檔案時，之前那份的欄位對應與錯誤都不算數。
+  const fileProps = form.getInputProps("file");
   function chooseFile(next: File | null) {
-    setFile(next);
+    fileProps.onChange(next);
     setUnknownColumns(null);
-    setManualMapping({});
+    form.setValues({ date: null, amount: null, description: null });
     setError("");
   }
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file || !paymentSourceId) return;
-    if (unknownColumns && new Set(Object.values(manualMapping)).size !== 3) { setError("日期、金額、摘要要對應到不同的欄位。"); return; }
-    setBusy(true);
+  async function upload(values: typeof form.values) {
+    const chosenFile = values.file!;
+    const mapping = { date: values.date, amount: values.amount, description: values.description } as StatementMapping;
+    // 跨欄位的檢查：三個要對應到不同的欄位。
+    if (unknownColumns && new Set(Object.values(mapping)).size !== 3) { setError("日期、金額、摘要要對應到不同的欄位。"); return; }
     setError("");
-    const form = new FormData();
-    form.set("paymentSourceId", paymentSourceId);
-    form.set("file", file);
-    if (unknownColumns) form.set("columnMapping", JSON.stringify(manualMapping));
-    try {
-      const response = await fetch("/api/v1/statement-imports", { method: "POST", body: form }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (response.ok) { router.push(`/reconcile?batch=${encodeURIComponent(result.batchId)}`); return; }
-      if (result?.error?.code === "STATEMENT_COLUMNS_MISSING" && !unknownColumns) {
-        // 銀行的欄位名稱各不相同：認不出來時讓使用者自己對應，而不是直接拒絕。
-        const firstLine = (await file.text()).replace(/^﻿/, "").split(/\r?\n/)[0] ?? "";
-        const columns = firstLine.split(/[,;]/).map((column) => column.trim().replace(/^"|"$/g, "")).filter(Boolean);
-        if (columns.length >= 3) {
-          setUnknownColumns(columns);
-          setError("認不出這份帳單的欄位名稱，請選擇日期、金額和摘要各是哪一欄。");
-          return;
-        }
+    const body = new FormData();
+    body.set("paymentSourceId", values.paymentSourceId!);
+    body.set("file", chosenFile);
+    if (unknownColumns) body.set("columnMapping", JSON.stringify(mapping));
+    const response = await fetch("/api/v1/statement-imports", { method: "POST", body }).catch(() => null);
+    if (!response) { setError(CONNECTION_FAILED); return; }
+    const result = await response.json().catch(() => null);
+    if (response.ok) { router.push(`/reconcile?batch=${encodeURIComponent(result.batchId)}`); return; }
+    if (result?.error?.code === "STATEMENT_COLUMNS_MISSING" && !unknownColumns) {
+      // 銀行的欄位名稱各不相同：認不出來時讓使用者自己對應，而不是直接拒絕。
+      const firstLine = (await chosenFile.text()).replace(/^﻿/, "").split(/\r?\n/)[0] ?? "";
+      const columns = firstLine.split(/[,;]/).map((column) => column.trim().replace(/^"|"$/g, "")).filter(Boolean);
+      if (columns.length >= 3) {
+        setUnknownColumns(columns);
+        setError("認不出這份帳單的欄位名稱，請選擇日期、金額和摘要各是哪一欄。");
+        return;
       }
-      setError(result?.error?.message ?? "目前無法上傳帳單，請稍後再試。");
-    } finally {
-      setBusy(false);
     }
+    setError(result?.error?.message ?? "目前無法上傳帳單，請稍後再試。");
   }
 
   if (loadFailed && !sources) {
@@ -413,12 +425,12 @@ function ImportHome() {
         <h2>匯入帳單</h2>
         {sources?.length === 0
           ? <p className="statement-help">還沒有信用卡付款來源。請先到<Link className="text-link" href="/settings">設定</Link>新增一張信用卡。</p>
-          : <form className="form-stack" onSubmit={(event) => void upload(event)}>
-            <Select label="付款來源" aria-label="付款來源" value={paymentSourceId} onChange={setPaymentSourceId} allowDeselect={false} placeholder="選擇付款來源" data={(sources ?? []).map((source) => ({ value: source.paymentSourceId, label: source.name }))} required />
-            <FileInput className="statement-file-picker" label="帳單 CSV" placeholder="選擇 CSV 檔案" value={file} accept=".csv,text/csv" onChange={chooseFile} />
-            {unknownColumns && FIELD_LABELS.map(([field, label]) => <Select key={field} label={label} aria-label={`${label}欄位`} placeholder="選擇欄位" value={manualMapping[field] ?? null} allowDeselect={false} onChange={(value) => value && setManualMapping((current) => ({ ...current, [field]: value }))} data={unknownColumns} required />)}
+          : <form className="form-stack" noValidate onSubmit={form.onSubmit(upload, (errors) => { const first = ["paymentSourceId", "file", "date", "amount", "description"].find((path) => errors[path]); if (first) form.getInputNode(first)?.focus(); })}>
+            <Select label="付款來源" aria-label="付款來源" allowDeselect={false} withAsterisk placeholder="選擇付款來源" data={(sources ?? []).map((source) => ({ value: source.paymentSourceId, label: source.name }))} key={form.key("paymentSourceId")} {...form.getInputProps("paymentSourceId")} />
+            <FileInput className="statement-file-picker" label="帳單 CSV" placeholder="選擇 CSV 檔案" accept=".csv,text/csv" key={form.key("file")} {...fileProps} onChange={chooseFile} />
+            {unknownColumns && FIELD_LABELS.map(([field, label]) => <Select key={form.key(field)} label={label} aria-label={`${label}欄位`} placeholder="選擇欄位" allowDeselect={false} withAsterisk data={unknownColumns} {...form.getInputProps(field)} />)}
             {error && <p role="alert" className="form-error">{error}</p>}
-            <Button type="submit" loading={busy} disabled={!file || !paymentSourceId}>上傳並預覽</Button>
+            <Button type="submit" loading={form.submitting} disabled={!file || !paymentSourceId}>上傳並預覽</Button>
           </form>}
       </section>
       <section className="panel statement-history" aria-label="匯入紀錄">
