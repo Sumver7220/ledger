@@ -4,7 +4,7 @@ import { useReadOnly } from "@/components/partner-view";
 import { use, useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { checkAmount, type AmountCheck } from "@/lib/amount-input";
 import { useRouter } from "next/navigation";
-import { Button, Modal, Select, TextInput } from "@mantine/core";
+import { Button, Modal, Select, Textarea, TextInput } from "@mantine/core";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import { AmountInput } from "@/components/amount-input";
 import { DatePickerInput } from "@mantine/dates";
@@ -536,7 +536,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
           {transaction.kind !== "paid_by_other" && <CategoryPicker categories={pickerCategories(transaction, settings)} value={draft.categoryId} onChange={(value) => setDraft((current) => current && { ...current, categoryId: value })} />}
           {transaction.kind === "expense" && <Select label="付款方式" aria-label="付款方式" allowDeselect={false} value={draft.paymentMethod} data={paymentMethods} onChange={(value) => setDraft((current) => current && { ...current, paymentMethod: value })} />}
           {transaction.kind === "expense" && <Select label="付款來源" aria-label="付款來源" allowDeselect={false} value={draft.paymentSourceId} data={sourceOptions(transaction, settings, draft)} onChange={(value) => setDraft((current) => current && { ...current, paymentSourceId: value })} />}
-          <TextInput label="備註" aria-label="備註" maxLength={500} value={draft.note} onChange={(event) => { const note = event.currentTarget.value; setDraft((current) => current && { ...current, note }); }} />
+          <Textarea label="備註" aria-label="備註" autosize minRows={2} maxRows={6} maxLength={500} value={draft.note} onChange={(event) => { const note = event.currentTarget.value; setDraft((current) => current && { ...current, note }); }} />
           {transactionError}
           <div className="transaction-edit-actions"><Button type="submit" loading={busy}>儲存</Button><Button type="button" variant="default" disabled={busy} onClick={discardChanges}>取消</Button></div>
         </form> : !readOnly && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}

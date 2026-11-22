@@ -1503,3 +1503,72 @@ Then('所有紀錄回到本月，沒有搜尋與其他條件', async ({ world }:
   }))).toEqual({ params: `month=${month}`, search: "" });
   await expect(page.getByTestId("record-filter-chip").filter({ visible: true })).toHaveCount(1);
 });
+
+// ───────────── 新增時的備註（收支/dsl.md「新增時的備註」） ─────────────
+
+const unescapeNote = (note: string) => note.replace(/\n/g, "\n");
+
+async function addEntryWithNote(world: FrontendWorld, userName: string, kind: string, title: string, amount: number, note: string) {
+  assert.ok(kind === "支出" || kind === "收入", `收支只能是支出或收入：${kind}`);
+  const page = await world.pageFor(userName);
+  const form = page.locator('[aria-label="記一筆"]');
+  await form.waitFor({ state: "visible" });
+  world.currentUserName = userName;
+  world.beforeSnapshot = await world.snapshot(userName);
+
+  await form.getByRole("tab", { name: kind, exact: true }).click();
+  await form.getByLabel("項目", { exact: true }).fill(title);
+  await form.getByLabel("金額（元）", { exact: true }).fill(String(amount));
+  await form.getByLabel("備註", { exact: true }).fill(note);
+  const saved = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/transactions");
+  await form.getByRole("button", { name: "儲存", exact: true }).click();
+  const response = await saved;
+  assert.equal(response.status(), 201, `新增${kind}「${title}」失敗（${response.status()}）`);
+  const body = await response.json() as { transactionId?: string; version?: number };
+  assert.ok(body.transactionId, `新增${kind}「${title}」的回應缺少 transactionId`);
+  await expect(form).toBeHidden();
+  world.transactions[title] = { id: body.transactionId, version: body.version };
+  return response.request().postDataJSON() as { note?: string };
+}
+
+When(
+  '{string} 在記帳表單填入{word} {string} {int}、備註 {string} 並儲存',
+  async ({ world }: { world: FrontendWorld }, userName: string, kind: string, title: string, amount: number, note: string) => {
+    const sent = await addEntryWithNote(world, userName, kind, title, amount, unescapeNote(note));
+    assert.equal(sent.note, unescapeNote(note), "新增時應送出備註");
+  },
+);
+
+When(
+  '{string} 在記帳表單填入{word} {string} {int}、備註只填空白並儲存',
+  async ({ world }: { world: FrontendWorld }, userName: string, kind: string, title: string, amount: number) => {
+    const sent = await addEntryWithNote(world, userName, kind, title, amount, "   ");
+    assert.equal("note" in sent, false, "備註只有空白時不應送出 note");
+  },
+);
+
+async function openDetailOf(world: FrontendWorld, title: string) {
+  const transaction = world.transactions[title];
+  assert.ok(transaction?.id, `找不到「${title}」的交易`);
+  await world.page.goto(`/records/${transaction.id}`);
+  await settle(world.page);
+}
+
+Then('{string} 的明細頁顯示備註 {string}', async ({ world }: { world: FrontendWorld }, title: string, note: string) => {
+  const expected = unescapeNote(note);
+  await openDetailOf(world, title);
+  const meta = world.page.locator(".transaction-meta");
+  const noteValue = meta.locator("dt", { hasText: /^備註$/ }).locator("xpath=following-sibling::dd[1]");
+  await expect(noteValue).toHaveText(expected);
+  // 換行要照原樣顯示，不能擠成一行。
+  if (expected.includes("\n")) expect(await noteValue.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("pre-line");
+  const detail = await readCurrentDetail(world);
+  assert.equal(detail.note, expected);
+});
+
+Then('{string} 的明細頁沒有備註', async ({ world }: { world: FrontendWorld }, title: string) => {
+  await openDetailOf(world, title);
+  await expect(world.page.locator(".transaction-meta").getByText("備註", { exact: true })).toHaveCount(0);
+  const detail = await readCurrentDetail(world);
+  assert.equal(detail.note, null);
+});

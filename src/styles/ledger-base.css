@@ -147,7 +147,7 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .transaction-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .85fr); align-content: start; align-items: start; gap: 16px; width: 100%; padding: 24px; }
 .transaction-meta { display: grid; grid-column: 1 / -1; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); align-items: baseline; gap: 8px 16px; margin: 0; padding: 0 0 12px; border-bottom: 1px solid var(--color-line); }
 .transaction-meta dt { color: var(--color-muted-strong); font-size: 13px; }
-.transaction-meta dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.transaction-meta dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
 .transaction-detail > section { min-width: 0; margin: 0; }
 .transaction-detail > section h2 { margin: 0 0 8px; font-size: 17px; }
 .transaction-amount.editing { grid-column: 1 / -1; }
