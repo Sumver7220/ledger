@@ -204,10 +204,12 @@ test("月曆：返回仍是月曆、同月份、同選取日期；當天第 2 �
 test("修改後返回：改到不符合條件時該列消失、合計更新", async ({ page }) => {
   await visit(page, "/records?month=2026-06&q=修改測試");
   await expect(page.locator(".records-summary:visible")).toContainText("3 筆");
-  await page.getByRole("button", { name: "修改修改測試 B", exact: true }).click();
+  // 列上沒有修改按鈕：點列進明細頁，再按明細頁的「修改」。
+  await page.locator(".record-main a:visible", { hasText: "修改測試 B" }).first().click();
   await page.waitForURL((url) => /^\/records\/[^/]+$/.test(url.pathname));
   await page.waitForLoadState("networkidle");
-  // edit 參數被移除，from 保留。
+  await page.getByRole("button", { name: "修改", exact: true }).click();
+  // 開始修改後網址不帶 edit 參數，from 保留。
   await expect.poll(() => new URL(page.url()).searchParams.get("edit")).toBeNull();
   expectSameUrl(fromOf(page.url())!, "/records?month=2026-06&q=修改測試");
   await page.getByLabel("項目", { exact: true }).fill("已改名");
@@ -411,11 +413,12 @@ test("每個入口的返回網址：交易列、退款列、月曆當天列、�
   await roundTrip("scheduled", "/scheduled", (p) => p.locator(".plan-period-link:visible"), "固定與分期");
   await roundTrip("reconcile", `/reconcile?batch=${ids.batch}`, (p) => p.locator(".statement-row-link:visible"), "帳單對帳");
 
-  // 「修改」是按鈕：點擊時帶上目前網址。
+  // 列上沒有修改按鈕：點列進明細頁再按「修改」，返回目標仍是原列表。
   await visit(page, "/records?month=2026-05");
-  await page.getByRole("button", { name: `修改${SPECIAL}`, exact: true }).click();
+  await page.locator(".record-main a:visible", { hasText: SPECIAL }).first().click();
   await page.waitForURL((url) => /^\/records\/[^/]+$/.test(url.pathname));
   await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "修改", exact: true }).click();
   expectSameUrl(fromOf(page.url())!, "/records?month=2026-05");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await returnFromDetail(page);

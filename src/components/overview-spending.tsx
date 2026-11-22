@@ -6,6 +6,7 @@ import { ntd, signedNtd } from "@/lib/format";
 import { analysisHref } from "@/lib/analysis-url";
 import { sortSpendingGroups } from "@/lib/spending-sort";
 import { recordsHref, useMonthlySpending } from "@/components/monthly-spending-view";
+import { CategoryTile } from "@/components/category-tile";
 
 const TOP_CATEGORIES = 3;
 
@@ -15,7 +16,7 @@ const TOP_CATEGORIES = 3;
  */
 export function OverviewSpending({ month, monthWord }: { month: string; monthWord: string }) {
   const { data, error, retry } = useMonthlySpending(month, true, "category");
-  const analysisLink = <Link className="text-link" href={analysisHref({ mode: "month", month, by: "category", sort: "amount", all: false })!}>查看花費分析<span aria-hidden="true"> →</span></Link>;
+  const analysisLink = <Link className="text-link" href={analysisHref({ mode: "month", month, by: "category", sort: "amount", all: false })!}>查看花費分析</Link>;
   const heading = <div className="section-title"><h2>花在哪裡</h2>{analysisLink}</div>;
 
   if (error) return <section className="panel overview-spending" aria-label="花在哪裡">
@@ -48,6 +49,7 @@ export function OverviewSpending({ month, monthWord }: { month: string; monthWor
       {note
         ? <p className="overview-spending-message">{note}</p>
         : <ul className="spending-list" aria-label={`${monthWord}前三個分類`}>{top.map((group) => <li className="spending-row" key={group.key}>
+          <CategoryTile names={[group.label]} />
           <Link className="spending-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter)}
             aria-label={`${group.label}，${signedNtd(group.month.expense)}，消費 ${group.month.expenseCount} 筆${group.month.refundCount > 0 ? `、退款 ${group.month.refundCount} 筆` : ""}`}>
             <span className="spending-row-name">{group.label}</span>

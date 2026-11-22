@@ -8,8 +8,8 @@ import { RecordRow, recordKey } from "@/components/record-row";
 import { RecordsPager } from "@/components/records-pager";
 
 // 日合計由月份摘要提供；這裡只載入選中日期的分頁，避免把整月明細塞進月曆。
-export function RecordsDayList({ filterKey, selected, onEdit, onAddEntry }: {
-  filterKey: string; selected: string; onEdit: (id: string) => void; onAddEntry: (date: string) => void;
+export function RecordsDayList({ filterKey, selected, onAddEntry }: {
+  filterKey: string; selected: string; onAddEntry: (date: string) => void;
 }) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState(0);
@@ -56,7 +56,7 @@ export function RecordsDayList({ filterKey, selected, onEdit, onAddEntry }: {
   return <div ref={ref} className="records-day-list">
     {error && <div className="notice-banner" role="alert"><p>{error}</p><Button variant="default" onClick={() => setRetry((value) => value + 1)}>重試當天紀錄</Button></div>}
     {!current ? !error && <Stack role="status" aria-label="正在載入當天紀錄"><Skeleton height={56} /><Skeleton height={56} /></Stack>
-      : current.items.length ? <div className="record-list">{current.items.map((item) => <RecordRow key={recordKey(item)} item={item} onEdit={onEdit} />)}</div>
+      : current.items.length ? <div className="record-list">{current.items.map((item) => <RecordRow key={recordKey(item)} item={item} />)}</div>
       : current.count > 0 && page > 0 ? <p>此頁已沒有紀錄，請回第一頁查看。</p>
       : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3>{!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>}</div>}
     <RecordsPager label="當天紀錄分頁" page={page} count={data?.count ?? 0} hasNext={Boolean(current?.nextCursor)} busy={busy || (!current && !error)} onPrevious={() => navigate(page - 1)} onNext={() => { if (current?.nextCursor) { setCursors((values) => [...values.slice(0, page + 1), current.nextCursor]); navigate(page + 1); } }} onFirst={() => navigate(0)} />

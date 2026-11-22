@@ -1,0 +1,276 @@
+/* 2026-11-22 改版：分類圖示、預算環、總覽三欄。數字與說明的口徑不變，只換呈現方式。 */
+
+/* ── 分類圖示方塊 ─────────────────────────────────────────── */
+.category-tile { display: inline-grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tile-bg); color: var(--tile-ink); }
+.category-tile svg { width: 20px; height: 20px; }
+.category-tile[data-size="sm"] { width: 32px; height: 32px; border-radius: 8px; }
+.category-tile[data-size="sm"] svg { width: 16px; height: 16px; }
+.category-tile[data-tone="blue"] { --tile-bg: #e3ebf5; --tile-ink: #345379; }
+.category-tile[data-tone="orange"] { --tile-bg: #f7e6d6; --tile-ink: #8f4314; }
+.category-tile[data-tone="rose"] { --tile-bg: #f3e1e6; --tile-ink: #8a3a52; }
+.category-tile[data-tone="sage"] { --tile-bg: #e0eee7; --tile-ink: #2f6650; }
+.category-tile[data-tone="violet"] { --tile-bg: #ebe5f3; --tile-ink: #5a4783; }
+.category-tile[data-tone="slate"] { --tile-bg: #e6e8ec; --tile-ink: #3f4a5a; }
+.category-tile[data-tone="sand"] { --tile-bg: #efe8dc; --tile-ink: #6b5636; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="blue"] { --tile-bg: #22324a; --tile-ink: #a9c1e0; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="orange"] { --tile-bg: #3a2a1e; --tile-ink: #f0b58a; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="rose"] { --tile-bg: #3a2530; --tile-ink: #eba9bd; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="sage"] { --tile-bg: #1f3229; --tile-ink: #9fd0b6; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="violet"] { --tile-bg: #2d2840; --tile-ink: #c3b5e6; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="slate"] { --tile-bg: #262c35; --tile-ink: #b7c1cf; }
+:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="sand"] { --tile-bg: #332c22; --tile-ink: #d9c4a2; }
+
+/* ── ⓘ 說明 ─────────────────────────────────────────────── */
+.info-tip { position: relative; z-index: 1; display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 64px; background: none; color: var(--color-muted-strong); cursor: pointer; }
+.info-tip svg { width: 14px; height: 14px; }
+.info-tip:hover { color: var(--color-primary-strong); }
+.info-tip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.info-tip-body { font-size: 13px; line-height: 1.5; }
+
+/* ── 總覽版面：寬螢幕三欄，留白收緊 ───────────────────────── */
+:root { --ring-pending: #dcbf9f; }
+:root[data-mantine-color-scheme="dark"] { --ring-pending: #7a6047; }
+/* 頂列要橫跨整個內容區（桌面外框由 ledger-shell 設為滿寬加左右留白），上限放在頂列以下的內容。 */
+.overview-page > :not(.page-heading) { width: 100%; max-width: 1600px; }
+.overview-page .panel { border-radius: 16px; }
+.overview-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 16px; }
+.overview-grid > .panel { min-width: 0; margin: 0; }
+.overview-page .overview-grid > .budget-overview-panel,
+.overview-page .overview-grid > .overview-spending,
+.overview-page .overview-grid > .action-panel { padding: 16px 24px; }
+.overview-page .section-title h2 { font-size: 15px; font-weight: 600; }
+.overview-page .section-title .text-link { font-size: 13px; }
+
+/* 預算環 */
+.budget-hero { display: flex; align-items: center; gap: 24px; height: 100%; }
+.overview-page .budget-figure-remaining { flex: none; align-items: center; gap: 8px; padding: 0; border: 0; }
+.budget-ring-box { position: relative; width: 176px; height: 176px; }
+.budget-ring, .budget-ring > span { display: block; width: 100%; height: 100%; }
+.budget-ring svg { width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
+.budget-ring circle { fill: none; stroke-width: 14; }
+.budget-ring .budget-ring-track { stroke: var(--color-line); }
+.budget-ring .budget-ring-pending { stroke: var(--ring-pending); }
+.budget-ring .budget-ring-spent { stroke: var(--color-primary-fill); stroke-linecap: round; }
+.budget-ring .over .budget-ring-spent { stroke: var(--color-warn); }
+.budget-ring .budget-ring-today { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 2; }
+.budget-ring-center { position: absolute; inset: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.budget-ring-center h2 { margin: 0; color: var(--color-muted-strong); font-size: 13px; font-weight: 400; }
+.overview-page .budget-ring-center .budget-remaining-value { font-size: 22px; white-space: nowrap; }
+.budget-ring-center p { margin: 0; color: var(--color-muted-strong); font-size: 12px; }
+.overview-page .budget-ring-center .budget-unset { font-size: 13px; }
+.overview-page .budget-figure-remaining > .budget-pending { display: flex; align-items: center; gap: 8px; max-width: 240px; margin: 0; color: var(--color-muted-strong); font-size: 12px; font-weight: 400; }
+.budget-pending i { flex: none; width: 8px; height: 8px; border-radius: 64px; background: var(--ring-pending); }
+
+/* 環旁的數字：支出、收入、淨收支 */
+.budget-stats { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 12px; }
+.overview-page .budget-spent { flex-direction: row; align-items: center; gap: 4px; }
+.overview-page .budget-spent h2 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
+.overview-page .budget-spent .budget-expense-value { order: 2; margin-left: auto; font-size: 18px; letter-spacing: 0; }
+.overview-page .budget-spent .info-tip { order: 1; }
+.budget-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 64px; background: var(--color-primary-fill); }
+.overview-page .overview-financial-strip { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border: 0; border-top: 1px solid var(--color-line); }
+.overview-page .overview-financial-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; padding: 0 0 0 16px; border: 0; }
+.overview-page .overview-financial-item > span { font-size: 13px; }
+.overview-page .overview-financial-item > strong { font-size: 16px; text-align: right; }
+.overview-page .overview-financial-item > small { grid-column: 1 / -1; }
+.budget-manage { align-self: flex-start; padding-left: 16px; }
+
+/* 花在哪裡：圖示＋名稱金額＋細條 */
+.overview-page .overview-spending .spending-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding-block: 8px; border: 0; }
+.overview-page .overview-spending .spending-row > .category-tile { grid-row: span 2; }
+.overview-page .overview-spending .spending-list > .spending-row > .spending-row-main,
+.overview-page .overview-spending .spending-list > .spending-row > .spending-share { grid-column: 2; min-height: 0; }
+.overview-page .overview-spending .spending-list > .spending-row > .spending-row-main { min-height: 24px; }
+.overview-page .overview-spending .spending-row-main { min-height: 24px; }
+.overview-page .overview-spending .spending-share { height: 6px; border-radius: 64px; }
+
+/* 需要處理：圖示｜名稱與到期｜金額｜記下本次 */
+.overview-page .action-row { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 12px; min-height: 56px; border-bottom-color: color-mix(in srgb, var(--color-line) 70%, transparent); }
+.overview-page .action-row-main strong { font-weight: 500; }
+
+/* 最近的紀錄 */
+.overview-page .overview-detail-grid .record-row { gap: 12px; }
+
+/* ── 所有紀錄：每天一個日期標題，列前加分類圖示 ───────────── */
+.record-list > .record-day-heading { margin: 0; padding: 16px 0 8px; border-bottom: 1px solid var(--color-line); color: var(--color-muted-strong); font-size: 13px; font-weight: 500; }
+.record-list > .record-day-heading:first-child { padding-top: 4px; }
+.records-panel .record-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+@media (max-width: 1279px) {
+  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-grid > .budget-overview-panel { grid-column: 1 / -1; }
+}
+
+@media (max-width: 920px) {
+  .overview-page.page-wrap { width: min(1600px, calc(100% - 32px)); }
+  .overview-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .overview-page .overview-grid > .budget-overview-panel,
+  .overview-page .overview-grid > .overview-spending,
+  .overview-page .overview-grid > .action-panel { padding: 16px; }
+  .info-tip { width: 32px; height: 32px; margin: -4px; }
+}
+
+@media (max-width: 640px) {
+  .budget-hero { flex-direction: column; gap: 16px; }
+  .budget-ring-box { width: 200px; height: 200px; }
+  .overview-page .budget-ring-center .budget-remaining-value { font-size: 26px; }
+  .budget-stats { width: 100%; }
+  .overview-page .action-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .overview-page .action-row > .category-tile { grid-row: span 2; align-self: start; }
+  .overview-page .action-row > .action-row-main { grid-row: span 2; }
+}
+
+/* 捷徑記帳的標記改成小閃電圖示；「捷徑」兩字留給螢幕閱讀器。 */
+.records-panel .record-main .record-meta .record-source { gap: 0; padding: 0; border: 0; color: var(--color-muted-strong); }
+.records-panel .record-main .record-meta .record-source svg { width: 12px; height: 12px; }
+.record-source-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 淨收支的 ⓘ 與每天可花 */
+.overview-page .overview-financial-item { grid-template-columns: auto auto minmax(0, 1fr); }
+.overview-page .overview-financial-item > .info-tip { align-self: center; }
+.overview-page .overview-financial-item > strong { grid-column: -2; }
+.budget-daily { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-left: 16px; color: var(--color-muted-strong); font-size: 13px; }
+.budget-daily strong { color: var(--color-ink); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* 手機：紀錄頁少一層留白，列表上方的工具列收緊，第一筆紀錄早一點出現。 */
+@media (max-width: 640px) {
+  .page-wrap.records-page { width: calc(100% - 24px); }
+  .records-page .records-panel { padding: 12px; }
+  .records-search .mantine-InputWrapper-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .records-page .records-summary { flex-wrap: nowrap; gap: 8px; }
+  .records-page .records-summary strong { font-size: 14px; }
+  .records-page .records-summary span { font-size: 13px; }
+  .records-page .records-summary .view-toggle { flex: none; }
+  .records-panel .record-row { gap: 4px 12px; }
+  .overview-page.page-wrap { width: calc(100% - 24px); }
+  .overview-page .overview-grid > .action-panel { padding-inline: 12px; }
+}
+
+/* 多行的列（分攤、往來）圖示對齊第一行，不跟著列高置中。 */
+.records-panel .record-row > .category-tile { align-self: start; }
+
+/* 很長、沒有空白的商家或項目名稱（最多 120 字）在窄螢幕要能斷行，不能撐出整頁水平捲動。 */
+.records-panel .record-main { min-width: 0; }
+.records-panel .record-meta, .records-panel .record-meta span { min-width: 0; overflow-wrap: anywhere; }
+
+/* 手機底部的記帳鍵：浮在導覽列上方的圓形按鈕（樣稿 2026-11-22），只放 ＋，名稱由 aria-label 提供。 */
+@media (max-width: 920px) {
+  .mobile-navigation { overflow: visible; }
+  .mobile-navigation .mobile-entry-action { align-self: start; justify-self: center; width: 56px; height: 56px; min-height: 56px; margin: -24px 0 0; padding: 0; border-radius: 64px; box-shadow: 0 4px 12px rgb(28 38 54 / 18%), 0 0 0 4px var(--color-paper); }
+  .mobile-navigation .mobile-entry-action svg { width: 26px; height: 26px; }
+}
+
+/* ── 其他頁面：分類圖示放在名稱左邊，文字欄對齊在圖示右側 ───────── */
+.plan-row-main:has(> .category-tile),
+.settings-row-main:has(> .category-tile) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
+.plan-row-main > .category-tile,
+.settings-row-main > .category-tile { grid-row: 1 / span 2; grid-column: 1; align-self: start; }
+.plan-row-main:has(> .category-tile) > :not(.category-tile),
+.settings-row-main:has(> .category-tile) > :not(.category-tile) { grid-column: 2; }
+/* 月預算的分類列：卡片窄時是直排三行，圖示放左邊；卡片寬時（budgets-layout.css 的單列格線）圖示是第一欄。 */
+@container (max-width: 599px) {
+  .budget-category-list .budget-category-row:has(> .category-tile) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
+  .budget-category-list .budget-category-row > .category-tile { grid-row: 1 / span 2; grid-column: 1; align-self: start; }
+  .budget-category-list .budget-category-row:has(> .category-tile) > :not(.category-tile) { grid-column: 2; }
+}
+@container (min-width: 600px) {
+  .budget-category-list .budget-category-row:has(> .category-tile) {
+    grid-template-columns: auto minmax(4em, .8fr) minmax(64px, 1.4fr) 8.5em 11em 7.5em;
+    grid-template-areas: "tile name bar used budget rest";
+  }
+  .budget-category-list .budget-category-row > .category-tile { grid-area: tile; }
+}
+.settings-row-main:has(> .category-tile) { align-items: center; }
+.settings-row-main > .category-tile[data-size="sm"] { grid-row: 1 / span 2; align-self: center; }
+/* 明細頁標題：分類圖示＋項目名稱 */
+.transaction-page .page-heading h1 { display: flex; align-items: center; gap: 12px; }
+.settings-panel-title { display: flex; align-items: center; gap: 4px; }
+.settings-panel-title h2 { margin: 0; }
+.page-wrap > .page-heading > div:first-child > .info-tip { align-self: center; }
+.page-wrap > .page-heading > div:first-child:has(> .info-tip) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.page-wrap > .page-heading > div:first-child:has(> .info-tip) > h1 { margin-block: 0; }
+
+/* ── 2026-11-22 對齊樣稿：側欄圖示、頁首搜尋、無外框的月份切換 ─────────── */
+.desktop-navigation a, .sidebar-settings { gap: 12px; }
+.desktop-navigation a svg, .sidebar-settings svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; }
+.desktop-navigation a[aria-current="page"], .sidebar-settings[aria-current="page"] { background: var(--color-paper); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line); }
+
+/* 搜尋在頁首帶右邊；頁首帶預留它的寬度，各頁右側的按鈕不會被蓋住。手機沒有側欄，不顯示。 */
+.desktop-search { display: none; }
+@media (min-width: 921px) {
+  .desktop-search { position: fixed; z-index: 8; top: 18px; right: var(--page-gutter); display: block; width: 260px; }
+  .desktop-search .mantine-Input-input { height: 36px; min-height: 36px; border: 0; border-radius: 12px; background: var(--color-line); }
+  body:has(.desktop-search) .page-wrap > .page-heading { padding-right: calc(var(--page-gutter) + 276px); }
+}
+
+/* 月份切換：和樣稿一樣沒有外框，箭頭是淡色圖示，月份是字。點擊範圍不變。 */
+.month-switcher { border: 0; background: transparent; }
+.month-switcher-label { border-inline: 0; border-radius: 8px; }
+.month-switcher .mantine-ActionIcon-root { border-radius: 8px; }
+@media (min-width: 921px) {
+  /* 搜尋移到頁首後，側欄不必再替它保留高度。 */
+  .sidebar-actions { min-height: 0; margin-bottom: 16px; }
+}
+
+/* ── 手機總覽對齊樣稿：區塊標題在卡片外，只有內容是白卡；環下的數字分兩欄 ── */
+@media (max-width: 920px) {
+  .overview-page .overview-grid > .overview-spending,
+  .overview-page .overview-grid > .action-panel,
+  .overview-page .overview-detail-grid > .recent-panel { padding: 0 !important; border: 0; background: transparent; box-shadow: none; }
+  .overview-page .overview-spending .section-title,
+  .overview-page .action-panel .section-title,
+  .overview-page .recent-panel .section-title { margin: 0; padding: 8px 4px; }
+  .overview-page .overview-spending-body,
+  .overview-page .action-list,
+  .overview-page .action-empty,
+  .overview-page .recent-panel .record-list,
+  .overview-page .recent-panel .empty-state,
+  .overview-page .overview-grid .loading-state,
+  .overview-page .recent-panel .loading-state { padding: 8px 16px; border-radius: 16px; background: var(--color-paper); }
+  .overview-page .action-list { padding-block: 0; }
+
+  .overview-page .budget-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+  .overview-page .budget-spent,
+  .overview-page .budget-daily { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
+  .overview-page .budget-spent .budget-expense-value { order: 0; margin-left: 0; font-size: 17px; }
+  .overview-page .budget-spent .info-tip { position: absolute; top: -6px; left: 72px; }
+  .overview-page .budget-spent h2 { position: relative; }
+  .overview-page .budget-daily strong { font-size: 17px; }
+  .overview-page .overview-financial-strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 12px; }
+  .overview-page .overview-financial-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
+  .overview-page .overview-financial-item > .info-tip { position: absolute; margin-left: 56px; margin-top: -4px; }
+  .overview-page .overview-financial-item { position: relative; }
+  .overview-page .overview-financial-item > strong { font-size: 17px; text-align: left; }
+  .budget-manage { grid-column: 1 / -1; padding-left: 0; }
+}
+
+/* ── 手機紀錄頁對齊樣稿：每天一張白卡，日期標題在卡片外；篩選直接放在底色上 ── */
+@media (max-width: 920px) {
+  .records-page .records-panel { padding: 0 !important; border: 0; background: transparent; box-shadow: none; }
+  .records-page .records-panel .records-search .mantine-Input-input { background: var(--color-paper); }
+  .records-page .records-panel .record-list > .record-day-heading { padding: 16px 4px 8px; border: 0; }
+  .records-page .records-panel .record-list > .record-day-heading:first-child { padding-top: 8px; }
+  .records-page .records-panel .record-list > .record-row { padding: 12px 16px; border-bottom: 1px solid var(--color-line); background: var(--color-paper); }
+  .records-page .records-panel .record-list > .record-day-heading + .record-row,
+  .records-page .records-panel .record-list > .record-row:first-child { border-radius: 16px 16px 0 0; }
+  .records-page .records-panel .record-list > .record-row:has(+ .record-day-heading),
+  .records-page .records-panel .record-list > .record-row:has(+ .record-month-heading),
+  .records-page .records-panel .record-list > .record-row:last-child { border-bottom: 0; border-radius: 0 0 16px 16px; }
+  .records-page .records-panel .record-list > .record-day-heading + .record-row:has(+ .record-day-heading),
+  .records-page .records-panel .record-list > .record-day-heading + .record-row:has(+ .record-month-heading),
+  .records-page .records-panel .record-list > .record-day-heading + .record-row:last-child { border-radius: 16px; }
+  .records-page .records-summary { padding-bottom: 0; border-bottom: 0; }
+}
+@media (max-width: 920px) {
+  .records-page .records-panel .records-calendar > :first-child { padding: 8px; border-radius: 16px; background: var(--color-paper); }
+}
+
+/* ── 分析頁的花在哪裡：每列「圖示｜名稱｜金額」一行，其他資訊對齊名稱 ── */
+.analysis-page .spending-row-main:has(> .category-tile) { flex-wrap: nowrap; gap: 12px; }
+.analysis-page .spending-row-main:has(> .category-tile) > .spending-row-name { flex: 1 1 auto; flex-basis: auto; }
+.analysis-page .spending-row-main:has(> .category-tile) > .spending-row-figures { margin-left: 0; }
+.analysis-page .spending-list > .spending-row:has(> .spending-row-main > .category-tile) > :not(.spending-row-main) { margin-left: 44px; }
+@media (max-width: 640px) {
+  .analysis-page .spending-row-figures { gap: 8px; }
+  .analysis-page .spending-row-figures small { font-size: 12px; }
+}

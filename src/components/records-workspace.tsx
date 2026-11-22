@@ -10,11 +10,10 @@ import { MonthSwitcher } from "@/components/month-switcher";
 import { plainAmount, shortDate, taipeiToday as today } from "@/lib/format";
 import type { Schemas } from "@/contracts";
 import { DetailReturnContext, RecordRow, recordKey } from "@/components/record-row";
-import { RecordsCalendar } from "@/components/records-calendar";
+import { RecordsCalendar, dayTitle } from "@/components/records-calendar";
 import { RecordsPager } from "@/components/records-pager";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation-guard";
 import { categorySelectData } from "@/lib/categories";
-import { detailHref } from "@/lib/detail-return";
 import { recordsChannelFilters, recordsChannelLabel, type RecordsChannelFilter } from "@/lib/entry-channel";
 import { finishRecordsRestart, isRecordsRestartPending, recordsRestartVersion, subscribeRecordsRestart } from "@/lib/records-restart";
 
@@ -44,12 +43,16 @@ function recordCountText(page: WorkspaceData, recordType: string) {
   return `${page.count} 筆（消費 ${page.counts.expense} 筆、退款 ${page.counts.refund} 筆）`;
 }
 
-function RecordList({ items, onEdit }: { items: RecordItem[]; onEdit: (transactionId: string) => void }) {
+function RecordList({ items }: { items: RecordItem[] }) {
   const groups = groupByMonth(items);
   const showMonths = groups.length > 1;
   return <div className="record-list">{groups.map((group) => <Fragment key={group.month}>
     {showMonths && <h2 className="record-month-heading">{formatLedgerMonth(group.month)}</h2>}
-    {group.items.map((item) => <RecordRow key={recordKey(item)} item={item} onEdit={onEdit} />)}
+    {group.items.map((item, index) => <Fragment key={recordKey(item)}>
+      {/* 同一天的紀錄排在一起，日期只在每天第一筆前寫一次，列裡不再重複。 */}
+      {recordDate(item) !== recordDate(group.items[index - 1] ?? ({} as RecordItem)) && <h3 className="record-day-heading">{dayTitle(recordDate(item))}</h3>}
+      <RecordRow item={item} />
+    </Fragment>)}
   </Fragment>)}</div>;
 }
 
@@ -307,7 +310,6 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
     return () => { window.clearTimeout(timer); save(); element.removeEventListener("scroll", remember); window.removeEventListener("scroll", remember); };
   }, [current, listKey, requestKey, cursorList, pageIndex, selectedDate, userId]);
 
-  const openEdit = (id: string) => router.push(detailHref(id, pageUrl, { edit: true }));
 
   const navigatePage = (page: number, cursor?: string) => {
     pageNavigation.current = true;
@@ -370,10 +372,10 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
       <DetailReturnContext.Provider value={pageUrl}>
       <div className="workbench-scroll records-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="紀錄清單">
         {!current ? !error && <Stack role="status" aria-label="正在載入紀錄"><Skeleton height={56} /><Skeleton height={56} /></Stack>
-          : view === "calendar" && month ? <RecordsCalendar month={month} today={serverToday} days={current.days ?? []} completeItems={pageIndex === 0 && !current.nextCursor ? current.items : undefined} filterKey={requestKey} selected={selectedDate} onSelect={setPickedDate} onEdit={openEdit} onAddEntry={openEntryOn} />
+          : view === "calendar" && month ? <RecordsCalendar month={month} today={serverToday} days={current.days ?? []} completeItems={pageIndex === 0 && !current.nextCursor ? current.items : undefined} filterKey={requestKey} selected={selectedDate} onSelect={setPickedDate} onAddEntry={openEntryOn} />
           : !current.items.length && current.count > 0 && pageIndex > 0 ? <p>此頁已沒有紀錄，請回第一頁查看。</p>
           : !current.items.length ? <div className="empty-state"><h2>沒有符合條件的紀錄</h2><p>換個月份、清除條件，或直接記下一筆。</p><div className="records-empty-actions"><Button variant="light" color="ledger" type="button" onClick={() => { setMonth(""); setDateRange(null); setRecordType(""); setCategoryId(""); setExact({}); setPaymentSourceId(""); setChannel(""); setQuery(""); }}>清除條件</Button>{!readOnly && <Button variant="default" type="button" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></div>
-          : <RecordList items={current.items} onEdit={openEdit} />}
+          : <RecordList items={current.items} />}
       </div>
       </DetailReturnContext.Provider>
       {view === "list" && summary && <RecordsPager label="紀錄分頁" page={pageIndex} count={summary.count} hasNext={Boolean(current?.nextCursor)} busy={updating} onPrevious={() => navigatePage(pageIndex - 1)} onNext={() => { if (current?.nextCursor) navigatePage(pageIndex + 1, current.nextCursor); }} onFirst={() => navigatePage(0)} />}

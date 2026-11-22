@@ -995,7 +995,7 @@ Then(
   },
 );
 
-// 開啟所有紀錄並點選該列的「修改」，等待進入明細頁。
+// 列上沒有修改按鈕（2026-11-22）：開啟所有紀錄、點該列進明細頁，再按明細頁的「修改」。
 When(
   '{string} 在所有紀錄點選 {string} 的修改',
   async ({ world }: { world: FrontendWorld }, userName: string, title: string) => {
@@ -1006,11 +1006,28 @@ When(
     await page.goto("/records");
     await settle(page);
     const row = page.locator(".record-row").filter({ has: page.getByText(title, { exact: true }) });
-    await row.getByRole("button", { name: `修改${title}`, exact: true }).click();
+    await row.getByRole("link", { name: title, exact: true }).click();
     await page.waitForURL((url) => url.pathname === `/records/${transaction.id}`);
     await settle(page);
+    await page.getByRole("button", { name: "修改", exact: true }).click();
+    await expect(page.getByRole("button", { name: "儲存", exact: true })).toBeVisible();
   },
 );
+
+Then('所有紀錄的 {string} 列沒有 {string} 按鈕', async ({ world }: { world: FrontendWorld }, title: string, button: string) => {
+  // 這句可以緊接在 Given 之後，還沒開過頁面；沒有目前使用者時用情境裡唯一的使用者。
+  const users = Object.keys(world.users);
+  const userName = world.currentUserName ?? (users.length === 1 ? users[0] : undefined);
+  assert.ok(userName, "無法判斷要用哪位使用者開啟所有紀錄");
+  world.currentUserName = userName;
+  const page = await world.pageFor(userName);
+  await page.goto("/records");
+  await settle(page);
+  const row = page.locator(".records-panel .record-row").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("link", { name: title, exact: true })).toHaveAttribute("href", /^\/records\//);
+  await expect(row.getByRole("button", { name: new RegExp(button) })).toHaveCount(0);
+});
 
 Then('明細頁開啟 {string} 的編輯表單', async ({ world }: { world: FrontendWorld }, title: string) => {
   const page = world.page;
@@ -1397,9 +1414,14 @@ Given('{string} 從 {string} 開啟 {string} 的明細頁', async ({ world }: { 
 });
 
 Given('{string} 從 {string} 點選 {string} 的修改', async ({ world }: { world: FrontendWorld }, userName: string, from: string, title: string) => {
-  await openDetailFrom(world, userName, from, title, async (page) => {
-    await page.getByRole("button", { name: `修改${title}`, exact: true }).click();
+  await openDetailFrom(world, userName, from, title, async (page, id) => {
+    await page.locator(`main a[href^="/records/${id}?"]:visible`).first().click();
   });
+  // 列上沒有修改按鈕：進明細頁後再按「修改」，返回目標要保留。
+  const page = world.page;
+  await page.getByRole("button", { name: "修改", exact: true }).click();
+  await expect(page.getByRole("button", { name: "儲存", exact: true })).toBeVisible();
+  assert.ok(new URL(page.url()).searchParams.get("from"), `開始修改後明細網址應保留返回目標：${page.url()}`);
 });
 
 Given('{string} 以返回目標 {string} 開啟 {string} 的明細頁', async ({ world }: { world: FrontendWorld }, userName: string, from: string, title: string) => {

@@ -28,8 +28,9 @@ export class NarrowLayoutPage {
   }
 
   operationButtonsFor(path: string): Locator {
+    // 所有紀錄的列沒有按鈕（2026-11-22），操作是整列連到明細頁，所以量整列。
     if (path === PAGE_PATHS["所有紀錄"]) {
-      return this.page.locator(".records-panel .record-list .record-row .row-actions button");
+      return this.page.locator(".records-panel .record-list .record-row:has(.record-main a)");
     }
     if (path === PAGE_PATHS["往來款"]) {
       return this.page.locator(".debt-row button");

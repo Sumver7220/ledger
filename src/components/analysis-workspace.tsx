@@ -220,7 +220,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
           <section className="panel analysis-summary" aria-label="支出摘要">
             <div className="budget-figures">
               {/* 這頁問的是整段範圍，範圍內支出是主角；最近一個月是次要數字。 */}
-              <div className="budget-figure"><span className="budget-figure-label">範圍內支出</span><strong className="analysis-figure-value">{signedNtd(current.totals.expense)}</strong><p>收入 {ntd(current.totals.income)}・淨收支 {signedNtd(current.totals.net)}</p></div>
+              <div className="budget-figure"><span className="budget-figure-label">範圍內支出</span><strong className="analysis-figure-value">{signedNtd(current.totals.expense)}</strong><p>收入 {ntd(current.totals.income)}・結餘 {signedNtd(current.totals.net)}</p></div>
               <div className="budget-figure"><span className="budget-figure-label">{monthWord(current.comparison.month)}支出</span><strong className="analysis-figure-secondary">{signedNtd(current.comparison.expense)}</strong><ComparisonNote comparison={current.comparison} asOf={current.asOf} onOpenMonth={onOpenMonth} /></div>
             </div>
           </section>
@@ -249,7 +249,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
             <h2>各月明細</h2>
             <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="月份比較表">
               <table className="analysis-table">
-                <thead><tr><th scope="col">月份</th><th scope="col">支出</th><th scope="col">收入</th><th scope="col">淨收支</th><th scope="col">最高支出分類</th></tr></thead>
+                <thead><tr><th scope="col">月份</th><th scope="col">支出</th><th scope="col">收入</th><th scope="col">結餘</th><th scope="col">最高支出分類</th></tr></thead>
                 <tbody>{current.monthly.map((month) => {
                   const top = [...month.byCategory].sort((a, b) => b.expense - a.expense)[0];
                   return <tr key={month.month}>

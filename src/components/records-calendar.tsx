@@ -32,7 +32,7 @@ export function dayTitle(date: string) {
  * 所有紀錄的月曆檢視（002）：日期格顯示當天支出與收入，點日期在同一頁列出當天紀錄。
  * 金額只讀後端完整月份的 days；選中日期的明細另查有上限的分頁。
  */
-export function RecordsCalendar({ month, today, days, completeItems, filterKey, selected, onSelect, onEdit, onAddEntry }: {
+export function RecordsCalendar({ month, today, days, completeItems, filterKey, selected, onSelect, onAddEntry }: {
   month: string;
   today: string;
   days: DailyTotals[];
@@ -40,7 +40,6 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
   filterKey: string;
   selected: string;
   onSelect: (date: string) => void;
-  onEdit: (transactionId: string) => void;
   onAddEntry: (date: string) => void;
 }) {
   const readOnly = useReadOnly();
@@ -84,9 +83,9 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
     <section className="calendar-day-detail" aria-label="當天紀錄" aria-live="polite">
       <div className="calendar-day-head"><h2>{dayTitle(selected)}</h2>{headParts.length > 0 && <span>{headParts.join("・")}</span>}</div>
       {dayItems ? dayItems.length
-        ? <div className="record-list">{dayItems.map((item) => <RecordRow key={recordKey(item)} item={item} onEdit={onEdit} />)}</div>
+        ? <div className="record-list">{dayItems.map((item) => <RecordRow key={recordKey(item)} item={item} />)}</div>
         : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3>{!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>}</div>
-        : <RecordsDayList key={`${filterKey}|${selected}`} filterKey={filterKey} selected={selected} onEdit={onEdit} onAddEntry={onAddEntry} />}
+        : <RecordsDayList key={`${filterKey}|${selected}`} filterKey={filterKey} selected={selected} onAddEntry={onAddEntry} />}
     </section>
   </div>;
 }

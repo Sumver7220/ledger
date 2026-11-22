@@ -599,9 +599,10 @@ Then("長名稱的支出在列表中換行顯示，沒有被截斷或溢出", as
   assert.ok(geometry.right <= geometry.listRight + 1, "長名稱超出列表容器右緣");
 });
 
-// T323 `列表每一列都顯示金額、項目或對象、日期與狀態`
-// 以頁面對應的權威 API 作為逐列期望值，確認畫面完整呈現金額、名稱、日期與狀態。
-Then("列表每一列都顯示金額、項目或對象、日期與狀態", async ({ world }: { world: FrontendWorld }) => {
+// T323 `列表每一列都顯示金額、項目或對象與狀態，並排在所屬日期標題下`
+// 以頁面對應的權威 API 作為逐列期望值：所有紀錄的日期由前面最近的日期標題提供，列內不重複；
+// 交易只有已對帳才標示，往來列照常標示狀態。往來款頁維持列內日期。
+Then("列表每一列都顯示金額、項目或對象與狀態，並排在所屬日期標題下", async ({ world }: { world: FrontendWorld }) => {
   const page = world.page;
   const layout = new NarrowLayoutPage(page);
   const path = new URL(page.url()).pathname;
@@ -616,26 +617,34 @@ Then("列表每一列都顯示金額、項目或對象、日期與狀態", async
     await rows.first().waitFor({ state: "visible" });
     assert.equal(await rows.count(), expectedItems.length, "所有紀錄畫面列數與 GET /records 不一致");
 
-    const statusLabels: Record<string, string> = { unreconciled: "未對帳", reconciled: "已對帳" };
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+    const dayTitle = (date: string) => `${shortDate(date)}（${weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()]}）`;
+    // 依畫面順序記下每一列前面最近的日期標題。
+    const headingOfRow = await page.locator(".records-panel .record-list").evaluate((list) => {
+      let heading = "";
+      return [...list.children].flatMap((child) => {
+        if (child.classList.contains("record-day-heading")) { heading = child.textContent ?? ""; return []; }
+        return child.classList.contains("record-row") ? [{ text: (child as HTMLElement).innerText, heading }] : [];
+      });
+    });
     for (const item of expectedItems) {
       const isDebt = item.recordType === "debt";
       const record = isDebt ? item.debt : item.transaction;
       assert.ok(record, `紀錄列 ${item.recordType} 缺少摘要`);
       const name = isDebt ? record.counterparty.name : record.title;
-      const date = shortDate(isDebt ? record.occurredOn : record.transactionDate);
-      const row = rows.filter({ has: page.getByText(name, { exact: true }) }).filter({ hasText: date });
-      assert.equal(await row.count(), 1, `畫面中找不到唯一的「${name}」列`);
-
-      const text = (await row.innerText()).replace(/\s+/g, " ").trim();
+      const date = isDebt ? record.occurredOn : record.transactionDate;
       const amount = isDebt ? formatAmount(record.originalAmount) : `${record.kind === "income" ? "+" : "−"}${formatAmount(record.amount)}`;
-      const status = isDebt ? (record.status === "settled" ? "已結清" : record.overdue ? "已逾期" : "未結清") : statusLabels[record.reconciliationStatus];
-      assert.ok(status, `紀錄「${name}」有未支援的狀態`);
-      assert.ok(text.includes(name), `「${name}」列沒有顯示項目/對象`);
-      assert.ok(text.includes(date), `「${name}」列沒有顯示日期 ${date}`);
-      assert.ok(text.includes(amount), `「${name}」列金額與 GET /records 不一致，預期 ${amount}`);
-      const statusLabel = row.getByText(status, { exact: true });
-      assert.equal(await statusLabel.count(), 1, `「${name}」列應恰好顯示狀態「${status}」`);
-      assert.ok(await statusLabel.isVisible(), `「${name}」列的狀態「${status}」不可見`);
+      const matches = headingOfRow.filter((row) => row.text.split(/\n/).some((line) => line.trim() === name) && row.text.includes(amount) && row.heading === dayTitle(date));
+      assert.equal(matches.length, 1, `畫面中找不到唯一排在「${dayTitle(date)}」下的「${name}」列`);
+      const text = matches[0]!.text.replace(/\s+/g, " ").trim();
+      assert.ok(!text.includes(shortDate(date)), `「${name}」列不應在列內重複日期`);
+      if (isDebt) {
+        const status = record.status === "settled" ? "已結清" : record.overdue ? "已逾期" : "未結清";
+        assert.ok(text.includes(status), `「${name}」列應顯示狀態「${status}」`);
+      } else {
+        assert.ok(!text.includes("未對帳"), `「${name}」列不應標示未對帳`);
+        assert.equal(text.includes("已對帳"), record.reconciliationStatus === "reconciled", `「${name}」列的已對帳標示與 GET /records 不一致`);
+      }
     }
     return;
   }

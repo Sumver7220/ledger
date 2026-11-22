@@ -481,10 +481,10 @@ Then(
   },
 );
 
-// T467 `分析頁 {月份}的支出、收入與淨收支和 {總覽月份}總覽相同`
+// T467 `分析頁 {月份}的支出、收入與結餘和 {總覽月份}總覽相同`
 // 比對分析 API 指定月份的月總計與該月總覽權威 totals。
 Then(
-  '分析頁 {month}的支出、收入與淨收支和 {month}總覽相同',
+  '分析頁 {month}的支出、收入與結餘和 {month}總覽相同',
   async (
     { world }: { world: FrontendWorld },
     analysisMonthLabel: string,
@@ -529,7 +529,7 @@ Then(
     }
 
     const comparisonTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', { name: '淨收支', exact: true }),
+      has: page.getByRole('columnheader', { name: '結餘', exact: true }),
     });
     await expect(comparisonTable).toBeVisible();
     const headers = await comparisonTable.getByRole('columnheader').allTextContents();
@@ -537,7 +537,7 @@ Then(
       month: headers.findIndex((header) => header.trim() === '月份'),
       expense: headers.findIndex((header) => header.trim() === '支出'),
       income: headers.findIndex((header) => header.trim() === '收入'),
-      net: headers.findIndex((header) => header.trim() === '淨收支'),
+      net: headers.findIndex((header) => header.trim() === '結餘'),
     };
     assert.ok(Object.values(indexes).every((index) => index >= 0),
       `分析月份表缺少必要欄位：${headers.join('、')}`);
@@ -576,7 +576,7 @@ Then(
     await expect(cards).toBeVisible();
     // 項目名稱是畫面上的文字：本月寫「本月支出」，其他月份寫「10 月支出」。
     const fields: Array<[RegExp, { key: 'expense' | 'income' | 'net'; prefix: string }]> = [
-      [/淨收支$/, { key: 'net', prefix: 'NT$ ' }],
+      [/結餘$/, { key: 'net', prefix: 'NT$ ' }],
       [/支出$/, { key: 'expense', prefix: '−NT$ ' }],
       [/收入$/, { key: 'income', prefix: '+NT$ ' }],
     ];
@@ -1512,16 +1512,65 @@ When(
   },
 );
 
-// T454 `總覽註明 "{說明}"`
-// 確認指定說明出現在本月淨收支摘要卡內，與淨收支數值相鄰。
+// 2026-11-22 改版：結餘（原淨收支）的說明收在 ⓘ，平常不直接顯示。
 Then(
-  '總覽註明 {string}',
+  '結餘旁沒有直接顯示 {string}',
   async ({ world }: { world: FrontendWorld }, explanation: string) => {
     const page = await world.pageFor(world.currentUserName!);
-    const netCard = page.locator('.overview-financial-item')
-      .filter({ hasText: '淨收支' });
+    const netCard = page.locator('.overview-financial-item').filter({ hasText: '結餘' });
     await expect(netCard).toHaveCount(1);
-    await expect(netCard).toContainText(explanation);
+    expect(await netCard.innerText()).not.toContain(explanation);
+    await expect(netCard.getByRole('button', { name: /結餘/ })).toBeVisible();
+  },
+);
+
+When(
+  '{string} 打開 {string} 的說明',
+  async ({ world }: { world: FrontendWorld }, userName: string, item: string) => {
+    const page = await world.pageFor(userName);
+    await page.getByRole('button', { name: new RegExp(`${item}怎麼算`) }).click();
+  },
+);
+
+Then(
+  '說明顯示 {string}',
+  async ({ world }: { world: FrontendWorld }, explanation: string) => {
+    const page = await world.pageFor(world.currentUserName!);
+    await expect(page.locator('.info-tip-body').filter({ hasText: explanation })).toBeVisible();
+  },
+);
+
+// 每天可花 =（budget.remaining − monthPendingTotal）÷ 本月含今天剩餘天數，捨去小數，下限 0。
+Then(
+  '總覽顯示每天可花 {amount}',
+  async ({ world }: { world: FrontendWorld }, amount: number) => {
+    const page = await world.pageFor(world.currentUserName!);
+    const daily = page.locator('.budget-daily');
+    await expect(daily).toBeVisible();
+    await expect(daily.locator('strong')).toHaveText(`NT$ ${new Intl.NumberFormat('zh-TW').format(amount)}`);
+    const month = new URL(page.url()).searchParams.get('month');
+    const overview = await world.api<{
+      month: string;
+      budget: { remaining: number | null };
+      actionItems: { monthPendingTotal: number };
+      debtSummary: { asOf: string };
+    }>('GET', '/overview', month ? { query: { month } } : {}, world.currentUserName!);
+    assert.equal(overview.status, 200, `讀取總覽失敗（${overview.status}）`);
+    const { budget, actionItems, debtSummary } = overview.body;
+    const today = debtSummary.asOf;
+    const lastDay = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate();
+    const daysLeft = lastDay - Number(today.slice(8, 10)) + 1;
+    assert.ok(budget.remaining !== null, '總覽沒有預算剩餘，不應顯示每天可花');
+    assert.equal(Math.max(0, Math.floor((budget.remaining - actionItems.monthPendingTotal) / daysLeft)), amount, '每天可花與權威狀態不符');
+  },
+);
+
+Then(
+  '總覽沒有每天可花',
+  async ({ world }: { world: FrontendWorld }) => {
+    const page = await world.pageFor(world.currentUserName!);
+    await expect(page.getByRole('region', { name: '支出與預算', exact: true })).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByText('每天可花')).toHaveCount(0);
   },
 );
 

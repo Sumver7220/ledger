@@ -13,6 +13,8 @@ import { budgetLine } from "@/domain/budget-metrics";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
 import { OverviewSpending } from "@/components/overview-spending";
+import { CategoryTile } from "@/components/category-tile";
+import { InfoTip } from "@/components/info-tip";
 
 type Overview = Schemas["Overview"];
 type Period = Overview["actionItems"]["fixedPeriods"][number];
@@ -28,6 +30,23 @@ function DueText({ due, today }: { due: string; today: string }) {
   return <span>{shortDate(due)}・{days === 0 ? "今天到期" : `還有 ${days} 天`}</span>;
 }
 
+// 預算環：已花（實心）接著固定與分期待入帳（淡色），「今天」是軌道上的小點，和花費進度對照。
+const RING_RADIUS = 86;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+function BudgetRing({ spentPercent, pendingPercent, todayPercent }: { spentPercent: number; pendingPercent: number; todayPercent: number | null }) {
+  const spent = Math.min(100, Math.max(0, spentPercent));
+  const pending = Math.min(100 - spent, Math.max(0, pendingPercent));
+  const arc = (percent: number) => (percent / 100) * RING_LENGTH;
+  const todayAngle = todayPercent === null ? null : (todayPercent / 100) * 2 * Math.PI;
+  return <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <circle className="budget-ring-track" cx="100" cy="100" r={RING_RADIUS} />
+    {pending > 0 && <circle className="budget-ring-pending" cx="100" cy="100" r={RING_RADIUS} strokeDasharray={`${arc(pending)} ${RING_LENGTH}`} strokeDashoffset={-arc(spent)} />}
+    {spent > 0 && <circle className="budget-ring-spent" cx="100" cy="100" r={RING_RADIUS} strokeDasharray={`${arc(spent)} ${RING_LENGTH}`} />}
+    {todayAngle !== null && <circle className="budget-ring-today" r="4" cx={100 + RING_RADIUS * Math.cos(todayAngle)} cy={100 + RING_RADIUS * Math.sin(todayAngle)} />}
+  </svg>;
+}
+
 function PeriodRow({ period, today, expanded, onToggle, onPosted }: {
   period: Period;
   today: string;
@@ -37,6 +56,7 @@ function PeriodRow({ period, today, expanded, onToggle, onPosted }: {
 }) {
   const readOnly = useReadOnly();
   return <article className="action-row">
+    <CategoryTile names={[period.planName, period.planKind === "installment" ? "分期" : "固定"]} />
     <div className="action-row-main">
       <strong>{period.planName}</strong>
       <span className="action-row-kind">{period.planKind === "installment" ? `分期第 ${period.sequence} 期` : "固定支出"}</span>
@@ -115,6 +135,10 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   const hasActionItems = periods.length > 0 || reviewCount > 0;
   const expenseText = !current ? placeholder : spent < 0 ? `退款超出 ${ntd(spent)}` : `${spent > 0 ? "−" : ""}${ntd(spent)}`;
   const elapsedDays = isCurrentMonth && today ? Number(today.slice(8, 10)) : null;
+  // 每天可花：預算剩餘先扣掉本月還沒入帳的固定與分期，再平均到含今天的剩餘天數；只在本月且有預算時顯示。
+  const dailyAllowance = current && remaining !== null && elapsedDays
+    ? Math.max(0, Math.floor((remaining - current.actionItems.monthPendingTotal) / (daysInMonth(month) - elapsedDays + 1)))
+    : null;
 
   return <main id="main-content" tabIndex={-1} className="page-wrap overview-page">
     <div className="page-heading">
@@ -127,60 +151,63 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
       <Button variant="default" onClick={() => { setLoadError(""); setRetryCount((count) => count + 1); }}>重試</Button>
     </div>}
 
+    {current?.totals.refundExceedsExpense && <p className="callout warning">退款超過當月消費：消費 {ntd(current.totals.grossExpense)}、退款 {ntd(current.totals.refunds)}，淨額 <strong className="expense">−{ntd(current.totals.expense)}</strong></p>}
+
+    <div className="overview-grid">
     <section className="panel budget-overview-panel" aria-label="支出與預算" aria-busy={!current && !failed}>
-      <div className="budget-figures">
-        <div className="budget-figure">
-          <h2><Link href={`/records?month=${month}&recordType=expense`}>{monthWord}支出</Link></h2>
-          <span className="budget-expense-value">{expenseText}</span>
-          <p>已記錄消費，扣除退款</p>
-        </div>
+      <div className="budget-hero">
         <div className="budget-figure budget-figure-remaining">
-          {current && totalBudget !== null ? <>
-            <h2>{remaining !== null && remaining < 0 ? "超支" : "預算剩餘"}</h2>
-            <span className={`budget-remaining-value${remaining !== null && remaining < 0 ? " expense" : ""}`}>{remaining === null ? "—" : ntd(remaining)}</span>
-            <p>{totalBudget === 0 ? `${monthWord}預算為 NT$ 0` : `預算 ${ntd(totalBudget)}`}</p>
-            {current.actionItems.monthPendingTotal > 0 && <p className="budget-pending">另有 {ntd(current.actionItems.monthPendingTotal)} 固定與分期{monthWord}待入帳</p>}
-          </> : current ? <>
-            <h2>預算剩餘</h2>
-            <p className="budget-unset">尚未設定{isCurrentMonth ? "" : " "}{monthWord}支出預算</p>
-            <Link className="text-link" href={`/budgets/${month}`}>設定預算 →</Link>
-          </> : <>
-            <h2>預算剩餘</h2>
-            <span className="budget-remaining-value">{placeholder}</span>
-          </>}
+          <div className="budget-ring-box">
+            {current && totalBudget !== null
+              ? <div className="budget-ring" role="progressbar" aria-label={`${monthWord}預算使用比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(budgetProgress)} aria-valuetext={spent > totalBudget ? `已超支 ${ntd(spent - totalBudget)}` : spent < 0 ? "退款超過消費，預算使用為 0%" : totalBudget === 0 ? "本月預算為 0，沒有支出" : `${usageRatio ?? Math.round(budgetProgress)}% 已使用${elapsedDays ? `，本月已過 ${elapsedDays} 天` : ""}`}>
+                <span className={spent > totalBudget ? "over" : ""}>
+                  <BudgetRing spentPercent={budgetProgress} pendingPercent={totalBudget > 0 ? (current.actionItems.monthPendingTotal / totalBudget) * 100 : 0} todayPercent={elapsedDays ? (elapsedDays / daysInMonth(month)) * 100 : null} />
+                </span>
+              </div>
+              : <div className="budget-ring" aria-hidden="true"><span><BudgetRing spentPercent={0} pendingPercent={0} todayPercent={null} /></span></div>}
+            <div className="budget-ring-center">
+              {current && totalBudget !== null ? <>
+                <h2>{remaining !== null && remaining < 0 ? "超支" : "預算剩餘"}</h2>
+                <span className={`budget-remaining-value${remaining !== null && remaining < 0 ? " expense" : ""}`}>{remaining === null ? "—" : ntd(remaining)}</span>
+                <p>{totalBudget === 0 ? `${monthWord}預算為 NT$ 0` : `預算 ${ntd(totalBudget)}`}</p>
+              </> : current ? <>
+                <h2>預算剩餘</h2>
+                <p className="budget-unset">尚未設定{isCurrentMonth ? "" : " "}{monthWord}支出預算</p>
+                <Link className="text-link" href={`/budgets/${month}`}>設定預算</Link>
+              </> : <>
+                <h2>預算剩餘</h2>
+                <span className="budget-remaining-value">{placeholder}</span>
+              </>}
+            </div>
+          </div>
+          {current && totalBudget !== null && current.actionItems.monthPendingTotal > 0 && <p className="budget-pending"><i aria-hidden="true" />另有 {ntd(current.actionItems.monthPendingTotal)} 固定與分期{monthWord}待入帳</p>}
+        </div>
+
+        <div className="budget-stats">
+          <div className="budget-figure budget-spent">
+            <h2><i className="budget-dot" aria-hidden="true" /><Link href={`/records?month=${month}&recordType=expense`}>{monthWord}支出</Link></h2>
+            <span className="budget-expense-value">{expenseText}</span>
+            <InfoTip label={`${monthWord}支出怎麼算`}>已記錄的消費，扣除退款。固定與分期記下後才算進來。</InfoTip>
+          </div>
+          {dailyAllowance !== null && <div className="budget-daily"><span>每天可花</span><strong>{ntd(dailyAllowance)}</strong></div>}
+          <section className="overview-financial-strip" aria-label="收入與結餘" aria-busy={!current && !failed}>
+            <Link className="overview-financial-item" href={`/records?month=${month}&recordType=income`}>
+              <span>{monthWord}收入</span><strong className="income">{current ? `${income > 0 ? "+" : ""}${ntd(income)}` : placeholder}</strong>
+            </Link>
+            <div className="overview-financial-item">
+              <span>{monthWord}結餘</span>
+              <InfoTip label={`${monthWord}結餘怎麼算`}>收入減支出，不是銀行餘額或可動用資金。</InfoTip>
+              <strong className={net < 0 ? "expense" : ""}>{current ? `${net < 0 ? "−" : ""}${ntd(net)}` : placeholder}</strong>
+            </div>
+          </section>
+          {current && totalBudget !== null && <Link className="text-link budget-manage" href={`/budgets/${month}`}>管理預算</Link>}
         </div>
       </div>
-      {current && totalBudget !== null && <>
-        <div className="budget-overview-meter">
-        <div className="budget-overview-progress" role="progressbar" aria-label={`${monthWord}預算使用比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(budgetProgress)} aria-valuetext={spent > totalBudget ? `已超支 ${ntd(spent - totalBudget)}` : spent < 0 ? "退款超過消費，預算使用為 0%" : totalBudget === 0 ? "本月預算為 0，沒有支出" : `${Math.round(budgetProgress)}% 已使用`}>
-          <span className={spent > totalBudget ? "over" : ""} style={{ width: `${budgetProgress}%` }} />
-        </div>
-        {/* 「今天」刻度：本月已過天數占當月天數的位置，和花費進度直接對照；文字說明已在下方，刻度不朗讀。 */}
-        {elapsedDays && <i className="budget-overview-today" aria-hidden="true" style={{ left: `${(elapsedDays / daysInMonth(month)) * 100}%` }} />}
-        </div>
-        <div className="budget-overview-foot">
-          <span>{spent < 0 ? "退款超過當月消費，預算使用以 0% 顯示" : spent > totalBudget ? `超出預算 ${ntd(spent - totalBudget)}` : totalBudget === 0 ? `${monthWord}預算為 0，目前沒有支出` : `${usageRatio ?? Math.round(budgetProgress)}% 已使用${elapsedDays ? `・本月已過 ${elapsedDays} 天` : ""}`}</span>
-          <Link className="text-link" href={`/budgets/${month}`}>管理預算 →</Link>
-        </div>
-      </>}
     </section>
 
     <OverviewSpending key={month} month={month} monthWord={monthWord} />
 
-    <section className="overview-financial-strip" aria-label="收入與淨收支" aria-busy={!current && !failed}>
-      <Link className="overview-financial-item" href={`/records?month=${month}&recordType=income`}>
-        <span>{monthWord}收入</span><strong className="income">{current ? `${income > 0 ? "+" : ""}${ntd(income)}` : placeholder}</strong>
-      </Link>
-      <div className="overview-financial-item">
-        <span>{monthWord}淨收支</span>
-        <strong className={net < 0 ? "expense" : ""}>{current ? `${net < 0 ? "−" : ""}${ntd(net)}` : placeholder}</strong>
-        <small>收入減支出，不是銀行餘額或可動用資金</small>
-      </div>
-    </section>
-
-    {current?.totals.refundExceedsExpense && <p className="callout warning">退款超過當月消費：消費 {ntd(current.totals.grossExpense)}、退款 {ntd(current.totals.refunds)}，淨額 <strong className="expense">−{ntd(current.totals.expense)}</strong></p>}
-
-    <section className="panel action-panel" aria-label="需要處理"><div className="section-title"><h2>需要處理</h2><span className="muted">近 7 天內與已逾期</span></div>
+    <section className="panel action-panel" aria-label="需要處理"><div className="section-title"><h2>需要處理</h2>{hasActionItems && <span className="muted">{periods.length + (reviewCount > 0 ? 1 : 0)} 項</span>}</div>
       {notice && <p className="form-success action-notice" role="status">{notice}</p>}
       {!current ? <p className="loading-state" role="status">{failed ? "總覽資料載入失敗" : "正在載入總覽…"}</p> : !hasActionItems ? <p className="action-empty">目前沒有需要處理的事項</p> : <div className="action-list">
         {periods.map((period) => {
@@ -190,18 +217,21 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
             onPosted={(message) => { setOpenPeriod(null); setNotice(message); window.dispatchEvent(new Event("ledger:updated")); }} />;
         })}
         {!readOnly && reviewCount > 0 && <Link className="action-row" href="/reconcile">
+          <CategoryTile names={["帳單"]} />
           <div className="action-row-main"><strong>帳單待確認</strong><span>{reviewCount} 列還沒處理</span></div>
-          <span className="action-row-go">前往對帳 →</span>
+          <span className="action-row-go">前往對帳</span>
         </Link>}
       </div>}
     </section>
+    </div>
 
     <div className="records-layout overview-detail-grid">
-      <section className="panel recent-panel"><div className="section-title"><h2>最近的紀錄</h2><Link className="text-link" href={`/records?month=${month}`}>查看全部 →</Link></div>
+      <section className="panel recent-panel"><div className="section-title"><h2>最近的紀錄</h2><Link className="text-link" href={`/records?month=${month}`}>查看全部</Link></div>
         {!current ? <p className="loading-state" role="status">{failed ? "紀錄載入失敗" : "正在載入紀錄…"}</p>
           : !current.recentTransactions.length ? <div className="empty-state"><h3>{monthWord}還沒有紀錄</h3><p>記下第一筆後，這裡會列出最近的變化。</p>{!readOnly && <Button variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div>
           : <div className="record-list">{current.recentTransactions.map((item) => <Link className="record-row" href={detailHref(item.transactionId, `/overview?month=${month}`)} key={item.transactionId}>
-            <div className="record-main"><strong>{item.title}</strong><span>{shortDate(item.transactionDate)}・{item.category ? categoryPath(item.category) : "收入"}</span></div>
+            <CategoryTile names={[item.category?.name, item.category?.parentName, item.title]} kind={item.kind === "income" ? "income" : "expense"} />
+            <div className="record-main"><strong>{item.title}</strong><span>{item.category ? categoryPath(item.category) : "收入"}・{shortDate(item.transactionDate)}</span></div>
             <strong className={`record-amount ${item.kind === "income" ? "income" : "expense"}`}>{item.kind === "income" ? "+" : "−"}{ntd(item.amount)}</strong>
           </Link>)}</div>}
       </section>

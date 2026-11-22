@@ -6,8 +6,8 @@ export const brick: MantineColorsTuple = ["#fbf2f0", "#f1ddd8", "#e8c3ba", "#dba
 // Mantine 與自製元件共用語意色；配色與明暗模式是獨立選擇。
 // 收支仍有名稱與正負號，不以任何配色保證個人的色覺辨識結果。
 const light = {
-  bg: "#e6e9e4", paper: "#f4f5f1", ink: "#1d2520", "muted-strong": "#47524b", muted: "#535e57",
-  line: "#d6dbd4", "line-strong": "#cbd1c9", control: "#737e76",
+  bg: "#eef0ec", paper: "#ffffff", ink: "#1d2520", "muted-strong": "#47524b", muted: "#535e57",
+  line: "#dfe3dc", "line-strong": "#cbd1c9", control: "#737e76",
   primary: ledger[7], "primary-strong": ledger[8], "primary-soft": ledger[1], focus: ledger[8],
   "primary-fill": ledger[7], "primary-fill-hover": ledger[8], "on-primary": "#ffffff",
   income: "#1f5f9e", expense: "#a5481a",
@@ -33,8 +33,8 @@ const blue: MantineColorsTuple = ["#f0f4f9", "#e1e9f3", "#c8d5e6", "#a9bfd8", "#
 const berry: MantineColorsTuple = ["#fff4f6", "#fce8eb", "#f8cdd5", "#f2aebc", "#e88b9e", "#d96a80", "#bf5064", "#a13c43", "#863039", "#6b252e"];
 
 const blueLight: typeof light = {
-  bg: "#e9e4d9", paper: "#f4f0e7", ink: "#1c2636", "muted-strong": "#434c5a", muted: "#535c68",
-  line: "#dbd4c6", "line-strong": "#cdc5b4", control: "#7d7565",
+  bg: "#f1eee8", paper: "#ffffff", ink: "#1c2636", "muted-strong": "#434c5a", muted: "#535c68",
+  line: "#e4ded2", "line-strong": "#cdc5b4", control: "#7d7565",
   primary: blue[7], "primary-strong": blue[8], "primary-soft": blue[1], focus: blue[8],
   "primary-fill": blue[7], "primary-fill-hover": blue[8], "on-primary": "#ffffff",
   income: "#1f5f9e", expense: "#a54712",
