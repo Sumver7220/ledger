@@ -10,8 +10,6 @@
 .debt-notice { margin-top: 12px; color: var(--color-primary-strong); }
 .debt-loading { margin: 16px 0 4px; color: var(--color-muted); }
 .debt-empty { padding-block: 32px 16px; }
-.debt-empty h3 { margin-top: 0; }
-.debt-empty p { margin-bottom: 0; }
 .debt-list { display: flex; flex-direction: column; margin-top: 8px; }
 /* 動作放在固定寬的最右欄，每列一樣高；已結清的列留空，金額仍對齊。 */
 .debt-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 104px; align-items: center; gap: 8px 16px; padding: 16px 8px; border-bottom: 1px solid var(--color-line); border-radius: 8px; }

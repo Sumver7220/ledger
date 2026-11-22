@@ -65,5 +65,9 @@
 
 /* 段落裡的文字連結加底線，和旁邊的說明文字分得開。 */
 p .text-link { text-decoration: underline; text-underline-offset: 3px; }
-/* 空狀態：標題、一句下一步、動作，三層間距一致。 */
-.empty-state > p { margin: 4px 0 16px; color: var(--color-muted-strong); }
+/* 空狀態是 Mantine EmptyState（LedgerEmpty）：標題、一句下一步、動作，標題與說明隔 4px、動作前隔 16px。 */
+/* Mantine 依 size 把 --empty-state-gap 寫在元素 style 上，所以直接設 body 的 gap。 */
+.empty-state .mantine-EmptyState-body { gap: 4px; }
+.empty-state .mantine-EmptyState-title { margin: 0; font-size: 17px; font-weight: 600; }
+.empty-state .mantine-EmptyState-description { margin: 0; color: var(--color-muted-strong); }
+.empty-state .mantine-EmptyState-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }

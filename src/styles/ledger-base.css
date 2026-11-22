@@ -136,9 +136,6 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .overview-detail-grid .record-main { gap: 4px; }
 .overview-detail-grid .record-amount { min-width: 120px; }
 .overview-detail-grid .empty-state { padding: 24px 12px; }
-.overview-detail-grid .empty-state > span { display: none; }
-.overview-detail-grid .empty-state h3 { margin-top: 0; }
-.overview-detail-grid .empty-state p { margin-bottom: 16px; }
 .overview-detail-grid .footnote { display: block; margin: 12px 0 0; color: var(--color-muted-strong); }
 .overview-page > .footnote { margin: -8px 4px 0; }
 .transaction-page > .page-heading { margin-bottom: 12px; }
@@ -293,10 +290,8 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .overview-page .records-layout > .recent-panel { display: block; }
   .overview-page .footnote { display: block; }
   .overview-page .empty-state { padding: 16px 8px; }
-  .overview-page .empty-state > span,
   .overview-page .empty-state p,
   .overview-page .empty-state .mantine-Button-root { display: initial; }
-  .overview-page .empty-state > span { display: grid; }
   .overview-page .empty-state p { display: block; }
   .overview-page .record-row { min-height: 56px; }
   .overview-page .records-layout > .panel h2 { font-size: 17px; white-space: normal; }

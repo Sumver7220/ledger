@@ -14,7 +14,7 @@
 .budget-upcoming strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .budget-form-actions { display: flex; gap: 8px; }
 .budget-form-actions .mantine-Button-root[type="submit"] { flex: 1; }
-.budget-empty .empty-state h2 { margin: 0 0 4px; font-size: 18px; }
+.budget-empty .empty-state .mantine-EmptyState-title { font-size: 18px; }
 
 @media (max-width: 920px) {
   .budget-page .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }

@@ -9,8 +9,6 @@
 /* Mantine 預設的停用樣式對比只有 1.7:1。停用的按鈕仍要讀得到，旁邊再寫為什麼不能按。 */
 .mantine-Button-root:disabled:not([data-loading]), .mantine-Button-root[data-disabled]:not([data-loading]) { border: 1px dashed var(--color-line-strong); color: var(--color-muted-strong); background: var(--color-bg); cursor: not-allowed; }
 .records-error { margin-top: 12px; }
-.records-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.records-panel .empty-state h2 { margin: 0 0 16px; }
 /* 整列連到明細。動作欄固定寬度，沒有「修改」的列（代墊、往來）金額才會對齊。 */
 .records-panel .record-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 56px; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 0; }
 .records-panel .record-main { gap: 4px; }

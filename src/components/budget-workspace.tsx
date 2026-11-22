@@ -4,6 +4,7 @@ import { useReadOnly } from "@/components/partner-view";
 import { FocusEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import { AmountInput } from "@/components/amount-input";
 import { checkOptionalAmount } from "@/lib/amount-input";
 import { MonthSwitcher } from "@/components/month-switcher";
@@ -220,7 +221,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
         <div className="budget-form-actions"><Button type="button" variant="default" onClick={() => { setEditing(false); setFieldErrors({}); }}>取消</Button><Button type="submit" loading={busy}>{busy ? "儲存中…" : "儲存預算"}</Button></div>
       </form>
     </section> : !current.configured ? <section className="panel budget-empty page-fill">
-      <div className="empty-state"><h2>{monthLabel(month)}還沒有預算</h2>{!readOnly && <><p>可以從空白開始，或複製上月設定後再調整。</p><div className="budget-choice-buttons"><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></div></>}{!readOnly && !current.previousMonthCopyable && <small className="muted">上月沒有可複製的預算。</small>}</div>
+      <LedgerEmpty order={2} title={`${monthLabel(month)}還沒有預算`} description={!readOnly && "可以從空白開始，或複製上月設定後再調整。"} actions={!readOnly && <><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></>} note={!readOnly && !current.previousMonthCopyable && "上月沒有可複製的預算。"} />
       <div className="budget-empty-summary"><span>已使用 <strong>{signedNtd(current.total.used)}</strong></span><span>實際收入 <strong>{ntd(current.actualIncome)}</strong></span></div>
     </section> : <>
       {current.categorySumExceedsTotal && <div className="budget-callout">分類預算合計 {plainAmount(current.categoryBudgetSum)} 大於總支出預算 {plainAmount(total?.budgetAmount ?? 0)}。</div>}

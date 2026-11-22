@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, us
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronLeft, SlidersHorizontal, XIcon } from "lucide-react";
 import { Button, Pill, SegmentedControl, Select, Skeleton, Stack, TextInput } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { plainAmount, shortDate, taipeiToday as today } from "@/lib/format";
@@ -386,7 +387,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
         {!current ? !error && <Stack role="status" aria-label="正在載入紀錄"><Skeleton height={56} /><Skeleton height={56} /></Stack>
           : view === "calendar" && month ? <RecordsCalendar month={month} today={serverToday} days={current.days ?? []} completeItems={pageIndex === 0 && !current.nextCursor ? current.items : undefined} filterKey={requestKey} selected={selectedDate} onSelect={setPickedDate} onAddEntry={openEntryOn} />
           : !current.items.length && current.count > 0 && pageIndex > 0 ? <p>此頁已沒有紀錄，請回第一頁查看。</p>
-          : !current.items.length ? <div className="empty-state"><h2>沒有符合條件的紀錄</h2><p>換個月份、清除條件，或直接記下一筆。</p><div className="records-empty-actions"><Button variant="light" color="ledger" type="button" onClick={() => { setMonth(""); setDateRange(null); setRecordType(""); setCategoryId(""); setExact({}); setPaymentSourceId(""); setChannel(""); setQuery(""); }}>清除條件</Button>{!readOnly && <Button variant="default" type="button" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></div>
+          : !current.items.length ? <LedgerEmpty order={2} title="沒有符合條件的紀錄" description="換個月份、清除條件，或直接記下一筆。" actions={<><Button variant="light" color="ledger" type="button" onClick={() => { setMonth(""); setDateRange(null); setRecordType(""); setCategoryId(""); setExact({}); setPaymentSourceId(""); setChannel(""); setQuery(""); }}>清除條件</Button>{!readOnly && <Button variant="default" type="button" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</>} />
           : <RecordList items={current.items} days={current.days} />}
       </div>
       </DetailReturnContext.Provider>

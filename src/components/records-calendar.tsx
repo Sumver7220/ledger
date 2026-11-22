@@ -4,6 +4,7 @@ import { useReadOnly } from "@/components/partner-view";
 import { RecordsDayList } from "@/components/records-day-list";
 import { RecordRow, recordKey } from "@/components/record-row";
 import { Button } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import { calendarAmount, ntd, plainAmount } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import type { Schemas } from "@/contracts";
@@ -84,7 +85,7 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
       <div className="calendar-day-head"><h2>{dayTitle(selected)}</h2>{headParts.length > 0 && <span>{headParts.join("・")}</span>}</div>
       {dayItems ? dayItems.length
         ? <div className="record-list">{dayItems.map((item) => <RecordRow key={recordKey(item)} item={item} />)}</div>
-        : <div className="empty-state calendar-empty"><h3>這天沒有紀錄</h3>{!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>}</div>
+        : <LedgerEmpty className="calendar-empty" order={3} title="這天沒有紀錄" actions={!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>} />
         : <RecordsDayList key={`${filterKey}|${selected}`} filterKey={filterKey} selected={selected} onAddEntry={onAddEntry} />}
     </section>
   </div>;

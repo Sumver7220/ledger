@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Chip, Collapse, SegmentedControl, Skeleton, Stack, Table } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import { MonthPickerInput } from "@mantine/dates";
 import { useMediaQuery } from "@mantine/hooks";
 import { CalendarDays, ChevronDown, Plus } from "lucide-react";
@@ -245,7 +246,7 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
 
     {current && shownRange && <>
       {!hasEntries
-        ? <section className="panel page-fill"><div className="empty-state"><h2>這段期間還沒有收支</h2><p>換一個範圍，或記下第一筆。</p>{!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></section>
+        ? <section className="panel page-fill"><LedgerEmpty order={2} title="這段期間還沒有收支" description="換一個範圍，或記下第一筆。" actions={!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>} /></section>
         : <>
           <section className="panel analysis-trend page-fill" aria-label="趨勢摘要">
             <div className="analysis-trend-figures">

@@ -6,6 +6,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { ActionIcon, Button, Checkbox, Menu, Modal, Radio, Select, TextInput } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import { AmountInput } from "@/components/amount-input";
 import { amountRule, useNumberField, validateAll, wholeNumberRule } from "@/components/use-number-field";
 import { checkWholeNumber } from "@/lib/amount-input";
@@ -378,7 +379,7 @@ export function FixedPlanWorkspace() {
 
     {!creating && !current && !loadFailed && <p role="status" className="plan-loading">載入固定與分期中…</p>}
 
-    {!creating && current && current.plans.length === 0 && <section className="panel page-fill"><div className="empty-state"><h2>還沒有固定支出或分期</h2><p>例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。</p></div></section>}
+    {!creating && current && current.plans.length === 0 && <section className="panel page-fill"><LedgerEmpty order={2} title="還沒有固定支出或分期" description="例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。" /></section>}
 
     {!creating && current && current.plans.length > 0 && <>
       <section className="panel plan-summary" aria-label="固定與分期摘要">

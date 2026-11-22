@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, SegmentedControl } from "@mantine/core";
+import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
 import { counterpartyLabel, debtKindLabel, debtStatusLabel, settleVerb } from "@/lib/debt-labels";
 import { ntd, shortDate } from "@/lib/format";
@@ -120,7 +121,7 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
       </div>
       {notice && <p role="status" className="form-success debt-notice">{notice}</p>}
       {!board && !loadFailed && <p role="status" className="debt-loading">載入往來款中…</p>}
-      {board && open.length === 0 && <div className="empty-state debt-empty"><h3>{side === "receivable" ? "沒有待收回的款項" : "沒有待歸還的款項"}</h3><p>新增借款或代墊後會顯示在這裡。</p></div>}
+      {board && open.length === 0 && <LedgerEmpty className="debt-empty" order={3} title={side === "receivable" ? "沒有待收回的款項" : "沒有待歸還的款項"} description="新增借款或代墊後會顯示在這裡。" />}
       {open.length > 0 && <div className="debt-list">{open.map(rowFor)}</div>}
       {settled.length > 0 && <>
         <Button className="debt-settled-toggle" type="button" variant="subtle" color="gray" aria-expanded={showSettled} onClick={() => setShowSettled(!showSettled)}>{showSettled ? "收合已結清" : `已結清 ${settled.length} 筆`}</Button>

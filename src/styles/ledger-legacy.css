@@ -55,9 +55,6 @@ a { color: inherit; text-decoration: none; }
 .record-main span { color: var(--color-muted); font-size: 13px; }
 .record-amount { min-width: 100px; text-align: right; font-variant-numeric: tabular-nums; }
 .empty-state { display: flex; flex-direction: column; align-items: center; padding: 32px 16px; text-align: center; }
-.empty-state > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 22px; }
-.empty-state h2, .empty-state h3 { margin: 16px 0 4px; font-size: 17px; }
-.empty-state p { margin: 0 0 16px; color: var(--color-muted); }
 .footnote { margin: 16px 4px; color: var(--color-muted); font-size: 12px; }
 .form-panel, .records-panel { min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px 4px 12px; border: 1px solid var(--color-line); border-radius: 64px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 13px; }
@@ -76,7 +73,6 @@ a { color: inherit; text-decoration: none; }
 .budget-heading { align-items: center; }
 .budget-message { margin: 0 0 12px; }
 .budget-empty { max-width: none; }
-.budget-choice-buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .budget-empty-summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; padding: 16px 4px 4px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: 13px; }
 .budget-empty-summary span { display: flex; gap: 8px; align-items: center; }
 .budget-empty-summary strong { color: var(--color-ink); }
