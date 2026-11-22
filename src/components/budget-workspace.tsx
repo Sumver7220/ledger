@@ -3,8 +3,8 @@
 import { useReadOnly } from "@/components/partner-view";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import { AmountInput } from "@/components/amount-input";
 import { checkOptionalAmount } from "@/lib/amount-input";
@@ -104,8 +104,7 @@ function BudgetEditForm({ month, current, categories, onCancel, onStart, onError
   onSaved: (result: BudgetStatus) => void;
 }) {
   const categoryPath = (category: Category) => `categoryBudgets.${category.categoryId}`;
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: {
       totalBudget: (current.total.budgetAmount ?? "") as number | string,
       expectedIncome: (current.expectedIncome ?? "") as number | string,

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { AmountInput } from "@/components/amount-input";
 import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
@@ -19,8 +19,7 @@ export function SettlementForm({ debtId, verb, remaining, onSaved, onCancel }: {
   onCancel: () => void;
 }) {
   const saveKey = useIdempotencyKey();
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { amount: "" as number | string, settledOn: taipeiToday() },
     validate: { amount: ruleValidator(amountRule(1)) },
   });

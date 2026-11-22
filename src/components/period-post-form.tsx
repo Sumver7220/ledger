@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { AmountInput } from "@/components/amount-input";
 import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
@@ -19,8 +19,7 @@ export function PeriodPostForm<Result>({ period, onCancel, onPosted }: {
   onCancel: () => void;
   onPosted: (message: string, result: Result) => void;
 }) {
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { amount: period.plannedAmount as number | string, date: period.dueDate },
     // 以畫面上的原文驗證；非法時錯誤顯示在欄位下方，不送出。
     validate: { amount: ruleValidator(amountRule(1)) },

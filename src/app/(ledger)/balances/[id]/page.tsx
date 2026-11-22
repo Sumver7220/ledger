@@ -4,8 +4,8 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Trash2 } from "lucide-react";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button, Modal, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { AmountInput } from "@/components/amount-input";
 import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
@@ -31,8 +31,7 @@ function SettlementEditForm({ settlement, verb, busy, error, onSave, onCancel }:
   onSave: (amount: number, settledOn: string) => Promise<void>;
   onCancel: () => void;
 }) {
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { amount: settlement.amount as number | string, settledOn: settlement.settledOn },
     validate: { amount: ruleValidator(amountRule(1)) },
   });
@@ -120,8 +119,7 @@ function DebtEditForm({ debt, onSaved, onCancel, onStale }: {
   onCancel: () => void;
   onStale: () => Promise<void>;
 }) {
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { originalAmount: debt.originalAmount as number | string, occurredOn: debt.occurredOn, dueOn: debt.dueOn as string | null, description: debt.description ?? "" },
     validate: { originalAmount: ruleValidator(amountRule(1)) },
   });

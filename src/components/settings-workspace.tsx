@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button, Modal, Select, TextInput } from "@mantine/core";
-import { isNotEmpty, useForm } from "@mantine/form";
+import { isNotEmpty } from "@mantine/form";
 import type { Schemas } from "@/contracts";
 import { paymentMethods } from "@/lib/payment-methods";
 import { InvitePanel } from "./invite-panel";
@@ -47,7 +48,7 @@ function NameRow({ name, meta, isDefault, archiveText, onRename, onArchive, icon
 }) {
   const [panel, setPanel] = useState<"rename" | "archive" | null>(null);
   // 名稱先 trim 再檢查，只打空白也算沒填。
-  const renameForm = useForm({ mode: "uncontrolled", initialValues: { name }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
+  const renameForm = useLedgerForm({ initialValues: { name }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -130,7 +131,7 @@ function AddForm({ label, placeholder, extra, onAdd }: {
   onAdd: (name: string, form: FormData) => Promise<Outcome>;
 }) {
   // 名稱先 trim 再檢查，只打空白也算沒填。旁邊的額外欄位（extra）由呼叫端提供，送出時從 FormData 讀。
-  const form = useForm({ mode: "uncontrolled", initialValues: { name: "" }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
+  const form = useLedgerForm({ initialValues: { name: "" }, validate: { name: (value) => isNotEmpty("請輸入名稱。")(value.trim()) } });
   const [error, setError] = useState("");
 
   async function submit(values: typeof form.values, event: React.FormEvent<HTMLFormElement> | undefined) {
@@ -152,8 +153,7 @@ function DefaultsForm({ settings, onSaved }: { settings: Settings; onSaved: () =
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   // 沒有驗證規則（三項都可以不預設）；改了任何一項就把「已儲存」收起來。
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: {
       categoryId: settings.defaults.category?.categoryId ?? null as string | null,
       method: settings.defaults.paymentMethod ?? null as string | null,

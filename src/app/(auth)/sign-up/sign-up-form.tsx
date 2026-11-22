@@ -3,8 +3,9 @@
 import { AuthLedgerSheet } from "@/components/auth-ledger-sheet";
 import { useState } from "react";
 import Link from "next/link";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button, PasswordInput, TextInput } from "@mantine/core";
-import { hasLength, isEmail, isNotEmpty, matchesField, useForm } from "@mantine/form";
+import { hasLength, isEmail, isNotEmpty, matchesField } from "@mantine/form";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -29,8 +30,7 @@ export function SignUpForm({ linkedCode, linkInvalid }: { linkedCode: string | n
   const [error, setError] = useState("");
   // 從邀請連結帶入時鎖住欄位；「改用其他邀請碼」可以解鎖重填。
   const [lockedCode, setLockedCode] = useState(linkedCode);
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { name: "", email: "", password: "", confirmPassword: "", inviteCode: "" },
     validate: {
       email: (value) => isNotEmpty("請輸入電子郵件。")(value.trim()) ?? isEmail("請輸入有效的電子郵件。")(value.trim()),

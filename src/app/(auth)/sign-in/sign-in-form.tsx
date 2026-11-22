@@ -3,8 +3,9 @@
 import { AuthLedgerSheet } from "@/components/auth-ledger-sheet";
 import { useState } from "react";
 import Link from "next/link";
+import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button, PasswordInput, TextInput } from "@mantine/core";
-import { isEmail, isNotEmpty, useForm } from "@mantine/form";
+import { isEmail, isNotEmpty } from "@mantine/form";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -21,8 +22,7 @@ export function SignInForm({ sessionExpired }: { sessionExpired: boolean }) {
   const router = useRouter();
   // 帳密錯誤、連線問題不屬於單一欄位，留在表單底部；欄位本身的錯誤由 useForm 顯示在欄位下方。
   const [error, setError] = useState("");
-  const form = useForm({
-    mode: "uncontrolled",
+  const form = useLedgerForm({
     initialValues: { email: "", password: "" },
     validate: {
       email: (value) => isNotEmpty("請輸入電子郵件。")(value.trim()) ?? isEmail("請輸入有效的電子郵件。")(value.trim()),
