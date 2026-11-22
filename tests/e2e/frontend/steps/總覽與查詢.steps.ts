@@ -379,108 +379,6 @@ Then(
   },
 );
 
-// T466 `分析頁的月份比較如下：`
-// 比對每月比較表的指定欄位與 GET /analysis 的月彙總及分類權威資料。
-Then(
-  '分析頁的月份比較如下：',
-  async ({ world }: { world: FrontendWorld }, table: DataTable) => {
-    const userName = world.currentUserName!;
-    const page = await world.pageFor(userName);
-    const rows = table.hashes();
-    assert.ok(rows.length > 0, '月份比較 DataTable 至少需要一列');
-
-    const pageUrl = new URL(page.url());
-    assert.equal(pageUrl.pathname, PAGE_PATHS['分析'], `月份比較應在分析頁執行：${page.url()}`);
-    const fromMonth = pageUrl.searchParams.get('fromMonth');
-    const toMonth = pageUrl.searchParams.get('toMonth');
-    assert.ok(fromMonth && toMonth, `分析網址缺少起迄月份：${page.url()}`);
-
-    const analysis = await world.api<{
-      monthly?: Array<{
-        month?: string;
-        expense?: number;
-        income?: number;
-        byCategory?: Array<{ category?: string; expense?: number }>;
-      }>;
-    }>('GET', '/analysis', { query: { fromMonth, toMonth } }, userName);
-    assert.equal(analysis.status, 200,
-      `讀取 ${fromMonth} 至 ${toMonth} 分析權威資料失敗（${analysis.status}）：${JSON.stringify(analysis.body)}`);
-
-    const comparisonTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', { name: '最高支出分類', exact: true }),
-    });
-    await expect(comparisonTable).toBeVisible();
-    const headers = comparisonTable.getByRole('columnheader');
-    const headerNames = await headers.allTextContents();
-    const indexes = {
-      month: headerNames.findIndex((value) => value.trim() === '月份'),
-      expense: headerNames.findIndex((value) => value.trim() === '支出'),
-      income: headerNames.findIndex((value) => value.trim() === '收入'),
-      category: headerNames.findIndex((value) => value.trim() === '最高支出分類'),
-    };
-    assert.ok(Object.values(indexes).every((index) => index >= 0),
-      `月份比較表缺少必要欄位：${headerNames.join('、')}`);
-
-    const actualMonths = (analysis.body.monthly ?? []).map((item) => item.month);
-    const expectedMonths = rows.map((row) => row['月份']?.trim());
-    assert.ok(actualMonths.every(Boolean), 'GET /analysis monthly 缺少 month');
-    assert.deepEqual([...expectedMonths].sort(), actualMonths.map((month) => {
-      assert.ok(month, 'GET /analysis monthly 缺少 month');
-      return `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
-    }).sort(), '月份比較表月份應完整對應 GET /analysis');
-
-    const bodyRows = await comparisonTable.getByRole('row').all();
-    assert.equal(bodyRows.length, rows.length + 1, '月份比較表列數應等於標題列加 DataTable 列數');
-    for (const expected of rows) {
-      const monthLabel = expected['月份']?.trim() ?? '';
-      const monthMatch = monthLabel.match(/^(\d{4}) 年 (\d{1,2}) 月$/);
-      assert.ok(monthMatch, `月份格式無效：「${monthLabel}」`);
-      const month = `${monthMatch[1]}-${String(Number(monthMatch[2])).padStart(2, '0')}`;
-      const expense = Number(expected['支出']?.trim().replaceAll(',', ''));
-      const income = Number(expected['收入']?.trim().replaceAll(',', ''));
-      const category = expected['最高支出分類']?.trim();
-      assert.ok(Number.isSafeInteger(expense), `「${monthLabel}」支出無效`);
-      assert.ok(Number.isSafeInteger(income), `「${monthLabel}」收入無效`);
-      assert.ok(category, `「${monthLabel}」缺少最高支出分類`);
-
-      const authoritative = (analysis.body.monthly ?? []).find((item) => item.month === month);
-      assert.ok(authoritative, `GET /analysis 缺少 ${month} 月彙總`);
-      assert.equal(authoritative.expense, expense, `${month} 支出與 GET /analysis 不符`);
-      assert.equal(authoritative.income, income, `${month} 收入與 GET /analysis 不符`);
-      const topCategory = [...(authoritative.byCategory ?? [])]
-        .sort((left, right) => (right.expense ?? 0) - (left.expense ?? 0))[0];
-      assert.equal(topCategory && (topCategory.expense ?? 0) > 0 ? topCategory.category : '—', category,
-        `${month} 最高支出分類與 GET /analysis 不符`);
-
-      const matchingRows = comparisonTable.locator('tbody tr').filter({ hasText: monthLabel });
-      await expect(matchingRows).toHaveCount(1);
-      const cells = await matchingRows.getByRole('cell').allTextContents();
-      assert.equal(cells[indexes.month]!.trim(), monthLabel, `${month} 畫面月份不符`);
-      const numeric = (text: string) => Number(text.replace(/[^\d-]/g, ''));
-      assert.equal(numeric(cells[indexes.expense]!), expense, `${month} 畫面支出不符`);
-      assert.equal(numeric(cells[indexes.income]!), income, `${month} 畫面收入不符`);
-      assert.equal(cells[indexes.category]!.trim(), category, `${month} 畫面最高支出分類不符`);
-    }
-  },
-);
-
-// T465 `分析頁顯示統計範圍說明 "{說明}"`
-// 確認分析頁範圍說明與查詢頁面所用的 GET /analysis 回應相符。
-Then(
-  '分析頁顯示統計範圍說明 {string}',
-  async ({ world }: { world: FrontendWorld }, description: string) => {
-    const page = await world.pageFor(world.currentUserName!);
-    await expect(page.getByText(description, { exact: true })).toBeVisible();
-
-    const observed = world.lastApiResponse;
-    assert.ok(observed, '尚未觀察到分析頁 API 回應');
-    const apiUrl = new URL(observed.url);
-    assert.equal(observed.method, 'GET', '分析查詢應使用 GET');
-    assert.equal(apiUrl.pathname, '/api/v1/analysis',
-      `最後一筆頁面 API 應為 GET /analysis，實際為 ${apiUrl.pathname}`);
-  },
-);
-
 // T467 `分析頁 {月份}的支出、收入與結餘和 {總覽月份}總覽相同`
 // 比對分析 API 指定月份的月總計與該月總覽權威 totals。
 Then(
@@ -528,9 +426,7 @@ Then(
         `${analysisMonth} 分析與總覽的 ${field} 不一致：分析 ${analysisTotals[field]}，總覽 ${overview.body.totals?.[field]}`);
     }
 
-    const comparisonTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', { name: '結餘', exact: true }),
-    });
+    const comparisonTable = page.getByRole('table', { name: '各月明細', exact: true });
     await expect(comparisonTable).toBeVisible();
     const headers = await comparisonTable.getByRole('columnheader').allTextContents();
     const indexes = {
@@ -541,11 +437,12 @@ Then(
     };
     assert.ok(Object.values(indexes).every((index) => index >= 0),
       `分析月份表缺少必要欄位：${headers.join('、')}`);
-    const monthLabel = `${analysisMonth.slice(0, 4)} 年 ${Number(analysisMonth.slice(5))} 月`;
-    const row = comparisonTable.locator('tbody tr').filter({ hasText: monthLabel });
+    // 範圍在同一年時月份只寫「10 月」（A02）。
+    const monthLabel = `${Number(analysisMonth.slice(5))} 月`;
+    const row = comparisonTable.locator('tbody tr').filter({ has: page.getByRole('cell', { name: monthLabel, exact: true }) });
     await expect(row).toHaveCount(1);
     const cells = await row.getByRole('cell').allTextContents();
-    const numeric = (text: string) => Number(text.replace(/[^\d-]/g, ''));
+    const numeric = (text: string) => Number(text.replace(/−/g, '-').replace(/[^\d-]/g, ''));
     assert.equal(cells[indexes.month]!.trim(), monthLabel, `${analysisMonth} 畫面月份不符`);
     for (const field of ['expense', 'income', 'net'] as const) {
       assert.equal(numeric(cells[indexes[field]]!), analysisTotals[field],
@@ -1508,7 +1405,7 @@ When(
     assert.equal(analysisResponse.status(), 200,
       `讀取 ${fromMonth} 至 ${toMonth} 分析資料失敗（${analysisResponse.status()}）`);
     await settle(page);
-    await expect(page.getByRole('heading', { name: '分析', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '趨勢摘要', exact: true })).toBeVisible();
   },
 );
 
@@ -2186,13 +2083,17 @@ async function openAnalysis(world: FrontendWorld, userName: string, fromMonth: s
   analysisUrl.searchParams.set('toMonth', toMonth);
   await page.goto(analysisUrl.toString());
   await settle(page);
-  await expect(page.getByRole('heading', { name: '分析', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   return page;
 }
 const sameYear = (month: string, toMonthNumber: number) => `${month.slice(0, 4)}-${String(toMonthNumber).padStart(2, '0')}`;
-const comparisonTableOf = (page: Page) => page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: '最高支出分類', exact: true }) });
-// 三種依據的清單疊在同一格，只數目前看得到的那一份。
-const breakdownRows = (page: Page) => page.getByRole('region', { name: '支出結構' }).locator('li:visible');
+const comparisonTableOf = (page: Page) => page.getByRole('table', { name: '各月明細', exact: true });
+const trendSummary = (page: Page) => page.getByRole('region', { name: '趨勢摘要', exact: true });
+const trendSpending = (page: Page) => page.getByRole('main').getByRole('region', { name: '花在哪裡', exact: true });
+// 三種依據的清單疊在同一格，只數目前看得到的那一份的頂層列。
+const breakdownRows = (page: Page) => trendSpending(page).locator('.analysis-rows > li:visible');
+// 金額不帶 NT$，負數以「−」表示（A02）。
+const trendAmount = (text: string) => Number(text.replace(/−/g, '-').replace(/[^\d-]/g, ''));
 
 When('{string} 開啟分析頁，範圍 {month}至 {month}', async ({ world }: { world: FrontendWorld }, userName: string, fromMonth: string, toMonth: string) => {
   await openAnalysis(world, userName, fromMonth, toMonth);
@@ -2205,24 +2106,25 @@ Then('分析頁說明統計範圍不正確，且不顯示任何數字', async ({
 });
 
 let analysisLoadsFail = false;
-When('{string} 在分析頁比較 {month}與 {int} 月，切換到近 3 個月時載入失敗', async ({ world }: { world: FrontendWorld }, userName: string, fromMonth: string, toMonthNumber: number) => {
+When('{string} 在分析頁比較 {month}與 {int} 月，切換到 {int} 個月時載入失敗', async ({ world }: { world: FrontendWorld }, userName: string, fromMonth: string, toMonthNumber: number, presetMonths: number) => {
   const page = await openAnalysis(world, userName, fromMonth, sameYear(fromMonth, toMonthNumber));
   await expect(comparisonTableOf(page)).toBeVisible();
   analysisLoadsFail = true;
   await page.route((url) => url.pathname === '/api/v1/analysis', (route) => (analysisLoadsFail ? route.abort() : route.fallback()));
-  await page.getByRole('button', { name: '近 3 個月', exact: true }).click();
+  await page.getByRole('radiogroup', { name: '統計範圍', exact: true }).getByRole('radio', { name: `${presetMonths} 個月`, exact: true }).click();
 });
 
 Then('分析頁說明目前無法載入，且不顯示任何數字', async ({ world }: { world: FrontendWorld }) => {
   const page = world.page;
   await expect(page.getByText('目前無法載入分析資料。', { exact: true })).toBeVisible();
   await expect(comparisonTableOf(page)).toHaveCount(0);
+  await expect(trendSummary(page)).toHaveCount(0);
 });
 
 Then('重新載入後分析頁顯示月份比較', async ({ world }: { world: FrontendWorld }) => {
   analysisLoadsFail = false;
   await world.page.getByRole('button', { name: '重新載入', exact: true }).click();
-  await expect(comparisonTableOf(world.page)).toBeVisible();
+  await expect(world.page.getByRole('group', { name: /^每月支出長條圖/ })).toBeVisible();
 });
 
 When('{string} 在分析頁比較 {month}與 {int} 月，並聚焦 {month}的長條', async ({ world }: { world: FrontendWorld }, userName: string, fromMonth: string, toMonthNumber: number, month: string) => {
@@ -2230,11 +2132,12 @@ When('{string} 在分析頁比較 {month}與 {int} 月，並聚焦 {month}的長
   await page.getByLabel(new RegExp(`^${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月：支出`)).focus();
 });
 
-Then('長條圖提示顯示支出 {amount}、收入 {amount}', async ({ world }: { world: FrontendWorld }, expense: number, income: number) => {
+Then('長條圖提示只顯示支出 {amount}', async ({ world }: { world: FrontendWorld }, expense: number) => {
   const tooltip = world.page.locator('.analysis-tooltip');
   await expect(tooltip).toHaveCount(1);
-  await expect(tooltip).toContainText(`NT$ ${expense.toLocaleString('zh-TW')} 支出`);
-  await expect(tooltip).toContainText(`NT$ ${income.toLocaleString('zh-TW')} 收入`);
+  await expect(tooltip).toContainText(`${expense.toLocaleString('zh-TW')} 支出`);
+  await expect(tooltip).not.toContainText('NT$');
+  await expect(tooltip).not.toContainText('收入');
 });
 
 Then('支出結構依序顯示：', async ({ world }: { world: FrontendWorld }, table: DataTable) => {
@@ -2245,7 +2148,7 @@ Then('支出結構依序顯示：', async ({ world }: { world: FrontendWorld }, 
   for (const [index, row] of expected.entries()) {
     const text = (await rows.nth(index).innerText()).replace(/\s+/g, ' ').trim();
     assert.ok(text.includes(row['名稱']!), `第 ${index + 1} 列應為「${row['名稱']}」，實際「${text}」`);
-    assert.ok(text.includes(`NT$ ${row['金額']}`), `「${row['名稱']}」金額不符：「${text}」`);
+    assert.equal(trendAmount(await rows.nth(index).locator('.analysis-row-amount').innerText()), Number(row['金額']!.replaceAll(',', '')), `「${row['名稱']}」金額不符：「${text}」`);
     assert.ok(text.includes(row['比例']!), `「${row['名稱']}」比例不符：「${text}」`);
   }
   const url = new URL(page.url());
@@ -2271,7 +2174,7 @@ Then('支出結構的付款方式都是中文名稱', async ({ world }: { world:
 
 When('{string} 在分析頁比較 {month}與 {int} 月，並點選分類 {string}', async ({ world }: { world: FrontendWorld }, userName: string, fromMonth: string, toMonthNumber: number, category: string) => {
   const page = await openAnalysis(world, userName, fromMonth, sameYear(fromMonth, toMonthNumber));
-  await page.getByRole('region', { name: '支出結構' }).getByRole('link', { name: category, exact: true }).click();
+  await trendSpending(page).getByRole('link', { name: category, exact: true }).click();
   await page.waitForURL((url) => url.pathname === PAGE_PATHS['所有紀錄']);
   await settle(page);
 });
@@ -2294,21 +2197,11 @@ Then('所有紀錄只列出 {string}，條件標籤顯示 {string}', async ({ wo
   await expect(new RecordsPage(page).filterChips.filter({ hasText: label })).toHaveCount(1);
 });
 
-Then('退款影響顯示 {month}消費 {amount}、退款 {amount}、支出 {amount}', async ({ world }: { world: FrontendWorld }, month: string, gross: number, refunds: number, expense: number) => {
-  const page = world.page;
-  const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`;
-  const row = page.getByRole('region', { name: '退款影響' }).locator('tbody tr').filter({ hasText: `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月` });
-  await expect(row).toHaveCount(1);
-  assert.deepEqual((await row.getByRole('cell').allInnerTexts()).slice(1).map((text) => text.trim()), [money(gross), money(refunds), money(expense)]);
-  const url = new URL(page.url());
-  const analysis = await world.api<{ monthly?: Array<{ month?: string; grossExpense?: number; refunds?: number; expense?: number }> }>('GET', '/analysis', { query: { fromMonth: url.searchParams.get('fromMonth')!, toMonth: url.searchParams.get('toMonth')! } }, world.currentUserName!);
-  const authoritative = analysis.body.monthly?.find((item) => item.month === month);
-  assert.deepEqual([authoritative?.grossExpense, authoritative?.refunds, authoritative?.expense], [gross, refunds, expense], '與 GET /analysis 不符');
-});
-
 Then('分析頁沒有退款影響', async ({ world }: { world: FrontendWorld }) => {
   await expect(comparisonTableOf(world.page)).toBeVisible();
   await expect(world.page.getByRole('region', { name: '退款影響' })).toHaveCount(0);
+  await expect(world.page.getByRole('columnheader', { name: '消費', exact: true })).toHaveCount(0);
+  await expect(world.page.getByRole('columnheader', { name: '退款', exact: true })).toHaveCount(0);
 });
 
 // 2026-11-06 全站 audit 補上的情境。
@@ -2925,12 +2818,14 @@ Then('月份比較只畫支出長條', async ({ world }: { world: FrontendWorld 
   const count = await columns.count();
   await expect(page.locator('.analysis-chart-column .analysis-bar-expense')).toHaveCount(count);
   await expect(page.locator('.analysis-chart-column .analysis-bar-income')).toHaveCount(0);
-  await expect(page.getByRole('switch', { name: '同時顯示收入' }).or(page.getByRole('checkbox', { name: '同時顯示收入' }))).not.toBeChecked();
+  await expect(page.getByRole('button', { name: '收入', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
 When('{string} 打開月份比較的 {string}', async ({ world }: { world: FrontendWorld }, userName: string, label: string) => {
   const page = await world.pageFor(userName);
-  await page.getByRole('switch', { name: label }).or(page.getByRole('checkbox', { name: label })).check();
+  const toggle = page.getByRole('button', { name: label, exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 });
 
 Then('月份比較同時畫出支出與收入長條', async ({ world }: { world: FrontendWorld }) => {
@@ -2938,7 +2833,7 @@ Then('月份比較同時畫出支出與收入長條', async ({ world }: { world:
   const count = await page.locator('.analysis-chart-column').count();
   await expect(page.locator('.analysis-chart-column .analysis-bar-expense')).toHaveCount(count);
   await expect(page.locator('.analysis-chart-column .analysis-bar-income')).toHaveCount(count);
-  await expect(page.locator('.analysis-legend').getByText('收入', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '收入', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 // ───────────── 商家（總覽與查詢/dsl.md「商家」） ─────────────
@@ -3068,3 +2963,107 @@ Then('所有紀錄的列金額如下：', async ({ world }: { world: FrontendWor
   }
 });
 
+
+// ── A02 精簡分析頁（趨勢）──────────────────────────────────────────────
+
+const trendApi = async (world: FrontendWorld) => {
+  const url = new URL(world.page.url());
+  const fromMonth = url.searchParams.get('fromMonth');
+  const toMonth = url.searchParams.get('toMonth');
+  const response = await world.api<{
+    totals: { expense: number; income: number; net: number };
+    monthly: Array<{ month: string; expense: number; income: number; net: number }>;
+  }>('GET', '/analysis', { query: fromMonth && toMonth ? { fromMonth, toMonth } : {} }, world.currentUserName!);
+  assert.equal(response.status, 200, `讀取趨勢權威資料失敗（${response.status}）`);
+  return response.body;
+};
+
+// `分析頁的統計範圍顯示 "{範圍}"`：趨勢的頁面標題就是範圍，頁首沒有另一行說明句。
+Then('分析頁的統計範圍顯示 {string}', async ({ world }: { world: FrontendWorld }, label: string) => {
+  const page = world.page;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
+  await expect(page.getByText('已記帳收支', { exact: false })).toHaveCount(0);
+});
+
+// `分析頁的支出說明為 "{說明}"`：點支出旁的 ⓘ。
+Then('分析頁的支出說明為 {string}', async ({ world }: { world: FrontendWorld }, text: string) => {
+  const page = world.page;
+  await page.getByRole('main').getByRole('button', { name: '支出的說明', exact: true }).click();
+  await expect(page.locator('.info-tip-body').filter({ hasText: text })).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
+// `趨勢摘要顯示支出 {支出}、每月平均 {平均}、收入 {收入}、結餘 {結餘}`
+Then('趨勢摘要顯示支出 {amount}、每月平均 {amount}、收入 {amount}、結餘 {word}', async ({ world }: { world: FrontendWorld }, expense: number, average: number, income: number, net: string) => {
+  const region = trendSummary(world.page);
+  await expect(region.locator('.analysis-hero-value')).toHaveText(expense.toLocaleString('en-US'));
+  const stats = Object.fromEntries(await region.locator('.analysis-trend-stats > div').evaluateAll((items) => items.map((item) => [item.querySelector('dt')?.textContent?.trim() ?? '', item.querySelector('dd')?.textContent?.trim() ?? ''])));
+  assert.deepEqual(stats, { 每月平均: average.toLocaleString('en-US'), 收入: income.toLocaleString('en-US'), 結餘: net.replace('-', '−') }, '趨勢摘要數字不符');
+  assert.ok(!(await region.innerText()).includes('NT$'), '趨勢摘要不應帶 NT$');
+  const body = await trendApi(world);
+  assert.equal(body.totals.expense, expense, '範圍支出與 GET /analysis 不符');
+  assert.equal(Math.round(body.totals.expense / body.monthly.length), average, '每月平均應為範圍支出除以月數');
+  assert.equal(body.totals.income, income, '收入與 GET /analysis 不符');
+});
+
+// `長條圖在 {金額} 畫出平均線`
+Then('長條圖在 {amount} 畫出平均線', async ({ world }: { world: FrontendWorld }, amount: number) => {
+  await expect(world.page.getByRole('img', { name: `平均 ${amount.toLocaleString('en-US')}`, exact: true })).toHaveCount(1);
+});
+
+// `分析頁的各月明細如下：`：月份、支出、收入、結餘四欄，沒有最高支出分類。
+Then('分析頁的各月明細如下：', async ({ world }: { world: FrontendWorld }, table: DataTable) => {
+  const page = world.page;
+  const details = comparisonTableOf(page);
+  await expect(details).toBeVisible();
+  assert.deepEqual((await details.getByRole('columnheader').allTextContents()).map((text) => text.trim()), ['月份', '支出', '收入', '結餘'], '各月明細的欄位不符');
+  const rows = await details.locator('tbody tr').evaluateAll((items) => items.map((item) => [...item.querySelectorAll('td')].map((cell) => cell.textContent?.trim() ?? '')));
+  const expected = table.hashes().map((row) => [row['月份']!, row['支出']!, row['收入']!, row['結餘']!].map((value) => value.trim()));
+  assert.deepEqual(rows, expected, '各月明細各列不符');
+  const body = await trendApi(world);
+  assert.deepEqual(body.monthly.map((month) => [month.expense, month.income, month.net]), expected.map(([, expense, income, net]) => [trendAmount(expense!), trendAmount(income!), trendAmount(net!)]), '各月明細與 GET /analysis 不符');
+});
+
+// `各月明細是收合的`（手機）
+Then('各月明細是收合的', async ({ world }: { world: FrontendWorld }) => {
+  const page = world.page;
+  await expect(page.getByRole('button', { name: '各月明細', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(comparisonTableOf(page)).toHaveCount(0);
+});
+
+// `分析頁看不到起始月份與結束月份`：範圍只有 3／6／12 個月與自訂。
+Then('分析頁看不到起始月份與結束月份', async ({ world }: { world: FrontendWorld }) => {
+  const page = world.page;
+  await expect(page.getByRole('textbox', { name: '起始月份' }).or(page.getByRole('button', { name: '起始月份' }))).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: '結束月份' }).or(page.getByRole('button', { name: '結束月份' }))).toHaveCount(0);
+  const options = page.getByRole('radiogroup', { name: '統計範圍', exact: true }).getByRole('radio');
+  assert.deepEqual((await options.allTextContents()).map((text) => text.trim()), ['3 個月', '6 個月', '12 個月', '自訂']);
+});
+
+// `分析頁的起始月份為 {起月}、結束月份為 {迄月}`
+Then('分析頁的起始月份為 {month}、結束月份為 {month}', async ({ world }: { world: FrontendWorld }, fromMonth: string, toMonth: string) => {
+  const page = world.page;
+  const label = (month: string) => `${month.slice(0, 4)}年${Number(month.slice(5))}月`;
+  for (const [name, month] of [['起始月份', fromMonth], ['結束月份', toMonth]] as const) {
+    const picker = page.getByRole('main').getByLabel(name, { exact: true }).first();
+    await expect(picker).toBeVisible();
+    await expect(picker).toHaveText(label(month));
+  }
+  await expect(page.getByRole('radio', { name: '自訂', exact: true })).toHaveAttribute('aria-checked', 'true');
+});
+
+// `長條圖的 {月份} 標示為 "{文字}"`
+Then('長條圖的 {month}標示為 {string}', async ({ world }: { world: FrontendWorld }, month: string, text: string) => {
+  const column = world.page.getByLabel(new RegExp(`^${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月：支出`));
+  await expect(column).toHaveCount(1);
+  await expect(column).toHaveAttribute('aria-label', new RegExp(text));
+  await expect(column).toHaveAttribute('data-unfinished', 'true');
+});
+
+// `分析頁不顯示比上月多或少的結論`
+Then('分析頁不顯示比上月多或少的結論', async ({ world }: { world: FrontendWorld }) => {
+  const page = world.page;
+  await expect(page.getByRole('main').getByText(/比上月(多|少)/)).toHaveCount(0);
+  const analysis = apiResponses(page).filter((response) => new URL(response.url).pathname === '/api/v1/analysis').at(-1);
+  assert.ok((analysis?.body as { asOf?: string } | undefined)?.asOf, '趨勢回應應帶伺服器的今天 asOf');
+});

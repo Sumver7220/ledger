@@ -1,192 +1,215 @@
-/* 分析：支出是主角，收入是灰色的背景參考；鼠尾草綠和陶土色對色弱者分不開，不能拿來區分兩者。 */
-.analysis-page { display: flex; flex-direction: column; gap: 16px; }
-.analysis-page > .page-heading { margin: 0; }
-.analysis-page .page-heading h1 { margin-block: 0 4px; }
-.analysis-page .page-heading p { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
-.analysis-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
-.analysis-presets { display: flex; flex-wrap: wrap; gap: 4px; }
-.analysis-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 400px); }
-.analysis-figure-value { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.analysis-figure-secondary { font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-/* 桌面：月份比較佔三分之二，支出結構放旁邊；兩欄各自依內容高度，不互相拉長。 */
-.analysis-body > :first-child { --grow: 2; }
+/* ── 分析頁（A02 精簡）──────────────────────────────────────────────────
+   主框架、卡片間距與卡片內距來自 layout.css；這裡只寫分析頁特有的內容。
+   支出是主角，收入是灰色的背景參考；增減一律有箭頭或「比上期多／少」文字，不只靠顏色。 */
+
+/* 頁首：模式切換＋月份切換；窄螢幕各占一行。 */
+.analysis-heading-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+.analysis-heading-tools .month-picker { flex-wrap: nowrap; }
+.analysis-invalid { flex-wrap: wrap; }
+.analysis-invalid-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.analysis-empty-note { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
+
+/* 卡片標題列：標題、ⓘ，工具靠右。 */
 .analysis-panel { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
-.analysis-panel h2 { margin: 0; font-size: 16px; }
-.analysis-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.analysis-panel-note, .analysis-empty-note { margin: -8px 0 0; color: var(--color-muted-strong); font-size: 13px; }
-.analysis-empty-note { margin: 0; }
-.analysis-chart { --analysis-axis: 44px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.analysis-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--color-muted-strong); font-size: 13px; }
-.analysis-legend span { display: inline-flex; align-items: center; gap: 8px; }
-.analysis-legend i, .analysis-tooltip i { display: inline-block; width: 10px; height: 10px; flex: 0 0 auto; border-radius: 4px; }
-.analysis-key-expense, .analysis-bar-expense { background: var(--color-expense); }
-.analysis-key-income, .analysis-bar-income { background: var(--color-income); }
-.analysis-chart-plot { position: relative; height: 180px; margin-top: 12px; }
-.analysis-chart-grid { position: absolute; right: 0; left: var(--analysis-axis); border-top: 1px solid var(--color-line); }
-.analysis-chart-zero { border-top-color: var(--color-control); }
+.analysis-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.analysis-card-heading h2, .analysis-panel > h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.analysis-card-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+
+/* 主數字卡：整張卡是一個連結（連結的 ::after 蓋滿卡片），ⓘ 與按鈕疊在上面仍可點。 */
+.analysis-hero { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.analysis-hero-label { display: flex; align-items: center; gap: 4px; color: var(--color-muted-strong); font-size: 13px; }
+.analysis-hero-link { color: inherit; text-decoration: none; }
+.analysis-hero-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.analysis-hero-link:focus-visible { outline: none; }
+.analysis-hero:has(.analysis-hero-link:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.analysis-hero:has(.analysis-hero-link:hover) { border-color: var(--color-line-strong); }
+.analysis-hero-chevron { margin-left: auto; color: var(--color-muted-strong); }
+.analysis-hero .mantine-Button-root { position: relative; z-index: 1; }
+.analysis-hero-value { font-size: 40px; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.analysis-hero-warning { margin: 0; color: var(--color-clay); font-size: 13px; }
+.spending-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.spending-empty p { margin: 0; color: var(--color-muted-strong); }
+
+/* 分類占比：顏色取自分類圖示的色調（[data-tone] 的 --tile-ink）。 */
+.analysis-mix-bar { display: flex; gap: 4px; height: 12px; }
+.analysis-mix-bar > span { min-width: 4px; border-radius: 64px; background: var(--tile-ink, var(--color-chart-muted)); }
+.analysis-mix-ring { display: flex; flex: 1 1 auto; min-height: 200px; align-items: center; justify-content: center; }
+.analysis-mix-ring svg { width: min(100%, 320px); height: auto; overflow: visible; transform: rotate(-90deg); }
+.analysis-mix-ring circle { fill: none; stroke: var(--tile-ink, var(--color-chart-muted)); stroke-width: 22; }
+.analysis-mix-ring .analysis-mix-track { stroke: var(--color-line); }
+
+/* 比較標籤：一句話；多用陶土色、少用主色，箭頭不畫，靠文字「多／少」。 */
+.analysis-compare-tag { display: inline-flex; align-self: flex-start; align-items: center; min-height: 28px; padding: 4px 12px; border-radius: 64px; background: var(--color-bg); color: var(--color-muted-strong); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.analysis-compare-tag[data-trend="up"] { background: color-mix(in srgb, var(--color-clay) 14%, transparent); color: var(--color-clay); }
+.analysis-compare-tag[data-trend="down"] { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.analysis-compare-tag:is(section) { margin: 0; }
+.analysis-compare { display: flex; flex-direction: column; gap: 16px; }
+.analysis-compare-bars { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.analysis-compare-bars > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; }
+.analysis-compare-bars dt { color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; }
+.analysis-compare-bars dd { display: flex; align-items: center; gap: 12px; margin: 0; }
+.analysis-compare-bars strong { min-width: 88px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.analysis-compare-bars [data-previous] .analysis-bar > span { background: var(--color-chart-muted); }
+
+/* 占比條 */
+.analysis-bar { display: block; flex: 1 1 auto; height: 8px; overflow: hidden; border-radius: 64px; background: var(--color-line); }
+.analysis-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--tile-ink, var(--color-primary)); }
+
+/* 花在哪裡的列：桌機一行（圖示、名稱、占比條、占比、金額、差額），手機兩行。 */
+.analysis-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.analysis-row { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; border-bottom: 1px solid var(--color-line); }
+.analysis-row:last-child { border-bottom: 0; }
+.analysis-row-main {
+  display: grid; flex: 1 1 0; min-width: 0; min-height: 52px; align-items: center; gap: 4px 16px; padding: 4px 8px;
+  grid-template-columns: auto minmax(96px, 200px) minmax(0, 1fr) 48px 104px 80px;
+  grid-template-areas: "tile name bar share amount change";
+  border-radius: 8px; color: var(--color-ink); text-decoration: none;
+}
+a.analysis-row-main:hover { background: var(--color-bg); }
+a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.analysis-row-main > .category-tile { grid-area: tile; }
+.analysis-row-name { grid-area: name; min-width: 0; overflow-wrap: anywhere; }
+.analysis-row-main > .analysis-bar { grid-area: bar; }
+.analysis-row-share { grid-area: share; color: var(--color-muted-strong); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.analysis-row-amount { grid-area: amount; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.analysis-change { grid-area: change; color: var(--color-muted-strong); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.analysis-change[data-trend="up"] { color: var(--color-clay); }
+.analysis-change[data-trend="down"] { color: var(--color-primary-strong); }
+.analysis-row[data-kind="trend"] .analysis-row-main { grid-template-columns: auto minmax(96px, 200px) minmax(0, 1fr) 48px 104px; grid-template-areas: "tile name bar share amount"; }
+.analysis-row-toggle { display: inline-grid; flex: none; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
+.analysis-row-toggle:hover { background: var(--color-bg); }
+.analysis-row-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.analysis-children { display: flex; flex: 1 0 100%; flex-direction: column; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
+.analysis-children a { display: flex; min-height: var(--tap-min); align-items: center; justify-content: space-between; gap: 12px; color: var(--color-ink); font-size: 14px; text-decoration: none; }
+.analysis-children strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.analysis-expand { align-self: flex-start; }
+
+/* 趨勢的子類別：只有一個 ⌄，展開後列名稱與金額。 */
+.analysis-subcategories { flex: 1 0 100%; font-size: 14px; }
+.analysis-row > .analysis-subcategories { order: 0; }
+.analysis-subcategories > summary { display: flex; width: fit-content; min-width: var(--tap-min); min-height: 32px; align-items: center; justify-content: center; margin-left: 40px; color: var(--color-muted-strong); cursor: pointer; list-style: none; }
+.analysis-subcategories > summary::-webkit-details-marker { display: none; }
+.analysis-subcategories[open] > summary svg { transform: rotate(180deg); }
+.analysis-subcategories > ul { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
+.analysis-subcategories li { display: flex; align-items: baseline; gap: 12px; }
+.analysis-subcategories li > a, .analysis-subcategories li > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
+.analysis-subcategories li > strong { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.analysis-breakdown-stack { display: grid; }
+.analysis-breakdown-layer { grid-area: 1 / 1; min-width: 0; }
+.analysis-breakdown-layer[data-active="false"] { visibility: hidden; }
+
+/* 單月：左欄摘要（撐滿）＋同期比較，右欄花在哪裡較寬。 */
+.analysis-month > .analysis-month-side { --grow: 1; --basis: 320px; }
+.analysis-month > .analysis-spending { --grow: 2; --basis: 480px; }
+.analysis-month-side > .analysis-compare { flex: none; }
+
+/* 趨勢：範圍標籤；主卡（數字＋長條圖）撐滿，下面花在哪裡與各月明細並排。 */
+.analysis-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+.analysis-range-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.analysis-chip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 64px; background: none; color: var(--color-muted-strong); font: inherit; font-size: 14px; cursor: pointer; }
+.analysis-chip:hover { background: var(--color-bg); }
+.analysis-chip[aria-checked="true"] { background: var(--color-primary-soft); color: var(--color-primary-strong); font-weight: 500; }
+.analysis-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.analysis-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 400px); }
+.analysis-trend { display: flex; flex-wrap: wrap; gap: 32px; min-height: 360px; }
+.analysis-trend-figures { display: flex; flex: 0 1 240px; flex-direction: column; gap: 16px; }
+.analysis-trend-stats { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.analysis-trend-stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; }
+.analysis-trend-stats dt { color: var(--color-muted-strong); }
+.analysis-trend-stats dd { margin: 0; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.analysis-trend-stats dd.income { color: var(--color-income); }
+.analysis-trend-detail > .analysis-spending { --grow: 3; --basis: 420px; }
+.analysis-trend-detail > .analysis-details { --grow: 2; --basis: 320px; }
+
+/* 長條圖：高度跟著主卡伸縮；虛線是每月平均；未結束的月份斜紋。 */
+.analysis-chart { --analysis-axis: 44px; display: flex; flex: 1 1 480px; min-width: 0; flex-direction: column; gap: 8px; margin: 0; }
+.analysis-chart-tools { display: flex; justify-content: flex-end; }
+.analysis-chart-plot { position: relative; flex: 1 1 auto; min-height: 200px; }
+.analysis-chart-grid { position: absolute; right: 0; left: var(--analysis-axis); border-top: 1px dashed var(--color-line); }
+.analysis-chart-zero { border-top: 1px solid var(--color-control); }
 .analysis-chart-grid span { position: absolute; right: 100%; bottom: -8px; padding-right: 8px; color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.analysis-chart-average { position: absolute; z-index: 1; right: 0; left: var(--analysis-axis); border-top: 1px dashed var(--color-muted-strong); pointer-events: none; }
+.analysis-chart-average span { position: absolute; right: 0; bottom: 2px; padding: 0 4px; background: var(--color-paper); color: var(--color-muted-strong); font-size: 12px; }
 .analysis-chart-columns { position: absolute; inset: 0 0 0 var(--analysis-axis); display: grid; }
 .analysis-chart-column { position: relative; display: flex; min-width: 0; height: 100%; align-items: flex-end; justify-content: center; gap: 4px; border-radius: 8px 8px 0 0; }
 .analysis-chart-column:hover, .analysis-chart-column:focus-visible { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
 .analysis-chart-column:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.analysis-chart-column > i { position: absolute; display: block; width: min(38%, 24px); border-radius: 4px 4px 0 0; }
+.analysis-chart-column > i { position: absolute; display: block; width: min(38%, 32px); border-radius: 4px 4px 0 0; }
 .analysis-chart-column > .analysis-bar-expense { right: calc(50% + 1px); }
 .analysis-chart-column > .analysis-bar-income { left: calc(50% + 1px); }
 /* 只畫支出時長條置中、稍寬；不用 transform，負數長條仍要用它往下移。 */
-.analysis-chart-column > .analysis-bar-single { right: 0; left: 0; width: min(46%, 32px); margin-inline: auto; }
-.analysis-income-toggle { margin-left: auto; }
+.analysis-chart-column > .analysis-bar-single { right: 0; left: 0; width: min(46%, 40px); margin-inline: auto; }
 .analysis-chart-column > .analysis-bar-negative { border-radius: 0 0 4px 4px; }
-.analysis-negative-label { position: absolute; left: calc(50% + 4px); transform: translateY(100%); color: var(--color-expense); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.analysis-key-expense, .analysis-bar-expense { background: var(--color-expense); }
+.analysis-key-income, .analysis-bar-income { background: var(--color-income); }
+/* 範圍內最後一個月用完整支出色，其他月份往中性灰靠攏；未結束的月份用斜紋。 */
+.analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in oklch, var(--color-expense) 45%, var(--color-chart-muted)); }
+.analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in oklch, var(--color-income) 45%, var(--color-chart-muted)); }
+.analysis-chart-column[data-unfinished] > .analysis-bar-expense { background: repeating-linear-gradient(135deg, var(--color-expense) 0 4px, color-mix(in srgb, var(--color-expense) 35%, transparent) 4px 8px); }
 .analysis-tooltip { position: absolute; z-index: 2; top: 0; left: 50%; min-width: 132px; padding: 8px 12px; border: 1px solid var(--color-line-strong); border-radius: 8px; background: var(--color-paper); box-shadow: 0 6px 20px rgb(0 0 0 / 16%); font-size: 13px; pointer-events: none; transform: translate(-50%, -6px); }
 .analysis-tooltip.align-start { left: 0; transform: translate(0, -6px); }
 .analysis-tooltip.align-end { right: 0; left: auto; transform: translate(0, -6px); }
 .analysis-tooltip span { color: var(--color-muted-strong); font-size: 12px; white-space: nowrap; }
 .analysis-tooltip p { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--color-muted-strong); white-space: nowrap; }
+.analysis-tooltip i { display: inline-block; width: 8px; height: 8px; flex: none; border-radius: 4px; }
 .analysis-tooltip strong { color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .analysis-chart-labels { display: grid; margin-left: var(--analysis-axis); color: var(--color-muted); font-size: 12px; text-align: center; }
 .analysis-chart-labels span { min-width: 0; white-space: nowrap; }
+
+/* 各月明細 */
 .analysis-table-wrap { overflow-x: auto; }
 .analysis-table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 8px; }
-.analysis-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
-.analysis-table th { padding: 8px 12px; border-bottom: 1px solid var(--color-line-strong); color: var(--color-muted-strong); font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
+.analysis-table { width: 100%; min-width: 320px; border-collapse: collapse; font-size: 14px; }
+.analysis-table th { padding: 8px 12px; border-bottom: 1px solid var(--color-line-strong); color: var(--color-muted-strong); font-size: 12px; font-weight: 500; text-align: right; white-space: nowrap; }
 .analysis-table td { padding: 12px; border-bottom: 1px solid var(--color-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .analysis-table tr:last-child td { border-bottom: 0; }
-.analysis-table th:first-child, .analysis-table td:first-child { padding-left: 0; font-weight: 600; text-align: left; }
+.analysis-table th:first-child, .analysis-table td:first-child { padding-left: 0; text-align: left; }
 .analysis-table th:last-child, .analysis-table td:last-child { padding-right: 0; }
-.analysis-table td small { display: block; color: var(--color-clay); font-size: 12px; font-weight: 600; }
-.analysis-table-compact { min-width: 0; }
 .analysis-negative { color: var(--color-clay); }
-.analysis-breakdown { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.analysis-breakdown-head { display: flex; align-items: baseline; gap: 12px; font-size: 14px; }
-.analysis-breakdown-head > a, .analysis-breakdown-head > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
-.analysis-breakdown-head > strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.analysis-breakdown-head > small { width: 38px; flex: 0 0 auto; color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
-.analysis-breakdown-track { height: 8px; margin-top: 4px; overflow: hidden; border-radius: 64px; background: var(--color-line); }
-.analysis-breakdown-track i { display: block; height: 100%; border-radius: inherit; background: var(--color-primary-strong); }
-.analysis-breakdown-note { display: block; margin-top: 4px; color: var(--color-muted-strong); font-size: 12px; }
+.analysis-details-toggle { display: flex; width: 100%; min-height: var(--tap-min); align-items: center; justify-content: space-between; padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: 15px; cursor: pointer; }
+.analysis-details-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.analysis-details[data-open] { display: flex; flex-direction: column; gap: 8px; }
 
-@media (max-width: 920px) {
-  .analysis-page .mantine-Button-root { min-height: var(--tap-min); }
-  .analysis-months .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
-  .analysis-breakdown-head > a { display: inline-flex; min-width: var(--tap-min); min-height: var(--tap-min); align-items: center; }
-  .analysis-page .mantine-SegmentedControl-label { min-height: 40px; display: flex; align-items: center; justify-content: center; }
-}
-@media (max-width: 640px) {
-  .analysis-page { gap: 12px; }
-  .analysis-months { width: 100%; }
-  .analysis-presets { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .analysis-presets .mantine-Button-root { padding-inline: 4px; }
-  .analysis-table-compact th, .analysis-table-compact td { padding-inline: 8px; font-size: 13px; }
-  .analysis-page .budget-figures { gap: 12px; }
-  .analysis-page .budget-figure + .budget-figure { padding-left: 12px; }
-  .analysis-figure-value { font-size: clamp(18px, 5.6vw, 24px); }
-  .analysis-figure-secondary { font-size: 16px; }
-  .analysis-chart { --analysis-axis: 36px; }
-  .analysis-chart-plot { height: 150px; }
-  .analysis-label-sparse { visibility: hidden; }
-  .analysis-panel-heading .mantine-SegmentedControl-root { width: 100%; }
+/* 桌機：花在哪裡的列平均分配卡片高度，卡片不留一大塊空白。 */
+@media (min-width: 921px) {
+  .analysis-month .analysis-spending .analysis-rows { flex: 1 1 auto; }
+  .analysis-month .analysis-rows > .analysis-row { flex: 1 1 0; max-height: 88px; }
 }
 
-.analysis-subcategories { margin-top: 8px; font-size: 13px; }
-.analysis-subcategories > summary { width: fit-content; min-height: 32px; padding-block: 8px; color: var(--color-muted-strong); cursor: pointer; }
-.analysis-subcategories > ul { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; padding: 0 0 0 16px; border-left: 2px solid var(--color-line); list-style: none; }
-.analysis-subcategories li { display: flex; align-items: baseline; gap: 12px; }
-.analysis-subcategories li > a, .analysis-subcategories li > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
-.analysis-subcategories li > strong { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-/* ── N01 單月去向 ─────────────────────────────────────────────────────
-   頁首右側：模式切換＋月份切換；窄螢幕各占一行。增減一律有 +／− 與「同期多／少」文字，不只靠顏色。 */
-.analysis-heading-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
-.analysis-heading-tools .month-picker { flex-wrap: nowrap; }
-.analysis-range-note { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
-.analysis-invalid { flex-wrap: wrap; }
-.analysis-invalid-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.analysis-same-period { align-self: flex-start; padding-inline: 0; }
-
-.spending-top > :last-child { --grow: 1.4; }
-.spending-summary, .spending-comparison { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.spending-summary > p, .spending-comparison > p { margin: 0; }
-.spending-summary-split { color: var(--color-muted-strong); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.spending-summary-link { align-self: flex-start; margin-top: auto; padding-block: 4px; }
-.spending-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.spending-empty p { margin: 0; color: var(--color-muted-strong); }
-.spending-note { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
-.spending-comparison h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.spending-comparison-figures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px 16px; margin: 0; }
-.spending-comparison-figures dt { color: var(--color-muted-strong); font-size: 13px; overflow-wrap: anywhere; }
-.spending-comparison-figures dd { margin: 4px 0 0; font-size: 20px; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.spending-comparison-figures dd strong { font-weight: 500; white-space: nowrap; }
-.spending-comparison-figures dd small { color: var(--color-muted-strong); font-size: 14px; white-space: nowrap; }
-.spending-comparison-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.spending-comparison-links > a { display: inline-flex; align-items: center; min-height: 32px; }
-
-.spending-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.spending-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.spending-row { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding-block: 8px 12px; border-bottom: 1px solid var(--color-line); }
-.spending-row:last-child { border-bottom: 0; }
-.spending-row-main { display: flex; min-height: var(--tap-min); align-items: center; gap: 8px 16px; border-radius: 8px; color: var(--color-ink); text-decoration: none; }
-.spending-row-main:hover .spending-row-name { color: var(--color-primary-strong); text-decoration: underline; text-underline-offset: 3px; }
-.spending-row-main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-/* 長名稱換行顯示全文，金額固定在右側不被擠出。 */
-.spending-row-name { min-width: 0; flex: 1 1 auto; font-weight: 600; overflow-wrap: anywhere; }
-.spending-row-figures { display: inline-flex; flex: none; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spending-row-figures strong { font-weight: 600; }
-.spending-row-figures small { color: var(--color-muted-strong); font-size: 13px; }
-.spending-row-share { min-width: 3em; text-align: right; }
-.spending-row-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--color-muted-strong); font-size: 13px; font-variant-numeric: tabular-nums; }
-.spending-row-meta:empty { display: none; }
-/* 上期才有：外框標籤＋文字，不只靠顏色。 */
-.spending-tag { padding: 0 8px; border: 1px solid var(--color-line-strong); border-radius: 64px; color: var(--color-ink); font-size: 12px; }
-.spending-row[data-previous-only] .spending-row-figures strong { color: var(--color-muted-strong); }
-.spending-disclosure { font-size: 13px; }
-.spending-disclosure > summary { width: fit-content; min-height: 32px; padding-block: 8px; color: var(--color-muted-strong); cursor: pointer; }
-.spending-disclosure-body { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
-.spending-disclosure-body dt { display: inline; color: var(--color-muted-strong); }
-.spending-disclosure-body dd { display: inline; margin: 0 0 0 8px; font-weight: 600; }
-.spending-children { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 4px; padding: 0 0 0 16px; border-left: 2px solid var(--color-line); list-style: none; }
-.spending-children .spending-row-name { font-weight: 500; }
-.spending-children .spending-row-main { min-height: 36px; }
-.spending-expand { align-self: flex-start; }
-
-.records-heading-title { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.records-back-link { min-height: var(--tap-min); }
-
-@media (max-width: 1100px) {
-}
 @media (max-width: 920px) {
   .analysis-heading-tools { width: 100%; justify-content: space-between; }
   /* 手機上下排列時，模式切換排在最上面，月份切換出現或消失都在它下方。 */
   .analysis-heading-tools .mantine-SegmentedControl-root { order: -1; }
-  .analysis-page .mantine-SegmentedControl-label { min-width: var(--tap-min); min-height: var(--tap-min); }
-  .spending-disclosure > summary, .spending-comparison-links > a, .spending-summary-link { min-height: var(--tap-min); display: flex; align-items: center; }
-  .spending-children .spending-row-main { min-height: var(--tap-min); }
-  .spending-expand { min-height: var(--tap-min); }
+  .analysis-page .mantine-SegmentedControl-label { min-width: var(--tap-min); min-height: var(--tap-min); display: flex; align-items: center; justify-content: center; }
+  .analysis-page .mantine-Button-root { min-height: var(--tap-min); }
+  .analysis-chip { height: var(--tap-min); }
+  .analysis-months .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
+  .analysis-hero-value { font-size: 36px; }
+  .analysis-trend { gap: 16px; min-height: 0; }
+  .analysis-trend-figures { flex-basis: 100%; }
+  .analysis-row-main, .analysis-row[data-kind="trend"] .analysis-row-main {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "tile name name amount" "tile bar share change";
+    padding-inline: 0;
+  }
+  .analysis-row[data-kind="trend"] .analysis-row-main { grid-template-areas: "tile name name amount" "tile bar bar share"; }
+  .analysis-row-main > .category-tile { align-self: center; }
+  .analysis-subcategories > summary { min-height: var(--tap-min); }
 }
 @media (max-width: 640px) {
   .analysis-heading-tools .mantine-SegmentedControl-root { width: 100%; }
   .analysis-heading-tools .month-picker { width: 100%; justify-content: space-between; }
   .analysis-heading-tools .month-switcher { margin-left: auto; }
-  .spending-controls, .spending-controls .mantine-SegmentedControl-root { width: 100%; }
-  .spending-comparison-figures { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .spending-comparison-figures > div:last-child { grid-column: 1 / -1; }
-  .spending-row-main { flex-wrap: wrap; }
-  .spending-row-name { flex-basis: 100%; }
-  .spending-row-figures { margin-left: auto; }
+  .analysis-card-tools { width: 100%; margin-left: 0; justify-content: space-between; }
+  .analysis-months { width: 100%; }
+  .analysis-chart { --analysis-axis: 36px; }
+  .analysis-chart-plot { min-height: 160px; }
+  .analysis-label-sparse { visibility: hidden; }
 }
 
-/* 單月去向的佔比條：和總覽「花在哪裡」同一套；排第一的用主色，其餘中性色。 */
-.spending-list > .spending-row > .spending-share { margin-block: 4px 4px; }
-/* 趨勢圖：範圍內最後一個月是主角，用完整支出色；其他月份往圖表中性灰靠攏（不混紙面底色，深色模式才不會發濁），開收入時兩個系列仍分得開。 */
-.analysis-chart-column:not(:last-child) > .analysis-bar-expense { background: color-mix(in oklch, var(--color-expense) 45%, var(--color-chart-muted)); }
-.analysis-chart-column:not(:last-child) > .analysis-bar-income { background: color-mix(in oklch, var(--color-income) 45%, var(--color-chart-muted)); }
-.analysis-chart-grid:not(.analysis-chart-zero) { border-top-style: dashed; }
-/* 桌面的單月去向：名稱與金額一行，佔比條和同期差額共用第二行，比較細節在第三行；
-   手機維持直排與 44px 點擊範圍。 */
-@media (min-width: 921px) {
-  .spending-list > .spending-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
-  .spending-list > .spending-row > .spending-row-main { grid-column: 1 / -1; min-height: 36px; }
-  .spending-list > .spending-row > .spending-share { grid-column: 1; margin: 0; }
-  .spending-list > .spending-row > .spending-row-meta { grid-column: 2; justify-content: flex-end; text-align: right; }
-  .spending-list > .spending-row > .spending-disclosure { grid-column: 1 / -1; }
-  .spending-list > .spending-row > .spending-disclosure > summary { min-height: 24px; padding-block: 4px; }
-}
+/* 排序選單 */
+.analysis-sort-menu [role="menu"] { display: flex; min-width: 128px; flex-direction: column; gap: 4px; }
+.analysis-sort-menu [role="menuitemradio"] { display: flex; min-height: 36px; align-items: center; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--color-ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.analysis-sort-menu [role="menuitemradio"]:hover, .analysis-sort-menu [role="menuitemradio"]:focus-visible { background: var(--color-bg); outline: none; }
+.analysis-sort-menu [role="menuitemradio"][aria-checked="true"] { color: var(--color-primary-strong); font-weight: 500; }
+@media (max-width: 920px) { .analysis-sort-menu [role="menuitemradio"] { min-height: var(--tap-min); } }

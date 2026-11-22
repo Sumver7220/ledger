@@ -5,20 +5,20 @@
 .category-tile svg { width: 20px; height: 20px; }
 .category-tile[data-size="sm"] { width: 32px; height: 32px; border-radius: 8px; }
 .category-tile[data-size="sm"] svg { width: 16px; height: 16px; }
-.category-tile[data-tone="blue"] { --tile-bg: #e3ebf5; --tile-ink: #345379; }
-.category-tile[data-tone="orange"] { --tile-bg: #f7e6d6; --tile-ink: #8f4314; }
-.category-tile[data-tone="rose"] { --tile-bg: #f3e1e6; --tile-ink: #8a3a52; }
-.category-tile[data-tone="sage"] { --tile-bg: #e0eee7; --tile-ink: #2f6650; }
-.category-tile[data-tone="violet"] { --tile-bg: #ebe5f3; --tile-ink: #5a4783; }
-.category-tile[data-tone="slate"] { --tile-bg: #e6e8ec; --tile-ink: #3f4a5a; }
-.category-tile[data-tone="sand"] { --tile-bg: #efe8dc; --tile-ink: #6b5636; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="blue"] { --tile-bg: #22324a; --tile-ink: #a9c1e0; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="orange"] { --tile-bg: #3a2a1e; --tile-ink: #f0b58a; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="rose"] { --tile-bg: #3a2530; --tile-ink: #eba9bd; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="sage"] { --tile-bg: #1f3229; --tile-ink: #9fd0b6; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="violet"] { --tile-bg: #2d2840; --tile-ink: #c3b5e6; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="slate"] { --tile-bg: #262c35; --tile-ink: #b7c1cf; }
-:root[data-mantine-color-scheme="dark"] .category-tile[data-tone="sand"] { --tile-bg: #332c22; --tile-ink: #d9c4a2; }
+[data-tone="blue"] { --tile-bg: #e3ebf5; --tile-ink: #345379; }
+[data-tone="orange"] { --tile-bg: #f7e6d6; --tile-ink: #8f4314; }
+[data-tone="rose"] { --tile-bg: #f3e1e6; --tile-ink: #8a3a52; }
+[data-tone="sage"] { --tile-bg: #e0eee7; --tile-ink: #2f6650; }
+[data-tone="violet"] { --tile-bg: #ebe5f3; --tile-ink: #5a4783; }
+[data-tone="slate"] { --tile-bg: #e6e8ec; --tile-ink: #3f4a5a; }
+[data-tone="sand"] { --tile-bg: #efe8dc; --tile-ink: #6b5636; }
+:root[data-mantine-color-scheme="dark"] [data-tone="blue"] { --tile-bg: #22324a; --tile-ink: #a9c1e0; }
+:root[data-mantine-color-scheme="dark"] [data-tone="orange"] { --tile-bg: #3a2a1e; --tile-ink: #f0b58a; }
+:root[data-mantine-color-scheme="dark"] [data-tone="rose"] { --tile-bg: #3a2530; --tile-ink: #eba9bd; }
+:root[data-mantine-color-scheme="dark"] [data-tone="sage"] { --tile-bg: #1f3229; --tile-ink: #9fd0b6; }
+:root[data-mantine-color-scheme="dark"] [data-tone="violet"] { --tile-bg: #2d2840; --tile-ink: #c3b5e6; }
+:root[data-mantine-color-scheme="dark"] [data-tone="slate"] { --tile-bg: #262c35; --tile-ink: #b7c1cf; }
+:root[data-mantine-color-scheme="dark"] [data-tone="sand"] { --tile-bg: #332c22; --tile-ink: #d9c4a2; }
 
 /* ── ⓘ 說明 ─────────────────────────────────────────────── */
 .info-tip { position: relative; z-index: 1; display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 64px; background: none; color: var(--color-muted-strong); cursor: pointer; }

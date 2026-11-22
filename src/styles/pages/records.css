@@ -50,3 +50,7 @@
   .records-panel .row-actions .mantine-Button-root { padding-inline: 8px; }
 }
 
+
+/* 所有紀錄頁首：標題與返回連結（原放在 analysis.css）。 */
+.records-heading-title { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.records-back-link { min-height: var(--tap-min); }

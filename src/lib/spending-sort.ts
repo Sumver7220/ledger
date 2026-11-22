@@ -14,8 +14,8 @@ export type SortableGroup = {
   inSelectedMonth: boolean;
 };
 
-/** 桌機與 Compact（≤ 920px）預設顯示的頂層列數（規格 D6）。 */
-export const VISIBLE_ROWS = { desktop: 8, compact: 3 } as const;
+/** 桌機與 Compact（≤ 920px）預設顯示的頂層列數（規格 D6；A02 手機由 3 改 5）。 */
+export const VISIBLE_ROWS = { desktop: 8, compact: 5 } as const;
 
 const byKey = (a: SortableGroup, b: SortableGroup) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 const section = (group: SortableGroup) => (group.inSelectedMonth ? 0 : 1);

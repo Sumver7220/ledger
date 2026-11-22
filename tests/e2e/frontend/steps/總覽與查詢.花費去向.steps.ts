@@ -16,7 +16,8 @@ const ANALYSIS_DATA_PATHS = new Set(["/api/v1/analysis", "/api/v1/analysis/month
 const BY: Record<string, string> = { 分類: "category", 商家: "merchant", 項目: "title" };
 const SORT: Record<string, string> = { 金額: "amount", 筆數: "count", 增加最多: "increase" };
 const monthLabel = (month: string) => `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
-const ntdText = (amount: number) => `${amount < 0 ? "−" : ""}NT$ ${Math.abs(amount).toLocaleString("en-US")}`;
+// A02：分析頁金額不帶 NT$，負數以「−」表示。
+const amountText = (amount: number) => `${amount < 0 ? "−" : ""}${Math.abs(amount).toLocaleString("en-US")}`;
 const isSpendingResponse = (url: string) => new URL(url).pathname === "/api/v1/analysis/month";
 
 function main(page: Page): Locator {
@@ -72,6 +73,17 @@ async function chooseRadio(page: Page, group: string, option: string) {
   // 缺少控制項時直接指出是哪一個；點的是與 input 關聯的 label（Mantine 的 input 為 0×0 不可點）。
   await expect(main(page).getByRole("radiogroup", { name: group, exact: true }), `找不到「${group}」選項群組`).toBeVisible();
   await chooseMantineRadio(radio);
+  await settle(page);
+}
+
+/** 排序是選單按鈕（A02）：可存取名稱為「排序：{目前排序}」，選項為 menuitemradio。 */
+function sortButton(page: Page): Locator {
+  return spendingRegion(page).getByRole("button", { name: /^排序：/ });
+}
+async function chooseSort(page: Page, option: string) {
+  await sortButton(page).click();
+  await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+  await expect(sortButton(page)).toHaveAccessibleName(`排序：${option}`);
   await settle(page);
 }
 
@@ -158,7 +170,7 @@ When("{string} 在花在哪裡選擇彙總依據 {string}", async ({ world }: { 
 
 // `"{使用者}" 在花在哪裡依 "{排序}" 排序`
 When("{string} 在花在哪裡依 {string} 排序", async ({ world }: { world: FrontendWorld }, userName: string, sort: string) => {
-  await chooseRadio(await world.pageFor(userName), "排序", sort);
+  await chooseSort(await world.pageFor(userName), sort);
 });
 
 // `"{使用者}" 點選花費去向列 "{名稱}"`：點該列的主連結，等待所有紀錄載入。
@@ -227,19 +239,27 @@ When("{string} 點選主導覽的分析", async ({ world }: { world: FrontendWor
 });
 
 // `"{使用者}" 以鍵盤把彙總依據切到 "{依據}"、排序切到 "{排序}"，並展開全部`
-// 只用 Tab／方向鍵／Enter：模式與排序為 radio 群組（方向鍵切換），展開為按鈕（Enter）。
+// 只用鍵盤：彙總依據為 radio 群組（方向鍵切換），排序為選單按鈕（Enter 打開、方向鍵選、Enter 確定），展開為按鈕（Enter）。
 When("{string} 以鍵盤把彙總依據切到 {string}、排序切到 {string}，並展開全部", async ({ world }: { world: FrontendWorld }, userName: string, by: string, sort: string) => {
   const page = await world.pageFor(userName);
-  for (const [group, option] of [["彙總依據", by], ["排序", sort]] as const) {
-    const radios = main(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio");
-    await main(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { checked: true }).focus();
-    const optionCount = await radios.count();
-    for (let step = 0; step < optionCount; step++) {
-      if (await main(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option, exact: true }).isChecked()) break;
-      await page.keyboard.press("ArrowRight");
-    }
-    await expect(main(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option, exact: true })).toBeChecked();
+  const group = main(page).getByRole("radiogroup", { name: "彙總依據", exact: true });
+  await group.getByRole("radio", { checked: true }).focus();
+  const optionCount = await group.getByRole("radio").count();
+  for (let step = 0; step < optionCount; step++) {
+    if (await group.getByRole("radio", { name: by, exact: true }).isChecked()) break;
+    await page.keyboard.press("ArrowRight");
   }
+  await expect(group.getByRole("radio", { name: by, exact: true })).toBeChecked();
+  await settle(page);
+  await sortButton(page).focus();
+  await page.keyboard.press("Enter");
+  const item = page.getByRole("menuitemradio", { name: sort, exact: true });
+  await expect(item).toBeVisible();
+  for (let step = 0; step < 4 && !(await item.evaluate((element) => element === document.activeElement)); step++) await page.keyboard.press("ArrowDown");
+  await expect(item).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(sortButton(page)).toHaveAccessibleName(`排序：${sort}`);
+  await settle(page);
   const expand = spendingRegion(page).getByRole("button", { name: /^顯示全部/ });
   await expand.focus();
   await page.keyboard.press("Enter");
@@ -280,11 +300,11 @@ When("{string} 在所有紀錄翻到第 {int} 頁", async ({ world }: { world: F
 
 // ── Then：分析頁 ───────────────────────────────────────────────────────
 
-// `分析頁為單月去向，月份為 {月份}`：模式選中「單月去向」，月份切換器與回應的月份一致。
+// `分析頁為單月去向，月份為 {月份}`：模式選中「單月」（A02 由「單月去向」縮短），月份切換器與回應的月份一致。
 Then("分析頁為單月去向，月份為 {month}", async ({ world }: { world: FrontendWorld }, month: string) => {
   const page = world.page;
   await waitForSpending(page, month);
-  await expect(main(page).getByRole("radiogroup", { name: "分析模式", exact: true }).getByRole("radio", { name: "單月去向", exact: true })).toBeChecked();
+  await expect(main(page).getByRole("radiogroup", { name: "分析模式", exact: true }).getByRole("radio", { name: "單月", exact: true })).toBeChecked();
   await expect(main(page).getByRole("group", { name: "切換月份" })).toContainText(monthLabel(month));
   assert.equal(lastSpending(page).month, month, "畫面最後一次花費去向回應的月份不符");
 });
@@ -304,7 +324,7 @@ Then("花在哪裡的彙總依據為 {string}、排序為 {string}", async ({ wo
   const page = world.page;
   assert.ok(BY[by] && SORT[sort], `不支援的彙總依據或排序：${by}／${sort}`);
   await expect(main(page).getByRole("radiogroup", { name: "彙總依據", exact: true }).getByRole("radio", { name: by, exact: true })).toBeChecked();
-  await expect(main(page).getByRole("radiogroup", { name: "排序", exact: true }).getByRole("radio", { name: sort, exact: true })).toBeChecked();
+  await expect(sortButton(page)).toHaveAccessibleName(`排序：${sort}`);
 });
 
 // `花在哪裡顯示前 {列數} 列，並有 "{按鈕}"`
@@ -344,7 +364,7 @@ Then("花費去向列 {string} 顯示 {string}", async ({ world }: { world: Fron
 // `單月摘要顯示已記帳支出 {金額}`：與回應及總覽同月支出一致。
 Then("單月摘要顯示已記帳支出 {amount}", async ({ world }: { world: FrontendWorld }, amount: number) => {
   const page = world.page;
-  await expect(summaryRegion(page)).toContainText(ntdText(amount));
+  await expect(summaryRegion(page).locator(".analysis-hero-value")).toHaveText(amountText(amount));
   const body = lastSpending(page);
   assert.equal(body.totals.expense, amount, "花費去向回應的整月淨額不符");
   const overview = await world.api<{ totals: { expense: number } }>("GET", "/overview", { query: { month: body.month } });
@@ -363,13 +383,49 @@ Then("比較區顯示 {string}", async ({ world }: { world: FrontendWorld }, tex
   await expect(comparisonRegion(world.page)).toContainText(text);
 });
 
-// `分析頁顯示 "月份尚未結束"，且不顯示比上月多或少的結論`（趨勢模式）
-Then("分析頁顯示 {string}，且不顯示比上月多或少的結論", async ({ world }: { world: FrontendWorld }, text: string) => {
+// ── A02 單月摘要與花在哪裡 ─────────────────────────────────────────────
+
+// `"{使用者}" 點選單月摘要`：整張摘要卡是一個連結，點下去是當月全部支出。
+When("{string} 點選單月摘要", async ({ world }: { world: FrontendWorld }, userName: string) => {
+  const page = await world.pageFor(userName);
+  await summaryRegion(page).getByRole("link", { name: /^[0-9]{1,2} 月支出/ }).click();
+  await page.waitForURL((url) => url.pathname === "/records");
+  await settle(page);
+});
+
+// `單月摘要沒有消費與退款的分項`
+Then("單月摘要沒有消費與退款的分項", async ({ world }: { world: FrontendWorld }) => {
+  const text = await summaryRegion(world.page).innerText();
+  assert.ok(!/消費|退款|筆/.test(text), `單月摘要不應列消費、退款或筆數，實際：${text}`);
+  assert.ok(!/查看.*所有支出/.test(text), "單月摘要不應再有「查看…所有支出」連結文字");
+});
+
+// `單月去向沒有比較區`：未來月份回應 comparison = null，畫面沒有比較區也沒有說明句。
+Then("單月去向沒有比較區", async ({ world }: { world: FrontendWorld }) => {
   const page = world.page;
-  await expect(main(page).getByText(text, { exact: false })).toBeVisible();
-  await expect(main(page).getByText(/比上月(多|少)/)).toHaveCount(0);
-  const analysis = apiResponses(page).filter((response) => new URL(response.url).pathname === "/api/v1/analysis").at(-1);
-  assert.ok(analysis?.body?.asOf, "趨勢回應應帶伺服器的今天 asOf");
+  await expect(summaryRegion(page)).toBeVisible();
+  await expect(comparisonRegion(page)).toHaveCount(0);
+  await expect(main(page).getByText("不提供同期比較")).toHaveCount(0);
+  assert.equal(lastSpending(page).comparison, null, "未來月份的回應不應有 comparison");
+});
+
+// `花在哪裡依序顯示：`：每列名稱、金額、占比、差額，沒有筆數與退款文字。
+Then("花在哪裡依序顯示：", async ({ world }: { world: FrontendWorld }, table: DataTable) => {
+  const page = world.page;
+  const expected = table.hashes();
+  await expect(topRows(page)).toHaveCount(expected.length);
+  const actual = await topRows(page).evaluateAll((items) => items.map((item) => ({
+    name: item.querySelector(".analysis-row-name")?.textContent?.trim() ?? "",
+    amount: item.querySelector(".analysis-row-amount")?.textContent?.trim() ?? "",
+    share: item.querySelector(".analysis-row-share")?.textContent?.trim() ?? "",
+    change: item.querySelector(".analysis-change [aria-hidden]")?.textContent?.trim() ?? item.querySelector(".analysis-change")?.textContent?.trim() ?? "",
+    text: (item as HTMLElement).innerText,
+  })));
+  assert.deepEqual(actual.map(({ name, amount, share, change }) => ({ name, amount, share, change })),
+    expected.map((row) => ({ name: row["名稱"]!.trim(), amount: row["金額"]!.trim(), share: row["占比"]!.trim(), change: row["差額"]!.trim() })), "花在哪裡的列不符");
+  for (const { name, text } of actual) assert.ok(!/筆|退款/.test(text), `「${name}」不應列筆數或退款：${text}`);
+  const by = new URL(page.url()).searchParams.get("by") ?? "category";
+  assert.deepEqual(lastSpending(page).groups[by].slice(0, expected.length).map((group: { label: string }) => group.label), expected.map((row) => row["名稱"]!.trim()), "順序應與回應一致");
 });
 
 // `分析頁顯示 "{訊息}" 與 {按鈕清單}，且沒有送出花費去向請求`
@@ -391,7 +447,7 @@ Then("單月去向顯示 {month}的數字", async ({ world }: { world: FrontendW
   const page = world.page;
   await expect(main(page).getByRole("group", { name: "切換月份" })).toContainText(monthLabel(month));
   const body = lastSpending(page, month);
-  await expect(summaryRegion(page)).toContainText(ntdText(body.totals.expense));
+  await expect(summaryRegion(page).locator(".analysis-hero-value")).toHaveText(amountText(body.totals.expense));
   await expect(summaryRegion(page)).toContainText(`${Number(month.slice(5))} 月`);
 });
 
@@ -407,13 +463,14 @@ Then("重新載入後單月去向顯示 {month}", async ({ world }: { world: Fro
 Then("花費分析的控制項觸控目標至少 44px", async ({ world }: { world: FrontendWorld }) => {
   const page = world.page;
   const targets: Array<{ name: string; target: Locator }> = [];
-  for (const group of ["分析模式", "彙總依據", "排序"]) {
+  for (const group of ["分析模式", "彙總依據"]) {
     const radios = await main(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio").all();
     assert.ok(radios.length > 0, `找不到「${group}」的選項`);
     // radio 量實際可點的關聯 label（Mantine 為 for 關聯的兄弟節點），不是 0×0 的 input。
     for (const radio of radios) targets.push({ name: `${group}／${await radio.getAttribute("value") ?? ""}`, target: await radioHitTarget(radio) });
   }
-  for (const button of await spendingRegion(page).getByRole("button", { name: /^(顯示全部|收合)/ }).all()) targets.push({ name: "展開／收合", target: button });
+  targets.push({ name: "排序", target: sortButton(page) });
+  for (const button of await spendingRegion(page).getByRole("button", { name: /^(顯示全部|收合|展開.+的子類別)/ }).all()) targets.push({ name: (await button.getAttribute("aria-label")) ?? "展開／收合", target: button });
   const links = await topRows(page).getByRole("link").all();
   assert.ok(links.length > 0, "找不到花費去向列的主連結");
   for (const link of links) targets.push({ name: (await link.textContent())?.trim() ?? "連結", target: link });

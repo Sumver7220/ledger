@@ -67,7 +67,7 @@ declare global { interface Window { __perf: PageApi } }
 /** 只看沒有被 Activity 隱藏的元素（Activity 以 display:none 保留離開的頁面）；不呼叫 getClientRects，避免在計時中強制排版。 */
 function installProbes(expected: number) {
   const shown = (element: Element) => !element.closest("[style*='display: none']") && !element.closest("[hidden]");
-  const list = () => [...document.querySelectorAll(".spending-list")].find(shown) ?? null;
+  const list = () => [...document.querySelectorAll(".analysis-rows")].find(shown) ?? null;
   const params = () => new URLSearchParams(location.search);
   const api: PageApi = {
     marks: {},
@@ -218,15 +218,17 @@ test("約 1 MiB：初次呈現、切換、展開全部、保持展開下鑽／�
       if (!settled) await diagnose.fail(where("初次呈現 8 列"), startedAt);
       // 2.–4. 切換依據、排序、展開全部。
       record("switchByToTitle", await click(where("依據切到項目"), "[role='radiogroup'][aria-label='彙總依據'] label", "項目", "byTitle", rate));
-      record("sortIncrease", await click(where("排序增加最多"), "[role='radiogroup'][aria-label='排序'] label", "增加最多", "sortIncrease", rate));
-      record("expandAll", await click(where("展開全部"), ".spending-expand", null, "listAll", rate));
-      if (round === 1) dom.push(await page.evaluate(() => ({ elements: document.getElementsByTagName("*").length, links: document.querySelectorAll(".spending-list a").length, details: document.querySelectorAll(".spending-list details").length, rows: window.__perf.rows() })));
+      // A02：排序是選單；先打開（不計時），計時從點「增加最多」開始。
+      await page.locator("button[aria-label^='排序：']").click();
+      record("sortIncrease", await click(where("排序增加最多"), "[role='menuitemradio']", "增加最多", "sortIncrease", rate));
+      record("expandAll", await click(where("展開全部"), ".analysis-expand", null, "listAll", rate));
+      if (round === 1) dom.push(await page.evaluate(() => ({ elements: document.getElementsByTagName("*").length, links: document.querySelectorAll(".analysis-rows a").length, details: document.querySelectorAll(".analysis-rows .analysis-row-toggle").length, rows: window.__perf.rows() })));
       // 5.–6. 保持展開下鑽第一列，再以返回連結回到全部展開。
-      record("drillWhileExpanded", await click(where("展開中下鑽"), ".spending-list > li .spending-row-main", null, "records", rate));
+      record("drillWhileExpanded", await click(where("展開中下鑽"), ".analysis-rows > li .analysis-row-main", null, "records", rate));
       record("returnExpanded", await click(where("返回仍全部展開"), ".records-back-link", null, "analysisAll", rate));
       expect(new URLSearchParams(new URL(page.url()).search).toString(), `${where("返回")} 網址`).toBe(`${BASE}&all=1`);
       // 7. 收合。
-      record("collapse", await click(where("收合"), ".spending-expand", null, "collapsed", rate));
+      record("collapse", await click(where("收合"), ".analysis-expand", null, "collapsed", rate));
       // 8. 直接開 all=1；9. 重新整理。
       startedAt = Date.now();
       await page.goto(`/analysis?${BASE}&all=1`);
@@ -281,9 +283,9 @@ test("原卡住順序：展開全部後收合再下鑽與返回", async ({ page,
       await page.goto(`/analysis?${BASE}`);
       const ok = await page.waitForFunction(() => window.__perf?.ready("list8"), undefined, { timeout: STEP_TIMEOUT[rate] }).then(() => true, () => false);
       if (!ok) await diagnose.fail(where("開頁"), Date.now() - STEP_TIMEOUT[rate]);
-      const expandMs = await step("展開全部", ".spending-expand", null, "listAll");
-      const collapseMs = await step("收合", ".spending-expand", null, "collapsed");
-      const drillMs = await step("下鑽", ".spending-list > li .spending-row-main", null, "records");
+      const expandMs = await step("展開全部", ".analysis-expand", null, "listAll");
+      const collapseMs = await step("收合", ".analysis-expand", null, "collapsed");
+      const drillMs = await step("下鑽", ".analysis-rows > li .analysis-row-main", null, "records");
       const returnMs = await step("返回", ".records-back-link", null, "sortIncrease");
       results.push({ rate, round, expandMs, collapseMs, drillMs, returnMs });
       writeFileSync(`${OUT}/collapse-then-drill.json`, JSON.stringify({ server: SERVER, disclosure: process.env.PERF_DISCLOSURE ?? "eager", results }, null, 2));

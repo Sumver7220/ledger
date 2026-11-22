@@ -91,12 +91,12 @@ test.describe("畫面與鍵盤", () => {
           await page.keyboard.press("Escape");
           const check = await page.evaluate(() => {
             const main = document.querySelector("main")!;
-            const rows = [...document.querySelectorAll<HTMLElement>(".spending-row-main")].filter((element) => element.offsetParent);
+            const rows = [...document.querySelectorAll<HTMLElement>(".analysis-row-main")].filter((element) => element.offsetParent);
             const overflowRows = rows.filter((row) => row.scrollWidth > row.clientWidth + 1 || [...row.children].some((child) => {
               const box = child.getBoundingClientRect(); const outer = row.getBoundingClientRect();
               return box.right > outer.right + 1 || box.left < outer.left - 1;
             })).map((row) => row.getAttribute("aria-label"));
-            const clipped = [...document.querySelectorAll<HTMLElement>(".spending-row-name, .analysis-figure-value, .spending-comparison-figures dd")].filter((element) => element.offsetParent && element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent);
+            const clipped = [...document.querySelectorAll<HTMLElement>(".analysis-row-name, .analysis-hero-value, .analysis-compare-bars strong")].filter((element) => element.offsetParent && element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent);
             return { pageOverflow: document.documentElement.scrollWidth - window.innerWidth, mainOverflow: main.scrollWidth - main.clientWidth, overflowRows, clipped };
           });
           results.push({ width, palette, mode, ...check });
@@ -116,7 +116,8 @@ test.describe("畫面與鍵盤", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${OUT}/analysis-320-merchant-long.png`, fullPage: true });
     await page.goto("/analysis?fromMonth=2026-06&toMonth=2026-11");
-    await expect(page.getByText("月份尚未結束", { exact: false })).toBeVisible();
+    // A02：未結束的月份改在長條上標示，不再有「月份尚未結束」句子。
+    await expect(page.getByLabel(/^2026 年 11 月：支出.*月份未結束/)).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${OUT}/trend-320-current-month.png`, fullPage: true });
     writeFileSync(`${OUT}/layout.json`, JSON.stringify(results, null, 2));
@@ -126,12 +127,12 @@ test.describe("畫面與鍵盤", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await openMonth(page, "month=2026-11");
-    // 手機前 3 列；控制項與每列主連結 ≥ 44px。
-    await expect(topRows(page)).toHaveCount(3);
+    // 手機前 5 列（A02）；控制項與每列主連結 ≥ 44px。
+    await expect(topRows(page)).toHaveCount(5);
     const targets = await page.evaluate(() => {
       const items = [
         ...[...document.querySelectorAll<HTMLElement>(".analysis-page .mantine-SegmentedControl-label")],
-        ...[...document.querySelectorAll<HTMLElement>(".spending-row-main, .spending-expand, .spending-disclosure > summary, .spending-comparison-links > a, .spending-summary-link")].filter((element) => element.offsetParent),
+        ...[...document.querySelectorAll<HTMLElement>(".analysis-row-main, .analysis-expand, .analysis-row-toggle, .analysis-sort")].filter((element) => element.offsetParent),
         ...[...document.querySelectorAll<HTMLElement>(".month-switcher button")],
       ];
       return items.map((element) => { const box = element.getBoundingClientRect(); return { text: (element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30), width: Math.round(box.width), height: Math.round(box.height) }; });
@@ -140,16 +141,21 @@ test.describe("畫面與鍵盤", () => {
     expect(small, "小於 44px 的觸控目標").toEqual([]);
     writeFileSync(`${OUT}/touch-targets-390.json`, JSON.stringify(targets, null, 2));
 
-    // 鍵盤：彙總依據 → 商家（方向鍵），排序 → 筆數，展開全部（Enter），以 Enter 開第一列。
+    // 鍵盤：彙總依據 → 商家（方向鍵），排序選單 → 筆數（Enter 打開、方向鍵、Enter），展開全部（Enter），以 Enter 開第一列。
     await page.setViewportSize({ width: 1440, height: 1000 });
     const by = page.getByRole("radiogroup", { name: "彙總依據" });
     await by.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(by.getByRole("radio", { name: "商家" })).toBeChecked();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("radiogroup", { name: "排序" }).getByRole("radio", { checked: true })).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByRole("radiogroup", { name: "排序" }).getByRole("radio", { name: "筆數" })).toBeChecked();
+    const sort = page.getByRole("button", { name: /^排序：/ });
+    await sort.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitemradio", { name: "金額" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitemradio", { name: "筆數" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(sort).toHaveAccessibleName("排序：筆數");
+    await expect(sort).toBeFocused();
     await expect.poll(() => new URL(page.url()).search).toBe("?month=2026-11&by=merchant&sort=count");
     const expand = page.getByRole("button", { name: /^顯示全部/ });
     await expand.focus();
@@ -169,7 +175,7 @@ test.describe("畫面與鍵盤", () => {
     await page.keyboard.press("Enter");
     await page.waitForURL((url) => url.pathname === "/analysis");
     await expect.poll(() => new URL(page.url()).search).toBe("?month=2026-11&by=merchant&sort=count&all=1");
-    await expect(page.getByRole("radiogroup", { name: "排序" }).getByRole("radio", { name: "筆數" })).toBeChecked();
+    await expect(page.getByRole("button", { name: /^排序：/ })).toHaveAccessibleName("排序：筆數");
     await expect(page.getByRole("button", { name: "收合" })).toBeVisible();
   });
 });

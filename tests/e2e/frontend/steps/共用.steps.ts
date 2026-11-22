@@ -809,9 +809,12 @@ When(
 
     const button = page.getByRole("button", { name: accessibleName, exact: true });
     const link = page.getByRole("link", { name: accessibleName, exact: true });
+    // 沒有同名按鈕或連結時，才接受同名的單選項（例如分析頁範圍的「自訂」）。
+    const radio = page.getByRole("radio", { name: accessibleName, exact: true });
     const [buttonCount, linkCount] = await Promise.all([button.count(), link.count()]);
+    const radioCount = buttonCount + linkCount === 0 ? await radio.count() : 0;
     assert.equal(
-      buttonCount + linkCount,
+      buttonCount + linkCount + radioCount,
       1,
       `應恰有一個按鈕或連結可存取名稱為「${accessibleName}」，實際按鈕 ${buttonCount} 個、連結 ${linkCount} 個`,
     );
@@ -820,7 +823,7 @@ When(
     const regionCountBefore = await page.getByRole("region").count();
     const urlBefore = page.url();
     const requestCountBefore = apiRequestCount(page);
-    await (buttonCount === 1 ? button : link).click();
+    await (buttonCount === 1 ? button : linkCount === 1 ? link : radio).click();
     await settle(page);
 
     if (page.url() !== urlBefore) {

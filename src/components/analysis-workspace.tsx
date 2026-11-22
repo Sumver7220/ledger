@@ -4,17 +4,22 @@ import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, SegmentedControl, Skeleton, Stack, Switch } from "@mantine/core";
+import { Button, SegmentedControl, Skeleton, Stack } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
+import { useMediaQuery } from "@mantine/hooks";
+import { CalendarDays, ChevronDown, Plus } from "lucide-react";
 import type { Schemas } from "@/contracts";
-import { ntd, signedNtd, taipeiToday } from "@/lib/format";
+import { plainAmount, signedAmount, taipeiToday } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethodLabel } from "@/lib/payment-methods";
+import { categoryIcon } from "@/lib/category-icons";
 import { monthlyChartScale, monthlyChartTickLabel } from "@/lib/monthly-chart";
 import { analysisHref, DEFAULT_MONTH_ANALYSIS, DEFAULT_TREND_ANALYSIS, isValidTrendRange, parseAnalysisParams, settleForMonthState, type AnalysisState, type MonthAnalysis, type MonthRange } from "@/lib/analysis-url";
 import { analysisRestartVersion, finishAnalysisRestart, isAnalysisRestartPending, subscribeAnalysisRestart } from "@/lib/analysis-restart";
 import { MonthSwitcher } from "@/components/month-switcher";
-import { InvalidPeriodNotice, MonthlySpendingView, useMonthlySpending } from "@/components/monthly-spending-view";
+import { CategoryTile } from "@/components/category-tile";
+import { InfoTip } from "@/components/info-tip";
+import { EXPENSE_BASIS, InvalidPeriodNotice, MonthlySpendingView, useMonthlySpending } from "@/components/monthly-spending-view";
 
 type Analysis = Schemas["Analysis"];
 type MonthRow = Analysis["monthly"][number];
@@ -22,6 +27,7 @@ type BreakdownItem = Schemas["AnalysisBreakdownItem"];
 type BreakdownKind = "category" | "source" | "method";
 type Range = MonthRange;
 
+const PRESETS = [3, 6, 12] as const;
 const monthWord = (month: string) => `${Number(month.slice(5))} 月`;
 const shiftMonth = (month: string, delta: number) => {
   const [year, value] = month.split("-").map(Number);
@@ -30,66 +36,52 @@ const shiftMonth = (month: string, delta: number) => {
 };
 const monthCount = (from: string, to: string) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5)) + 1;
 const lastDay = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+/** 結餘帶正負號，不只靠顏色。 */
+const netText = (value: number) => (value > 0 ? `+${plainAmount(value)}` : signedAmount(value));
 
+/** 趨勢的頁面標題（A02）：同一年寫「2026 年 9 月至 10 月」，跨年兩邊都寫年份。 */
 function rangeLabel(from: string, to: string) {
   if (from === to) return formatLedgerMonth(from);
   return `${formatLedgerMonth(from)}至 ${from.slice(0, 4) === to.slice(0, 4) ? monthWord(to) : formatLedgerMonth(to)}`;
 }
 
 /**
- * 結束月份與上月整月的比較。結束月份尚未過完（以伺服器 asOf 判定）時不下多／少結論，改由單月同期比較回答；
- * 舊回應沒有 asOf 時無法判定，也不顯示結論，不用瀏覽器日期猜。
+ * 每月支出長條圖（A02）：預設只畫支出，「＋收入」才加上收入；虛線是範圍內的每月平均；
+ * 尚未過完的月份（以伺服器 asOf 判定）用斜紋，不和已結束的月份直接比高低。
  */
-function ComparisonNote({ comparison, asOf, onOpenMonth }: { comparison: Analysis["comparison"]; asOf?: string; onOpenMonth: (month: string) => void }) {
-  if (!asOf) return <p>無法確認月份是否已結束，暫不比較。</p>;
-  if (comparison.month >= asOf.slice(0, 7)) {
-    return <>
-      <p>月份尚未結束，不與上月整月比較。</p>
-      {comparison.month === asOf.slice(0, 7) && <Button type="button" variant="subtle" color="ledger" className="analysis-same-period" onClick={() => onOpenMonth(comparison.month)}>看 {monthWord(comparison.month)}同期比較</Button>}
-    </>;
-  }
-  return <p>{comparisonText(comparison)}</p>;
-}
-
-function comparisonText({ previousMonth, expense, previousExpense, changePercent }: Analysis["comparison"]) {
-  const previous = monthWord(previousMonth);
-  if (changePercent === null) return `${previous}沒有支出可以比較`;
-  const difference = expense - previousExpense;
-  if (difference === 0) return `和 ${previous}相同`;
-  return `比 ${previous}${difference > 0 ? "多" : "少"} ${ntd(difference)}（${Math.abs(changePercent)}%）`;
-}
-
-function MonthlyChart({ months }: { months: MonthRow[] }) {
+function MonthlyChart({ months, asOf, average }: { months: MonthRow[]; asOf?: string; average: number }) {
   const [active, setActive] = useState<string | null>(null);
   // 收入通常比支出大一個數量級，共用刻度會把支出壓成一條線；預設只畫支出，需要時再加收入。
   const [showIncome, setShowIncome] = useState(false);
-  const scale = monthlyChartScale(months.flatMap((month) => showIncome ? [month.expense, month.income] : [month.expense]));
+  const scale = monthlyChartScale([...months.flatMap((month) => showIncome ? [month.expense, month.income] : [month.expense]), average]);
   const columns = { gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` };
   const labelStep = months.length <= 6 ? 1 : months.length <= 12 ? 2 : 3;
+  const thisMonth = asOf?.slice(0, 7);
   return <figure className="analysis-chart">
-    <figcaption className="analysis-legend">
-      <span><i className="analysis-key-expense" />支出（已扣退款）</span>
-      {showIncome && <span><i className="analysis-key-income" />收入</span>}
-      <Switch className="analysis-income-toggle" size="xs" label="同時顯示收入" checked={showIncome} onChange={(event) => setShowIncome(event.currentTarget.checked)} />
-    </figcaption>
+    <div className="analysis-chart-tools">
+      <Button type="button" size="xs" variant={showIncome ? "light" : "subtle"} color={showIncome ? "ledger" : "gray"} aria-pressed={showIncome} leftSection={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setShowIncome(!showIncome)}>收入</Button>
+    </div>
     <div className="analysis-chart-plot">
       {scale.ticks.map((value) => <div className={`analysis-chart-grid${value === 0 ? " analysis-chart-zero" : ""}`} key={value} style={{ bottom: `${scale.position(value)}%` }}><span>{monthlyChartTickLabel(value)}</span></div>)}
-      <div className="analysis-chart-columns" style={columns} role="group" aria-label="每月支出與收入長條圖，數字也列在下方表格">
-        {months.map((month, index) => <div
-          key={month.month} className="analysis-chart-column" tabIndex={0}
-          aria-label={`${formatLedgerMonth(month.month)}：支出 ${signedNtd(month.expense)}，收入 ${ntd(month.income)}`}
-          onPointerEnter={() => setActive(month.month)} onPointerLeave={() => setActive(null)}
-          onFocus={() => setActive(month.month)} onBlur={() => setActive(null)} onClick={() => setActive(month.month)}
-        >
-          <i className={`analysis-bar-expense${month.expense < 0 ? " analysis-bar-negative" : ""}${showIncome ? "" : " analysis-bar-single"}`} style={scale.bar(month.expense)} />
-          {showIncome && <i className="analysis-bar-income" style={scale.bar(month.income)} />}
-          {month.expense < 0 && months.length <= 6 && <small className="analysis-negative-label" style={{ bottom: `${scale.position(0)}%` }} aria-hidden="true">−{Math.abs(month.expense).toLocaleString("zh-TW")}</small>}
-          {active === month.month && <div className={`analysis-tooltip${index < months.length / 3 ? " align-start" : index >= (months.length * 2) / 3 ? " align-end" : ""}`} aria-hidden="true">
-            <span>{formatLedgerMonth(month.month)}</span>
-            <p><i className="analysis-key-expense" /><strong>{signedNtd(month.expense)}</strong> 支出</p>
-            <p><i className="analysis-key-income" /><strong>{ntd(month.income)}</strong> 收入</p>
-          </div>}
-        </div>)}
+      <div className="analysis-chart-average" role="img" aria-label={`平均 ${plainAmount(average)}`} style={{ bottom: `${scale.position(average)}%` }}><span aria-hidden="true">平均</span></div>
+      <div className="analysis-chart-columns" style={columns} role="group" aria-label="每月支出長條圖，數字也列在各月明細">
+        {months.map((month, index) => {
+          const unfinished = Boolean(thisMonth && month.month >= thisMonth);
+          return <div
+            key={month.month} className="analysis-chart-column" tabIndex={0} data-unfinished={unfinished || undefined}
+            aria-label={`${formatLedgerMonth(month.month)}：支出 ${signedAmount(month.expense)}${showIncome ? `，收入 ${plainAmount(month.income)}` : ""}${unfinished ? "，月份未結束" : ""}`}
+            onPointerEnter={() => setActive(month.month)} onPointerLeave={() => setActive(null)}
+            onFocus={() => setActive(month.month)} onBlur={() => setActive(null)} onClick={() => setActive(month.month)}
+          >
+            <i className={`analysis-bar-expense${month.expense < 0 ? " analysis-bar-negative" : ""}${showIncome ? "" : " analysis-bar-single"}`} style={scale.bar(month.expense)} />
+            {showIncome && <i className="analysis-bar-income" style={scale.bar(month.income)} />}
+            {active === month.month && <div className={`analysis-tooltip${index < months.length / 3 ? " align-start" : index >= (months.length * 2) / 3 ? " align-end" : ""}`} aria-hidden="true">
+              <span>{formatLedgerMonth(month.month)}{unfinished ? "（未結束）" : ""}</span>
+              <p><i className="analysis-key-expense" /><strong>{signedAmount(month.expense)}</strong> 支出</p>
+              {showIncome && <p><i className="analysis-key-income" /><strong>{plainAmount(month.income)}</strong> 收入</p>}
+            </div>}
+          </div>;
+        })}
       </div>
     </div>
     <div className="analysis-chart-labels" style={columns} aria-hidden="true">
@@ -103,7 +95,7 @@ function SubcategoryList({ parent, hrefFor }: { parent: BreakdownItem; hrefFor: 
   const children = (parent.children ?? []).filter((child) => child.expense !== 0 || child.refunds > 0);
   if (!children.length) return null;
   return <details className="analysis-subcategories">
-    <summary>看「{parent.label}」的子類別</summary>
+    <summary aria-label={`展開${parent.label}的子類別`}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></summary>
     <ul>{children.map((child) => {
       const direct = child.key === parent.key;
       // 直接記在大類上的紀錄無法單獨篩選（篩大類會含子類別），所以不放連結。
@@ -111,44 +103,72 @@ function SubcategoryList({ parent, hrefFor }: { parent: BreakdownItem; hrefFor: 
       const label = direct ? `${parent.label}（未細分）` : child.label;
       return <li key={child.key ?? "none"}>
         {href ? <Link className="text-link" href={href}>{label}</Link> : <span>{label}</span>}
-        <strong>{signedNtd(child.expense)}</strong>
+        <strong>{signedAmount(child.expense)}</strong>
       </li>;
     })}</ul>
   </details>;
 }
 
+/** 趨勢的花在哪裡：和單月同一種列（名稱、占比條、占比、金額）；金額已扣退款，不另列消費與退款。 */
 function BreakdownList({ items, kind, range }: { items: BreakdownItem[]; kind: BreakdownKind; range: Range }) {
   const shown = items.filter((item) => item.expense !== 0 || item.refunds > 0);
   const total = shown.reduce((sum, item) => sum + Math.max(item.expense, 0), 0);
-  const largest = Math.max(...shown.map((item) => item.expense), 1);
   const hrefFor = (item: Pick<BreakdownItem, "key">) => {
     if (!item.key || kind === "method") return null;
     const params = new URLSearchParams({ from: `${range.from}-01`, to: lastDay(range.to), recordType: "expense", [kind === "category" ? "categoryId" : "paymentSourceId"]: item.key });
     return `/records?${params}`;
   };
   if (!shown.length) return <p className="analysis-empty-note">這段期間沒有支出。</p>;
-  return <ul className="analysis-breakdown">{shown.map((item) => {
+  return <ul className="analysis-rows">{shown.map((item) => {
     const label = kind === "method" ? paymentMethodLabel(item.key) : item.label;
     const href = hrefFor(item);
-    return <li key={item.key ?? "none"}>
-      <div className="analysis-breakdown-head">
-        {href ? <Link className="text-link" href={href}>{label}</Link> : <span>{label}</span>}
-        <strong>{signedNtd(item.expense)}</strong>
-        <small>{total > 0 ? Math.round((Math.max(item.expense, 0) / total) * 100) : 0}%</small>
-      </div>
-      <div className="analysis-breakdown-track"><i style={{ width: `${(Math.max(item.expense, 0) / largest) * 100}%` }} /></div>
-      {item.refunds > 0 && <small className="analysis-breakdown-note">消費 {ntd(item.grossExpense)}，已扣退款 {ntd(item.refunds)}</small>}
+    const share = total > 0 ? Math.round((Math.max(item.expense, 0) / total) * 100) : 0;
+    const body = <>
+      {kind === "category" && <CategoryTile names={[label]} size="sm" />}
+      <span className="analysis-row-name">{label}</span>
+      <span className="analysis-bar" aria-hidden="true"><span data-tone={kind === "category" ? categoryIcon([label]).tone : undefined} style={{ width: `${share}%` }} /></span>
+      <span className="analysis-row-share">{share}%</span>
+      <strong className="analysis-row-amount">{signedAmount(item.expense)}</strong>
+    </>;
+    return <li key={item.key ?? "none"} className="analysis-row" data-kind="trend">
+      {href ? <Link className="analysis-row-main" href={href} aria-label={label}>{body}</Link> : <div className="analysis-row-main">{body}</div>}
       {kind === "category" && item.children && <SubcategoryList parent={item} hrefFor={hrefFor} />}
     </li>;
   })}</ul>;
 }
 
+/** 各月明細（A02）：月份、支出、收入、結餘四欄；桌機直接列出，手機收成一列點開才看。 */
+function MonthlyDetails({ months, compact }: { months: MonthRow[]; compact: boolean }) {
+  const [open, setOpen] = useState(false);
+  const sameYear = months[0]?.month.slice(0, 4) === months.at(-1)?.month.slice(0, 4);
+  const table = <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="各月明細表">
+    <table className="analysis-table" aria-label="各月明細">
+      <thead><tr><th scope="col">月份</th><th scope="col">支出</th><th scope="col">收入</th><th scope="col">結餘</th></tr></thead>
+      <tbody>{months.map((month) => <tr key={month.month}>
+        <td>{sameYear ? monthWord(month.month) : formatLedgerMonth(month.month)}</td>
+        <td>{signedAmount(month.expense)}</td>
+        <td>{plainAmount(month.income)}</td>
+        <td className={month.net < 0 ? "analysis-negative" : undefined}>{netText(month.net)}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+  if (compact) return <section className="panel analysis-details" data-open={open || undefined}>
+    <button type="button" className="analysis-details-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>各月明細<ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+    {open && table}
+  </section>;
+  return <section className="panel analysis-panel analysis-details" aria-labelledby="analysis-details-title">
+    <h2 id="analysis-details-title">各月明細</h2>
+    {table}
+  </section>;
+}
+
 /**
- * 趨勢（既有分析）：範圍、長條圖、支出結構、各月明細與退款影響照舊；網址由外層統一寫入。
- * 範圍不正確（起訖顛倒、超過 24 個月）時不送出請求，顯示提示與重設。
+ * 趨勢（A02 精簡）：範圍用 3／6／12 個月與「自訂」；一張卡放範圍支出、每月平均、收入、結餘與長條圖（撐滿剩下的高度），
+ * 下方是花在哪裡與各月明細。範圍不正確（起訖顛倒、超過 24 個月）時不送出請求，顯示提示與重設；網址由外層統一寫入。
  */
-function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { range: Range | null; onRangeChange: (range: Range) => void; onReset: (mode: "month" | "trend") => void; onOpenMonth: (month: string) => void; onNote: (note: string | null) => void }) {
+function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | null; onRangeChange: (range: Range) => void; onReset: (mode: "month" | "trend") => void; onTitle: (title: string | null) => void }) {
   const readOnly = useReadOnly();
+  const compact = useMediaQuery("(max-width: 920px)", false, { getInitialValueInEffect: false });
   const [data, setData] = useState<Analysis | null>(null);
   // 錯誤跟著範圍：重設或換範圍後不沿用上一個範圍的錯誤。
   const rangeKey = range ? `${range.from}:${range.to}` : "";
@@ -156,6 +176,7 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
   const error = failure?.key === rangeKey ? failure.type : "";
   const [attempt, setAttempt] = useState(0);
   const [kind, setKind] = useState<BreakdownKind>("category");
+  const [customOpen, setCustomOpen] = useState(false);
   const invalid = Boolean(range && !isValidTrendRange(range)) || error === "range";
 
   useEffect(() => {
@@ -183,111 +204,75 @@ function TrendView({ range, onRangeChange, onReset, onOpenMonth, onNote }: { ran
   const shownRange: Range | null = range ?? (data ? { from: data.range.fromMonth, to: data.range.toMonth } : null);
   // 「近 N 個月」以伺服器的今天為準；還沒有回應時才暫用瀏覽器日期。
   const thisMonth = (data?.asOf ?? taipeiToday()).slice(0, 7);
+  const preset = shownRange && shownRange.to === thisMonth ? PRESETS.find((count) => monthCount(shownRange.from, shownRange.to) === count) : undefined;
   const choose = (next: Range) => { setFailure(null); onRangeChange(next); };
   const pickMonth = (field: keyof Range, value: string | null) => {
     if (value && shownRange) choose({ ...shownRange, [field]: value.slice(0, 7) });
   };
-  const monthsWithRefunds = current?.monthly.filter((month) => month.refunds > 0) ?? [];
   const hasEntries = current?.monthly.some((month) => month.grossExpense > 0 || month.income > 0 || month.refunds > 0);
-  // 範圍說明放在頁首，和單月去向同一個位置，切換模式時頁首結構不變。
-  const note = shownRange && !invalid ? `${rangeLabel(shownRange.from, shownRange.to)}，已記帳收支` : null;
-  useEffect(() => { onNote(note); }, [note, onNote]);
-  useEffect(() => () => onNote(null), [onNote]);
+  // 範圍是趨勢的頁面標題；說明句收進支出的 ⓘ（A02）。
+  const title = shownRange && !invalid ? rangeLabel(shownRange.from, shownRange.to) : null;
+  useEffect(() => { onTitle(title); }, [title, onTitle]);
+  useEffect(() => () => onTitle(null), [onTitle]);
   const pickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
+  const average = current && current.monthly.length ? Math.round(current.totals.expense / current.monthly.length) : 0;
 
   return <>
-    <div className="analysis-controls" role="group" aria-label="統計範圍">
-      <div className="analysis-presets">
-        {[3, 6, 12].map((count) => {
-          const selected = shownRange?.to === thisMonth && monthCount(shownRange.from, shownRange.to) === count;
-          return <Button key={count} type="button" variant={selected ? "light" : "subtle"} color="ledger" aria-pressed={selected} onClick={() => choose({ from: shiftMonth(thisMonth, 1 - count), to: thisMonth })}>近 {count} 個月</Button>;
+    <div className="analysis-range">
+      <div className="analysis-range-options" role="radiogroup" aria-label="統計範圍">
+        {PRESETS.map((count) => {
+          const checked = !customOpen && preset === count;
+          return <button key={count} type="button" role="radio" aria-checked={checked} className="analysis-chip" onClick={() => { setCustomOpen(false); choose({ from: shiftMonth(thisMonth, 1 - count), to: thisMonth }); }}>{count} 個月</button>;
         })}
+        <button type="button" role="radio" aria-checked={customOpen} className="analysis-chip" onClick={() => setCustomOpen(true)}><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />自訂</button>
       </div>
-      <div className="analysis-months">
+      {customOpen && <div className="analysis-months">
         <MonthPickerInput label="起始月份" aria-label="起始月份" value={shownRange ? `${shownRange.from}-01` : null} onChange={(value) => pickMonth("from", value)} {...pickerProps} />
         <MonthPickerInput label="結束月份" aria-label="結束月份" value={shownRange ? `${shownRange.to}-01` : null} onChange={(value) => pickMonth("to", value)} {...pickerProps} />
-      </div>
+      </div>}
     </div>
 
     {invalid && <InvalidPeriodNotice kind="trend" onReset={onReset} />}
     {error === "load" && <div className="notice-banner" role="alert"><p>目前無法載入分析資料。</p><Button type="button" variant="default" onClick={() => { setFailure(null); setAttempt(attempt + 1); }}>重新載入</Button></div>}
-    {!current && !error && !invalid && <section className="panel" aria-busy="true"><Stack role="status" aria-label="正在載入分析資料"><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></Stack></section>}
+    {!current && !error && !invalid && <section className="panel page-fill" aria-busy="true"><Stack role="status" aria-label="正在載入分析資料"><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></Stack></section>}
 
     {current && shownRange && <>
       {!hasEntries
-        ? <section className="panel"><div className="empty-state"><h2>這段期間還沒有收支</h2><p>換一個範圍，或記下第一筆。</p>{!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></section>
+        ? <section className="panel page-fill"><div className="empty-state"><h2>這段期間還沒有收支</h2><p>換一個範圍，或記下第一筆。</p>{!readOnly && <Button type="button" variant="light" color="ledger" onClick={() => window.dispatchEvent(new Event("ledger:open-entry"))}>記一筆</Button>}</div></section>
         : <>
-          <section className="panel analysis-summary" aria-label="支出摘要">
-            <div className="budget-figures">
-              {/* 這頁問的是整段範圍，範圍內支出是主角；最近一個月是次要數字。 */}
-              <div className="budget-figure"><span className="budget-figure-label">範圍內支出</span><strong className="analysis-figure-value">{signedNtd(current.totals.expense)}</strong><p>收入 {ntd(current.totals.income)}・結餘 {signedNtd(current.totals.net)}</p></div>
-              <div className="budget-figure"><span className="budget-figure-label">{monthWord(current.comparison.month)}支出</span><strong className="analysis-figure-secondary">{signedNtd(current.comparison.expense)}</strong><ComparisonNote comparison={current.comparison} asOf={current.asOf} onOpenMonth={onOpenMonth} /></div>
+          <section className="panel analysis-trend page-fill" aria-label="趨勢摘要">
+            <div className="analysis-trend-figures">
+              <div className="analysis-hero-label"><span>支出</span><InfoTip label="支出的說明">{EXPENSE_BASIS}。</InfoTip></div>
+              <strong className="analysis-hero-value">{signedAmount(current.totals.expense)}</strong>
+              <dl className="analysis-trend-stats">
+                <div><dt>每月平均</dt><dd>{signedAmount(average)}</dd></div>
+                <div><dt>收入</dt><dd className="income">{plainAmount(current.totals.income)}</dd></div>
+                <div><dt>結餘</dt><dd>{netText(current.totals.net)}</dd></div>
+              </dl>
             </div>
+            <MonthlyChart months={current.monthly} asOf={current.asOf} average={average} />
           </section>
 
-          <div className="card-row analysis-body">
-          <section className="panel analysis-panel" aria-label="月份比較">
-            <h2>月份比較</h2>
-            <MonthlyChart months={current.monthly} />
-          </section>
-
-          <section className="panel analysis-panel" aria-label="支出結構">
-            <div className="analysis-panel-heading">
-              <h2>支出結構</h2>
-              <SegmentedControl aria-label="支出結構依據" value={kind} onChange={(value) => setKind(value as BreakdownKind)} data={[{ value: "category", label: "分類" }, { value: "source", label: "付款來源" }, { value: "method", label: "付款方式" }]} />
-            </div>
-            {/* 三種依據疊在同一格，高度取最長的那份；切換只換看得到的內容，卡片和下方區塊都不會移動。 */}
-            <div className="analysis-breakdown-stack">
-              {([["category", current.byCategory], ["source", current.byPaymentSource], ["method", current.byPaymentMethod]] as const).map(([option, items]) => <div key={option} className="analysis-breakdown-layer" inert={option !== kind} aria-hidden={option !== kind} data-active={option === kind}>
-                <BreakdownList kind={option} range={shownRange} items={items} />
-              </div>)}
-            </div>
-          </section>
+          <div className="card-row analysis-trend-detail">
+            <section className="panel analysis-panel analysis-spending" aria-label="花在哪裡">
+              <div className="analysis-card-heading">
+                <h2>花在哪裡</h2>
+                <div className="analysis-card-tools">
+                  <SegmentedControl aria-label="支出結構依據" value={kind} onChange={(value) => setKind(value as BreakdownKind)} data={[{ value: "category", label: "分類" }, { value: "source", label: "付款來源" }, { value: "method", label: "付款方式" }]} />
+                </div>
+              </div>
+              {/* 三種依據疊在同一格，高度取最長的那份；切換只換看得到的內容，卡片和旁邊的明細都不會移動。 */}
+              <div className="analysis-breakdown-stack">
+                {([["category", current.byCategory], ["source", current.byPaymentSource], ["method", current.byPaymentMethod]] as const).map(([option, items]) => <div key={option} className="analysis-breakdown-layer" inert={option !== kind} aria-hidden={option !== kind} data-active={option === kind}>
+                  <BreakdownList kind={option} range={shownRange} items={items} />
+                </div>)}
+              </div>
+            </section>
+            <MonthlyDetails months={current.monthly} compact={compact} />
           </div>
-
-          <section className="panel analysis-panel" aria-label="各月明細">
-            <h2>各月明細</h2>
-            <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="月份比較表">
-              <table className="analysis-table">
-                <thead><tr><th scope="col">月份</th><th scope="col">支出</th><th scope="col">收入</th><th scope="col">結餘</th><th scope="col">最高支出分類</th></tr></thead>
-                <tbody>{current.monthly.map((month) => {
-                  const top = [...month.byCategory].sort((a, b) => b.expense - a.expense)[0];
-                  return <tr key={month.month}>
-                    <td>{formatLedgerMonth(month.month)}</td>
-                    <td>{signedNtd(month.expense)}</td>
-                    <td>{ntd(month.income)}</td>
-                    <td className={month.net < 0 ? "analysis-negative" : undefined}>{signedNtd(month.net)}</td>
-                    <td>{top && top.expense > 0 ? top.category : "—"}</td>
-                  </tr>;
-                })}</tbody>
-              </table>
-            </div>
-          </section>
-
-          {monthsWithRefunds.length > 0 && <section className="panel analysis-panel" aria-label="退款影響">
-            <h2>退款影響</h2>
-            <p className="analysis-panel-note">退款算在退款當月，所以支出是消費減掉退款。</p>
-            <div className="analysis-table-wrap" tabIndex={0} role="region" aria-label="退款影響表">
-              <table className="analysis-table analysis-table-compact">
-                <thead><tr><th scope="col">月份</th><th scope="col">消費</th><th scope="col">退款</th><th scope="col">支出</th></tr></thead>
-                <tbody>{monthsWithRefunds.map((month) => <tr key={month.month}>
-                  <td>{formatLedgerMonth(month.month)}{month.refundExceedsExpense && <small>退款超過當月消費</small>}</td>
-                  <td>{ntd(month.grossExpense)}</td>
-                  <td>{ntd(month.refunds)}</td>
-                  <td>{signedNtd(month.expense)}</td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-          </section>}
         </>}
     </>}
   </>;
-}
-
-/** 頁首的說明：趨勢沿用既有範圍文字；單月去向說明口徑。 */
-function headingNote(state: AnalysisState, month: string | null) {
-  if (state.mode === "month") return `${month ? formatLedgerMonth(month) : "本月"}整月已記帳支出；不含收入`;
-  return null;
 }
 
 type WorkspaceProps = { initialSearch: string };
@@ -330,28 +315,24 @@ function Workspace({ initialSearch }: WorkspaceProps) {
   };
   const mode = state.mode === "invalid" ? (state.kind === "month" ? "month" : "trend") : state.mode;
   const month = state.mode === "month" ? state.month ?? spending.data?.month ?? null : null;
-  const [trendNote, setTrendNote] = useState<string | null>(null);
-  const note = state.mode === "trend" ? trendNote : headingNote(state, month);
+  const [trendTitle, setTrendTitle] = useState<string | null>(null);
   const changeMonth = (next: MonthAnalysis) => setState(next);
 
   return <main id="main-content" tabIndex={-1} className="page-wrap analysis-page">
     <div className="page-heading analysis-heading">
-      <div>
-        <h1>分析</h1>
-        {/* 趨勢資料回來前先保留說明那一行，手機上切換模式時下方內容不會上下跳。 */}
-        {(note || state.mode === "trend") && <p>{note ?? " "}</p>}
-      </div>
+      {/* 趨勢以統計範圍為標題；口徑說明在支出旁的 ⓘ，頁首不再有說明句（A02）。 */}
+      <div><h1>{state.mode === "trend" && trendTitle ? trendTitle : "分析"}</h1></div>
       <div className="analysis-heading-tools">
         {/* 模式切換固定在最右邊（手機在最上面）；月份切換只在單月去向出現，不會推動它。 */}
         {state.mode === "month" && (month
           ? <MonthSwitcher value={month} currentMonth={asOf?.slice(0, 7) ?? month} label="分析月份" onChange={(next) => { if (next) changeMonth({ ...state, month: next }); }} />
           : <Skeleton className="analysis-month-placeholder" height={40} width={220} />)}
-        <SegmentedControl aria-label="分析模式" value={mode} onChange={(value) => { if (value !== mode) reset(value as "month" | "trend"); }} data={[{ value: "month", label: "單月去向" }, { value: "trend", label: "趨勢" }]} />
+        <SegmentedControl aria-label="分析模式" value={mode} onChange={(value) => { if (value !== mode) reset(value as "month" | "trend"); }} data={[{ value: "month", label: "單月" }, { value: "trend", label: "趨勢" }]} />
       </div>
     </div>
 
     {state.mode === "invalid" && <InvalidPeriodNotice kind={state.kind} onReset={reset} />}
     {state.mode === "month" && <MonthlySpendingView data={spending.data} error={spending.error} state={state} onChange={changeMonth} onRetry={spending.retry} onReset={reset} />}
-    {state.mode === "trend" && <TrendView range={state.range} onRangeChange={(range) => setState({ mode: "trend", range })} onReset={reset} onOpenMonth={(target) => { spending.clear(); setState({ ...DEFAULT_MONTH_ANALYSIS, month: target }); }} onNote={setTrendNote} />}
+    {state.mode === "trend" && <TrendView range={state.range} onRangeChange={(range) => setState({ mode: "trend", range })} onReset={reset} onTitle={setTrendTitle} />}
   </main>;
 }
