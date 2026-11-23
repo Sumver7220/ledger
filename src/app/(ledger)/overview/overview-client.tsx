@@ -140,7 +140,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   const hiddenPeriods = periods.length - visiblePeriods.length;
   // 已花不加負號；退款超過消費時寫出來，不讓它看起來像一般的數字。
   const expenseText = !current ? placeholder : spent < 0 ? `退款超出 ${plainAmount(spent)}` : plainAmount(spent);
-  const pendingTotal = current?.actionItems.monthPendingTotal ?? 0;
+  const commitment = current?.commitment;
   const elapsedDays = isCurrentMonth && today ? Number(today.slice(8, 10)) : null;
   // 每天可花：預算剩餘先扣掉本月還沒入帳的固定與分期，再平均到含今天的剩餘天數；只在本月且有預算時顯示。
   const dailyAllowance = current && remaining !== null && elapsedDays
@@ -195,7 +195,11 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
             <span className="budget-expense-value">{expenseText}</span>
             <InfoTip label="已花怎麼算">已記錄的消費，扣除退款。固定與分期記下後才算進來。</InfoTip>
           </div>
-          {pendingTotal > 0 && <div className="budget-daily budget-pending"><span><i aria-hidden="true" />固定待入</span><strong>{plainAmount(pendingTotal)}</strong></div>}
+          {/* 每月固定要付：記下了沒有都算；色點對應預算環上「還要付」的淡色段。 */}
+          {commitment && commitment.total > 0 && <Link className="budget-daily budget-commitment" href="/scheduled">
+            <span>固定要付</span><strong>{plainAmount(commitment.total)}</strong>
+            <small><i aria-hidden="true" />還要付 <b>{plainAmount(commitment.remaining)}</b></small>
+          </Link>}
           {dailyAllowance !== null && <div className="budget-daily"><span>每天可花</span><strong>{plainAmount(dailyAllowance)}</strong></div>}
           <section className="overview-financial-strip" aria-label="收入與結餘" aria-busy={!current && !failed}>
             <Link className="overview-financial-item" href={`/records?month=${month}&recordType=income`}>

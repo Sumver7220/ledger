@@ -18,7 +18,7 @@ import type { Schemas } from "@/contracts";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { distributeInstallmentAmount } from "@/domain/installment-financials";
-import { ntd, shortDate, taipeiToday } from "@/lib/format";
+import { ntd, plainAmount, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
@@ -35,9 +35,10 @@ type Plan = Schemas["Plan"];
 type Board = Schemas["PlansBoard"];
 type PostedPeriod = Period & { postingMethod: string | null; transactionId: string | null; transactionAmount: number | null };
 type ExpenseRecord = { transactionId: string; kind: string; title: string; amount: number; transactionDate: string };
+type Commitment = Schemas["MonthlyCommitment"];
+type ForecastMonth = Schemas["CommitmentForecastMonth"];
 
 const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
-const UPCOMING_PREVIEW = 6;
 const monthPickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
 const daysLate = (due: string, today: string) => Math.round((Date.parse(today) - Date.parse(due)) / 86_400_000);
 
@@ -109,6 +110,45 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
       </div>
     </Modal>
   </article>;
+}
+
+/** 每月固定要付：這個月被固定與分期綁住的錢，記下後只從還要付移到已付，合計不變。 */
+function CommitmentSummary({ commitment, monthWord }: { commitment: Commitment; monthWord: string }) {
+  const paidPercent = commitment.total > 0 ? Math.round((commitment.paid / commitment.total) * 100) : 0;
+  return <section className="panel plan-commitment" aria-label="每月固定要付">
+    <div className="plan-commitment-label"><span className="budget-figure-label">每月固定要付</span><InfoTip label="每月固定要付怎麼算">這個月所有固定支出與分期的金額，記下了沒有都算。略過的期、暫停中的計畫不算。記下後才算進已花。</InfoTip></div>
+    <strong className="plan-figure-value">{plainAmount(commitment.total)}</strong>
+    <p className="plan-commitment-split">固定 {plainAmount(commitment.fixed)}・分期 {plainAmount(commitment.installment)}</p>
+    <div className="plan-commitment-bar" role="progressbar" aria-label={`${monthWord}已付比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={paidPercent} aria-valuetext={`已付 ${plainAmount(commitment.paid)}，還要付 ${plainAmount(commitment.remaining)}`}><i style={{ width: `${paidPercent}%` }} /></div>
+    <div className="plan-commitment-legend">
+      <span><i className="plan-dot-paid" aria-hidden="true" />已付 <strong>{plainAmount(commitment.paid)}</strong></span>
+      <span><i className="plan-dot-remaining" aria-hidden="true" />還要付 <strong>{plainAmount(commitment.remaining)}</strong></span>
+    </div>
+    {commitment.pausedPlanCount > 0 && <p className="plan-commitment-note">另有 {commitment.pausedPlanCount} 個暫停中</p>}
+  </section>;
+}
+
+/** 接下來 6 個月：長條依合計比例；分期付完後的第一個月畫出少掉的那段並標出名稱。 */
+function CommitmentForecast({ forecast, month }: { forecast: ForecastMonth[]; month: string }) {
+  const max = Math.max(1, ...forecast.map((item) => item.total + item.finishedInstallments.reduce((sum, plan) => sum + plan.amount, 0)));
+  return <section className="panel plan-forecast" aria-labelledby="plan-forecast-title">
+    <div className="plan-panel-heading"><h2 id="plan-forecast-title">接下來 6 個月</h2></div>
+    <ul className="plan-forecast-list" aria-label="接下來 6 個月">
+      {forecast.map((item) => {
+        const freed = item.finishedInstallments.reduce((sum, plan) => sum + plan.amount, 0);
+        const tags = item.finishedInstallments.map((plan) => `${plan.planName}付完，少 ${plainAmount(plan.amount)}`);
+        return <li key={item.month} className={item.month === month ? "is-current" : undefined} aria-label={[`${formatLedgerMonth(item.month)} ${plainAmount(item.total)}`, ...tags].join("，")}>
+          <span className="plan-forecast-month" aria-hidden="true">{Number(item.month.slice(5))} 月</span>
+          <span className="plan-forecast-track" aria-hidden="true">
+            <i style={{ width: `${(item.total / max) * 100}%` }} />
+            {freed > 0 && <b style={{ width: `${(freed / max) * 100}%` }} />}
+          </span>
+          <strong className="plan-forecast-amount" aria-hidden="true">{plainAmount(item.total)}</strong>
+          {tags.map((tag) => <span key={tag} className="plan-forecast-tag" aria-hidden="true">{tag}</span>)}
+        </li>;
+      })}
+    </ul>
+  </section>;
 }
 
 /** 調整金額（@mantine/form）：每次打開都重新掛載，初始值是下一期的預計金額。送出、忙碌與錯誤由所在的列處理。 */
@@ -359,7 +399,6 @@ export function FixedPlanWorkspace() {
   const [notice, setNotice] = useState("");
   const [posted, setPosted] = useState<PostedPeriod[]>([]);
   const [creating, setCreating] = useState<"fixed" | "installment" | null>(null);
-  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const latestLoad = useRef(0);
 
   const load = useCallback(async () => {
@@ -395,9 +434,6 @@ export function FixedPlanWorkspace() {
   // 伺服器回傳本月已處理的期；剛入帳、還沒重新載入的也一起列出（以 periodId 去重）。
   const handledHere = [...(current?.handledThisMonth ?? []), ...posted.filter((item) => item.periodMonth === month)]
     .filter((item, index, list) => list.findIndex((other) => other.periodId === item.periodId) === index);
-  const pendingTotal = pending.reduce((sum, item) => sum + item.plannedAmount, 0);
-  const installments = current?.plans.filter((plan) => plan.kind === "installment" && plan.status !== "ended") ?? [];
-  const installmentRemaining = installments.reduce((sum, plan) => sum + (plan.progress?.expectedRemainingAmount ?? 0), 0);
   const monthWord = formatLedgerMonth(month);
 
   const refreshAfter = useCallback(async (message: string) => {
@@ -423,12 +459,10 @@ export function FixedPlanWorkspace() {
     {!creating && current && current.plans.length === 0 && <section className="panel page-fill"><LedgerEmpty order={2} title="還沒有固定支出或分期" description="例如房租、訂閱或分期付款。建立後，到期時會出現在這裡等你確認。" /></section>}
 
     {!creating && current && current.plans.length > 0 && <>
-      <section className="panel plan-summary" aria-label="固定與分期摘要">
-        <div className="budget-figures">
-          <div className="budget-figure"><span className="budget-figure-label">待處理合計</span><strong className="plan-figure-value">{ntd(pendingTotal)}</strong><p>{pending.length} 筆還沒入帳</p></div>
-          <div className="budget-figure"><span className="budget-figure-label">分期預計剩餘</span><strong className="plan-figure-value">{ntd(installmentRemaining)}</strong><p>{installments.length ? `${installments.length} 個分期進行中` : "沒有進行中的分期"}</p></div>
-        </div>
-      </section>
+      <div className="card-row plan-commitment-row">
+        <CommitmentSummary commitment={current.commitment} monthWord={monthWord} />
+        <CommitmentForecast forecast={current.forecast} month={month} />
+      </div>
 
       <section className="panel plan-panel page-fill" aria-label="待處理">
         <div className="plan-panel-heading"><h2>{monthWord}待處理</h2></div>
@@ -444,18 +478,10 @@ export function FixedPlanWorkspace() {
           </div>}
       </section>
 
-      <div className="plan-columns">
-        <section className="panel plan-panel" aria-label="所有計畫">
-          <div className="plan-panel-heading"><h2>所有計畫</h2><span className="plan-count">{current.plans.length} 個</span></div>
-          <div className="plan-list">{current.plans.map((plan) => <PlanRow key={plan.planId} plan={plan} month={month} nextPeriod={[...pending, ...current.upcoming].find((period) => period.planId === plan.planId)} onChanged={refreshAfter} />)}</div>
-        </section>
-        <section className="panel plan-panel" aria-label="接下來">
-          <div className="plan-panel-heading"><h2>接下來</h2></div>
-          {current.upcoming.length
-            ? <div className="plan-list">{(showAllUpcoming ? current.upcoming : current.upcoming.slice(0, UPCOMING_PREVIEW)).map((period) => <article className="plan-upcoming-row" key={period.periodId}><div className="plan-row-main"><strong>{period.planName}</strong><small>{shortDate(period.dueDate)}</small></div><strong className="plan-row-amount">{ntd(period.plannedAmount)}</strong></article>)}{current.upcoming.length > UPCOMING_PREVIEW && <Button className="plan-more" type="button" variant="subtle" color="gray" aria-expanded={showAllUpcoming} onClick={() => setShowAllUpcoming(!showAllUpcoming)}>{showAllUpcoming ? "收合" : `顯示全部 ${current.upcoming.length} 筆`}</Button>}</div>
-            : <p className="plan-empty">接下來沒有排定的扣款。</p>}
-        </section>
-      </div>
+      <section className="panel plan-panel" aria-label="所有計畫">
+        <div className="plan-panel-heading"><h2>所有計畫</h2><span className="plan-count">{current.plans.length} 個</span></div>
+        <div className="plan-list">{current.plans.map((plan) => <PlanRow key={plan.planId} plan={plan} month={month} nextPeriod={[...pending, ...current.upcoming].find((period) => period.planId === plan.planId)} onChanged={refreshAfter} />)}</div>
+      </section>
     </>}
   </main>;
 }

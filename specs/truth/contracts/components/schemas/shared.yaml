@@ -919,6 +919,39 @@ Debt:
       description: managedBy 為 refund_overpaid 時建立此往來的退款。
     version:
       $ref: '#/Version'
+MonthlyCommitment:
+  type: object
+  description: >-
+    某個月被固定支出與分期綁住的錢（每月固定要付），不論那一期記下了沒有。只用於提醒，不計入支出、預算使用或任何統計（FR-074）。
+    每期金額：已記下（入帳、連結、接續標記）的期用實付金額，接續標記沒有交易時用預計金額；還沒記下的期只算計畫目前為啟用、且該月在計畫期間內的；略過的期不算。
+    total = fixed + installment = paid + remaining。
+  required:
+    - month
+    - total
+    - fixed
+    - installment
+    - paid
+    - remaining
+    - pausedPlanCount
+  properties:
+    month:
+      $ref: '#/Month'
+    total:
+      $ref: '#/NonNegativeAmount'
+    fixed:
+      $ref: '#/NonNegativeAmount'
+    installment:
+      $ref: '#/NonNegativeAmount'
+    paid:
+      $ref: '#/NonNegativeAmount'
+      description: 已記下的期合計。
+    remaining:
+      $ref: '#/NonNegativeAmount'
+      description: 還沒記下的期合計。
+    pausedPlanCount:
+      type: integer
+      minimum: 0
+      description: 目前暫停中的計畫數，畫面以「另有 N 個暫停中」提示；不含已結束的計畫。
 PlanKind:
   type: string
   enum:

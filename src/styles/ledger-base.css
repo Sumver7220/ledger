@@ -73,7 +73,6 @@ body {
 .budget-figure > p { margin: 0; color: var(--color-muted-strong); font-size: 13px; }
 .budget-expense-value, .budget-remaining-value { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .budget-unset { font-weight: 500; color: var(--color-ink) !important; }
-.budget-figure > .budget-pending { color: var(--color-clay); font-weight: 500; }
 .text-link { color: var(--color-primary-strong); font-weight: 500; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .budget-overview-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -91,6 +90,15 @@ body {
 .overview-spending-body { min-height: 132px; }
 /* 資料回來後依實際列數，少於三類時不留空白。 */
 .overview-spending-body:has(> .spending-list) { min-height: 0; }
+/* 列的基本排版（A02 重做分析頁時連同共用規則一起刪掉，總覽仍要用）：名稱靠左、金額與筆數靠右。 */
+.overview-spending .spending-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.overview-spending .spending-row-main { display: flex; align-items: center; border-radius: 8px; color: var(--color-ink); text-decoration: none; }
+.overview-spending .spending-row-main:hover .spending-row-name { color: var(--color-primary-strong); text-decoration: underline; text-underline-offset: 4px; }
+.overview-spending .spending-row-main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.overview-spending .spending-row-name { min-width: 0; flex: 1 1 auto; font-weight: 500; overflow-wrap: anywhere; }
+.overview-spending .spending-row-figures { display: inline-flex; flex: none; align-items: baseline; gap: 12px; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overview-spending .spending-row-figures strong { font-weight: 600; }
+.overview-spending .spending-row-figures small { color: var(--color-muted-strong); font-size: 13px; }
 .overview-spending .spending-row { gap: 0; padding-block: 0 12px; }
 .overview-spending .spending-row + .spending-row { padding-top: 4px; }
 .overview-spending .spending-row-main { gap: 4px 16px; }

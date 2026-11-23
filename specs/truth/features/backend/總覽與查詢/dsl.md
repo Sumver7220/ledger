@@ -99,3 +99,9 @@
 | `以第一頁的續頁游標改查商家 "{商家}" 時被拒絕` | `商家`：字串。 | 不支援 | 無 | `必查`：`呈現結果`：沿用第一頁游標但改 `merchant` 時回 422 `FILTER_INVALID`。 |
 | `分析回應的今天為 {日期}` | `日期`：日期。 | 不支援 | 無 | `必查`：`呈現結果`：`GET /analysis` 回應的 `asOf` 等於日期。 |
 | `總覽的本月支出等於 {月份}花費去向的整月淨額 {淨額}` | `月份`：月份。<br>`淨額`：整數，可為負。 | 不支援 | 無 | `必查`：`呈現結果`：總覽 `totals.expense` = 淨額。`再讀確認`：`GET /analysis/month?month=` 的 `totals.expense` = 淨額。 |
+
+## 每月固定要付句型（2026-11-23）
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | StepDef 實作語意 |
+| --- | --- | --- | --- | --- |
+| `總覽的每月固定要付為 {合計}，還要付 {還要付}，與固定與分期看板相同` | `合計`、`還要付`：整數。 | 不支援 | 無 | `必查`：`呈現結果`：總覽 `commitment.total`、`commitment.remaining` 一致，且 `totals.expense` 不含還要付的金額。`再讀確認`：`GET /plans?month=` 的 `commitment` 與總覽的 `commitment` 每個欄位相同。 |

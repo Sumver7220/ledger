@@ -5,6 +5,7 @@ import { getBudgetStatus } from "@/server/budget-status";
 import { debtBoard } from "@/server/debt-board";
 import { ledgerTotals } from "@/domain/ledger-totals";
 import { now } from "@/server/clock";
+import { getMonthlyCommitment } from "@/server/monthly-commitment";
 
 function currentTaipeiMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
@@ -19,7 +20,7 @@ export async function getOverview(ledgerId: string, month: string, { excludeDebt
   dueThrough.setUTCDate(dueThrough.getUTCDate() + 7);
   const dueThroughText = dueThrough.toISOString().slice(0, 10);
 
-  const [transactions, refundsInMonth, budgetStatus, debts, fixedPeriods, installmentPeriods, reviewCounts, monthPending] = await Promise.all([
+  const [transactions, refundsInMonth, budgetStatus, debts, fixedPeriods, installmentPeriods, reviewCounts, monthPending, commitment] = await Promise.all([
     prisma.transaction.findMany({ where: { ledgerId, transactionDate: { gte: range.start, lt: range.end }, kind: { in: ["income", "expense", "split_payment", "paid_by_other"] } }, ...transactionView, orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }] }),
     prisma.refund.findMany({ where: { ledgerId, refundDate: { gte: range.start, lt: range.end }, transaction: { kind: { in: ["expense", "split_payment"] } } }, select: { selfAmount: true } }),
     getBudgetStatus(ledgerId, month),
@@ -39,6 +40,7 @@ export async function getOverview(ledgerId: string, month: string, { excludeDebt
       where: { ledgerId, status: "pending", dueDate: { gte: range.start, lt: range.end }, plan: { status: "active" } },
       _sum: { plannedAmount: true },
     }),
+    getMonthlyCommitment(ledgerId, month),
   ]);
 
   const summaries = transactions.map((transaction) => toTransactionSummary(transaction));
@@ -53,6 +55,7 @@ export async function getOverview(ledgerId: string, month: string, { excludeDebt
     month, isCurrentMonth: month === currentTaipeiMonth(),
     totals,
     budget: { totalBudget: budgetStatus?.total.budgetAmount ?? null, remaining: budgetStatus?.total.remaining ?? null },
+    commitment,
     actionItems: {
       windowDays: 7,
       monthPendingTotal: monthPending._sum.plannedAmount ?? 0,

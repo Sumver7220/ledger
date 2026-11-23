@@ -2,6 +2,7 @@ import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { addMonths, currentTaipeiMonth, materializeFixedPeriods, monthDate, periodSummary, planInclude, planSummary } from "@/server/fixed-plans";
 import { prisma } from "@/server/db/prisma";
+import { getCommitmentWithForecast } from "@/server/monthly-commitment";
 
 export const GET = withLedger(async (request, context) => {
   const url = new URL(request.url);
@@ -19,11 +20,14 @@ export const GET = withLedger(async (request, context) => {
     orderBy: [{ dueDate: "asc" }, { plan: { kind: "asc" } }, { plan: { name: "asc" } }],
   });
   const items = periods.map((period) => periodSummary(period, period.plan));
+  const { commitment, forecast } = await getCommitmentWithForecast(context.ledger.id, month);
   return Response.json({
     month,
     pendingThisMonth: items.filter((item) => item.periodMonth <= month && item.status === "pending"),
     handledThisMonth: items.filter((item) => item.periodMonth === month && item.status !== "pending"),
     upcoming: items.filter((item) => item.periodMonth > month && item.status === "pending"),
     plans: plans.map(planSummary),
+    commitment,
+    forecast,
   });
 }, { viewable: true });
