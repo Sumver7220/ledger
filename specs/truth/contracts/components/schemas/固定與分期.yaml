@@ -128,6 +128,8 @@ PlansBoard:
     - pendingThisMonth
     - upcoming
     - plans
+    - commitment
+    - forecast
   properties:
     month:
       $ref: ./shared.yaml#/Month
@@ -150,6 +152,49 @@ PlansBoard:
       type: array
       items:
         $ref: '#/Plan'
+    commitment:
+      $ref: ./shared.yaml#/MonthlyCommitment
+    forecast:
+      type: array
+      description: 所選月份起連續 6 個月的每月固定要付，依月份排序；第一筆與 commitment 同月。固定支出還沒具體化的月份依計畫目前的預計金額推算。
+      minItems: 6
+      maxItems: 6
+      items:
+        $ref: '#/CommitmentForecastMonth'
+CommitmentForecastMonth:
+  type: object
+  required:
+    - month
+    - total
+    - fixed
+    - installment
+    - finishedInstallments
+  properties:
+    month:
+      $ref: ./shared.yaml#/Month
+    total:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    fixed:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    installment:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    finishedInstallments:
+      type: array
+      description: 最後一期落在上個月、這個月起不用再付的分期；amount 是最後一期的金額，也就是這個月起少掉的錢。
+      items:
+        type: object
+        required:
+          - planId
+          - planName
+          - amount
+        properties:
+          planId:
+            type: string
+            format: uuid
+          planName:
+            type: string
+          amount:
+            $ref: ./shared.yaml#/NonNegativeAmount
 SchedulePreview:
   type: object
   description: PreviewPlanSchedule。

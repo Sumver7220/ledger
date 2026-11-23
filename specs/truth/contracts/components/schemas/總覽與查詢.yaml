@@ -79,6 +79,7 @@ Overview:
     - isCurrentMonth
     - totals
     - budget
+    - commitment
     - actionItems
     - debtSummary
     - recentTransactions
@@ -105,6 +106,8 @@ Overview:
           type: integer
           nullable: true
           description: totalBudget − totals.expense；未設定為 null。
+    commitment:
+      $ref: ./shared.yaml#/MonthlyCommitment
     actionItems:
       type: object
       description: 需要處理的事項。各提醒都不計入收支統計（FR-074）。
