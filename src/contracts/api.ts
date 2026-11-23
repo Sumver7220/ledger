@@ -1837,6 +1837,7 @@ export interface components {
                 /** @description totalBudget − totals.expense；未設定為 null。 */
                 remaining: number | null;
             };
+            commitment: components["schemas"]["MonthlyCommitment"];
             /** @description 需要處理的事項。各提醒都不計入收支統計（FR-074）。 */
             actionItems: {
                 /** @description 所選月份到期、仍待處理的固定支出與分期預計金額合計。只用於提醒，不計入支出、預算使用或任何統計（FR-074）。 */
@@ -2484,6 +2485,9 @@ export interface components {
             /** @description 所選月份之後的未來預覽（預設 3 個月，暫定；FR-046 待澄清）。 */
             upcoming: components["schemas"]["PlanPeriodItem"][];
             plans: components["schemas"]["Plan"][];
+            commitment: components["schemas"]["MonthlyCommitment"];
+            /** @description 所選月份起連續 6 個月的每月固定要付，依月份排序；第一筆與 commitment 同月。固定支出還沒具體化的月份依計畫目前的預計金額推算。 */
+            forecast: components["schemas"]["CommitmentForecastMonth"][];
         };
         /** @description PreviewPlanSchedule。 */
         SchedulePreview: {
@@ -3110,6 +3114,19 @@ export interface components {
             message: string;
             transaction: components["schemas"]["TransactionSummary"];
         };
+        /** @description 某個月被固定支出與分期綁住的錢（每月固定要付），不論那一期記下了沒有。只用於提醒，不計入支出、預算使用或任何統計（FR-074）。 每期金額：已記下（入帳、連結、接續標記）的期用實付金額，接續標記沒有交易時用預計金額；還沒記下的期只算計畫目前為啟用、且該月在計畫期間內的；略過的期不算。 total = fixed + installment = paid + remaining。 */
+        MonthlyCommitment: {
+            month: components["schemas"]["Month"];
+            total: components["schemas"]["NonNegativeAmount"];
+            fixed: components["schemas"]["NonNegativeAmount"];
+            installment: components["schemas"]["NonNegativeAmount"];
+            /** @description 已記下的期合計。 */
+            paid: components["schemas"]["NonNegativeAmount"];
+            /** @description 還沒記下的期合計。 */
+            remaining: components["schemas"]["NonNegativeAmount"];
+            /** @description 目前暫停中的計畫數，畫面以「另有 N 個暫停中」提示；不含已結束的計畫。 */
+            pausedPlanCount: number;
+        };
         /** @description 所有紀錄列表中的收支列；在 TransactionSummary 之外帶上列表操作需要的分攤、代付與退款。 */
         RecordTransaction: components["schemas"]["TransactionSummary"] & {
             note: string | null;
@@ -3152,6 +3169,19 @@ export interface components {
                 amount: components["schemas"]["Amount"];
                 channel: components["schemas"]["EntryChannel"];
                 createdAt: components["schemas"]["Timestamp"];
+            }[];
+        };
+        CommitmentForecastMonth: {
+            month: components["schemas"]["Month"];
+            total: components["schemas"]["NonNegativeAmount"];
+            fixed: components["schemas"]["NonNegativeAmount"];
+            installment: components["schemas"]["NonNegativeAmount"];
+            /** @description 最後一期落在上個月、這個月起不用再付的分期；amount 是最後一期的金額，也就是這個月起少掉的錢。 */
+            finishedInstallments: {
+                /** Format: uuid */
+                planId: string;
+                planName: string;
+                amount: components["schemas"]["NonNegativeAmount"];
             }[];
         };
         /**
