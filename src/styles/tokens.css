@@ -32,3 +32,6 @@
   :root { --page-pad: 16px; --card-pad: 16px; }
 }
 :root[data-mantine-color-scheme="dark"] { color-scheme: dark; }
+/* 固定與分期「還要付」的淡色：總覽預算環的待入帳段與固定與分期頁的進度條共用。 */
+:root { --ring-pending: #dcbf9f; }
+:root[data-mantine-color-scheme="dark"] { --ring-pending: #7a6047; }

@@ -79,6 +79,36 @@ Given(
     installmentAmount: number,
     processedPeriods: number,
   ) => {
+    await createInstallment(world, userName, planName, totalAmount, totalPeriods, installmentAmount, "2026-07", processedPeriods);
+  },
+);
+
+// 每月固定要付句型：`"{使用者}" 有分期 "{名稱}"：總金額 {金額}、{期數} 期、每期 {每期金額}，從 {月份}開始`（已處理 0 期）。
+Given(
+  '{string} 有分期 {string}：總金額 {amount}、{int} 期、每期 {amount}，從 {month}開始',
+  async (
+    { world }: { world: FrontendWorld },
+    userName: string,
+    planName: string,
+    totalAmount: number,
+    totalPeriods: number,
+    installmentAmount: number,
+    startMonth: string,
+  ) => {
+    await createInstallment(world, userName, planName, totalAmount, totalPeriods, installmentAmount, startMonth, 0);
+  },
+);
+
+async function createInstallment(
+  world: FrontendWorld,
+  userName: string,
+  planName: string,
+  totalAmount: number,
+  totalPeriods: number,
+  installmentAmount: number,
+  startMonth: string,
+  processedPeriods: number,
+) {
     assert.equal(totalAmount, installmentAmount * totalPeriods,
       `分期「${planName}」每期金額與總金額不符`);
 
@@ -117,7 +147,7 @@ Given(
         name: planName,
         totalAmount,
         totalPeriods,
-        startMonth: "2026-07",
+        startMonth,
         dayOfMonth: 1,
         categoryId: category.categoryId,
         paymentSourceId: paymentSource.paymentSourceId,
@@ -129,8 +159,7 @@ Given(
       `建立分期「${planName}」失敗（${response.status}）：${JSON.stringify(response.body)}`);
     assert.ok(response.body.planId, `建立分期「${planName}」回應缺少 planId`);
     world.plans[planName] = { id: response.body.planId };
-  },
-);
+}
 
 // T412 `"{使用者}" 正在新增分期的表單`
 // 開啟固定與分期頁並開啟新增分期表單，等待表單區域可見。

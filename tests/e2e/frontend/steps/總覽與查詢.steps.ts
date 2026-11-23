@@ -2020,20 +2020,36 @@ Then(
   },
 );
 
-// `總覽顯示固定待入 {金額}`：預算區塊「固定待入」數字不帶 NT$，等於 actionItems.monthPendingTotal。
+// `總覽顯示固定要付 {合計}、還要付 {還要付}`：數字不帶 NT$，連到固定與分期，等於 GET /overview 的 commitment。
 Then(
-  '總覽顯示固定待入 {amount}',
-  async ({ world }: { world: FrontendWorld }, amount: number) => {
+  '總覽顯示固定要付 {amount}、還要付 {amount}',
+  async ({ world }: { world: FrontendWorld }, total: number, remaining: number) => {
     const userName = world.currentUserName!;
     const page = await world.pageFor(userName);
     const month = new URL(page.url()).searchParams.get('month');
-    const overview = await world.api<{ actionItems?: { monthPendingTotal?: number } }>(
+    const overview = await world.api<{ commitment?: { total?: number; remaining?: number } }>(
       'GET', '/overview', month ? { query: { month } } : {}, userName);
     assert.equal(overview.status, 200, `讀取總覽失敗（${overview.status}）：${JSON.stringify(overview.body)}`);
-    assert.equal(overview.body.actionItems?.monthPendingTotal, amount, 'actionItems.monthPendingTotal 與預期不符');
-    const stat = page.getByRole('region', { name: '支出與預算', exact: true }).locator('.budget-pending');
-    await expect(stat.locator('span').first()).toHaveText('固定待入');
-    await expect(stat.locator('strong')).toHaveText(new Intl.NumberFormat('zh-TW').format(amount));
+    assert.deepEqual({ total: overview.body.commitment?.total, remaining: overview.body.commitment?.remaining }, { total, remaining }, 'commitment 與預期不符');
+    const stat = page.getByRole('region', { name: '支出與預算', exact: true }).locator('.budget-commitment');
+    await expect(stat).toHaveAttribute('href', '/scheduled');
+    await expect(stat.locator('> span')).toHaveText('固定要付');
+    await expect(stat.locator('> strong')).toHaveText(new Intl.NumberFormat('zh-TW').format(total));
+    await expect(stat.locator('> small')).toHaveText(`還要付 ${new Intl.NumberFormat('zh-TW').format(remaining)}`);
+  },
+);
+
+// `總覽沒有固定要付`
+Then(
+  '總覽沒有固定要付',
+  async ({ world }: { world: FrontendWorld }) => {
+    const userName = world.currentUserName!;
+    const page = await world.pageFor(userName);
+    const region = page.getByRole('region', { name: '支出與預算', exact: true });
+    await expect(region).toHaveAttribute('aria-busy', 'false');
+    await expect(region.locator('.budget-commitment')).toHaveCount(0);
+    const overview = await world.api<{ commitment?: { total?: number } }>('GET', '/overview', {}, userName);
+    assert.equal(overview.body.commitment?.total, 0, 'commitment.total 應為 0');
   },
 );
 
