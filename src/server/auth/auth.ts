@@ -15,6 +15,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // 預設 7 天沒開就要重新登入；改成一年，每天用到時延長，實際上等於不過期（瀏覽器 cookie 最多約 400 天）。
+  session: {
+    expiresIn: 60 * 60 * 24 * 365,
+    updateAge: 60 * 60 * 24,
+  },
   hooks: {
     // 先擋沒有有效邀請碼的註冊，避免沒邀請碼的人藉「已註冊」回應查出別人的電子郵件。
     before: createAuthMiddleware(async (ctx) => {
