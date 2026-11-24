@@ -4,8 +4,9 @@
  *
  * 每期金額：已記下的期用實付金額（接續標記沒有交易時用預計金額）；
  * 還沒記下的期只算計畫目前為啟用、且該月在計畫期間內的；略過的期不算。
- * 固定支出還沒具體化的月份，依計畫目前的預計金額推算。
+ * 固定支出還沒具體化的月份，依計畫目前的預計金額 × 該月扣款日數推算；指定日期只算已經挑好的日期，不推算。
  */
+import { monthSlots } from "./plan-schedule";
 
 export type CommitmentPlan = {
   id: string;
@@ -20,6 +21,9 @@ export type CommitmentPlan = {
   plannedAmount: number | null;
   /** 分期總期數；固定支出為 null。 */
   totalPeriods: number | null;
+  schedule: "monthly" | "dates";
+  /** 每月扣款日，由小到大；指定日期為空陣列。 */
+  daysOfMonth: number[];
 };
 
 export type CommitmentPeriod = {
@@ -63,27 +67,30 @@ const inPlanRange = (plan: CommitmentPlan, month: string) => plan.startMonth <= 
 const postedAmount = (period: CommitmentPeriod) => period.transactionAmount ?? period.plannedAmount;
 
 /** 這一期算進該月的金額；不算時回傳 null。 */
-function periodCharge(plan: CommitmentPlan, period: CommitmentPeriod | undefined, month: string): { amount: number; paid: boolean } | null {
-  if (period) {
-    if (period.status === "posted") return { amount: postedAmount(period), paid: true };
-    if (period.status === "skipped") return null;
-    return plan.status === "active" && inPlanRange(plan, month) ? { amount: period.plannedAmount, paid: false } : null;
+function periodCharge(plan: CommitmentPlan, period: CommitmentPeriod, month: string): { amount: number; paid: boolean } | null {
+  if (period.status === "posted") return { amount: postedAmount(period), paid: true };
+  if (period.status === "skipped") return null;
+  return plan.status === "active" && inPlanRange(plan, month) ? { amount: period.plannedAmount, paid: false } : null;
+}
+
+/** 某計畫在該月的每一筆金額。 */
+function monthCharges(plan: CommitmentPlan, periods: CommitmentPeriod[], month: string) {
+  const inMonth = periods.filter((item) => item.planId === plan.id && item.periodMonth === month);
+  if (inMonth.length) return inMonth.flatMap((period) => periodCharge(plan, period, month) ?? []);
+  // 每月幾號的固定支出還沒具體化的月份：依目前的預計金額 × 該月扣款日數推算。分期在建立時就全部具體化，指定日期只算挑好的日期。
+  if (plan.kind === "fixed" && plan.schedule === "monthly" && plan.status === "active" && plan.plannedAmount !== null && inPlanRange(plan, month)) {
+    return monthSlots(month, plan.daysOfMonth).map(() => ({ amount: plan.plannedAmount!, paid: false }));
   }
-  // 固定支出還沒具體化的月份：依目前的預計金額推算。分期在建立時就全部具體化，沒有這一期就是不在期間內。
-  if (plan.kind === "fixed" && plan.status === "active" && plan.plannedAmount !== null && inPlanRange(plan, month)) {
-    return { amount: plan.plannedAmount, paid: false };
-  }
-  return null;
+  return [];
 }
 
 function monthBreakdown(plans: CommitmentPlan[], periods: CommitmentPeriod[], month: string) {
   const result = { fixed: 0, installment: 0, paid: 0, remaining: 0 };
   for (const plan of plans) {
-    const period = periods.find((item) => item.planId === plan.id && item.periodMonth === month);
-    const charge = periodCharge(plan, period, month);
-    if (!charge) continue;
-    result[plan.kind] += charge.amount;
-    result[charge.paid ? "paid" : "remaining"] += charge.amount;
+    for (const charge of monthCharges(plan, periods, month)) {
+      result[plan.kind] += charge.amount;
+      result[charge.paid ? "paid" : "remaining"] += charge.amount;
+    }
   }
   return result;
 }

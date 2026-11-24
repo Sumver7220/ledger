@@ -23,7 +23,8 @@ export const POST = withLedger(async (request, context, { params }: RouteContext
     if (existing.version !== version) throw new DomainError("VERSION_CONFLICT");
     const target = existing.periods.find((period) => period.sequence === sequence);
     if (!target) throw new DomainError("PERIOD_NOT_FOUND");
-    const selected = existing.periods.filter((period) => period.sequence >= sequence && (scope === "future" || period.sequence === sequence));
+    // 「之後」看日期先後：指定日期的 sequence 是加入順序，不代表日期先後。
+    const selected = existing.periods.filter((period) => scope === "future" ? period.dueDate >= target.dueDate : period.id === target.id);
     if (selected.some((period) => period.status !== "pending")) throw new DomainError("POSTED_PERIOD_AMOUNT_LOCKED");
     if (existing.kind === "installment") {
       const last = existing.periods.find((period) => period.sequence === existing.totalPeriods);
@@ -36,9 +37,9 @@ export const POST = withLedger(async (request, context, { params }: RouteContext
         await tx.planPeriod.update({ where: { id: last.id }, data: { plannedAmount: adjusted } });
       }
     }
-    await tx.planPeriod.updateMany({ where: { ledgerId: context.ledger.id, planId, sequence: scope === "future" ? { gte: sequence } : sequence }, data: { plannedAmount: newAmount } });
+    await tx.planPeriod.updateMany({ where: { ledgerId: context.ledger.id, planId, id: { in: selected.map((period) => period.id) } }, data: { plannedAmount: newAmount } });
     await tx.plan.update({ where: { id: planId }, data: { ...(existing.kind === "fixed" && scope === "future" ? { plannedAmount: newAmount } : {}), version: { increment: 1 } } });
-    return tx.plan.findFirstOrThrow({ where: { id: planId, ledgerId: context.ledger.id }, include: { ...planInclude, periods: { orderBy: { sequence: "asc" }, include: { transaction: { select: { amount: true } } } } } });
+    return tx.plan.findFirstOrThrow({ where: { id: planId, ledgerId: context.ledger.id }, include: { ...planInclude, periods: { orderBy: [{ dueDate: "asc" }, { sequence: "asc" }], include: { transaction: { select: { amount: true } } } } } });
   });
   return Response.json({ ...planSummary(plan), periods: plan.periods.map((period) => ({ ...period, periodId: period.id, planName: plan.name, planKind: plan.kind, periodMonth: period.periodMonth.toISOString().slice(0, 7), dueDate: period.dueDate.toISOString().slice(0, 10), transactionAmount: period.transaction?.amount ?? null })) });
 });

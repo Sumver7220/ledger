@@ -194,11 +194,11 @@ When(
       const url = new URL(response.url());
       return response.request().method() === "GET"
         && url.pathname === "/api/v1/plans/schedule-preview"
-        && url.searchParams.get("dayOfMonth") === String(dayOfMonth)
+        && url.searchParams.get("daysOfMonth") === String(dayOfMonth)
         && url.searchParams.get("startMonth") === startMonth;
     });
     await selectMantineMonth(page, form.getByLabel("開始月份", { exact: true }), startMonth);
-    await form.getByRole("textbox", { name: "扣款日", exact: true }).fill(String(dayOfMonth));
+    await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: `${dayOfMonth} 日`, exact: true }).click();
     await previewResponse;
     await expect(form.getByLabel("日期預覽", { exact: true })).toBeVisible();
   },
@@ -224,6 +224,7 @@ When(
     await form.getByRole("textbox", { name: "分期總額", exact: true }).fill(String(totalAmount));
     await form.getByRole("textbox", { name: "總期數", exact: true }).fill(String(totalPeriods));
     await selectMantineMonth(page, form.getByRole("button", { name: "開始月份", exact: true }), startMonth);
+    await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: "1 日", exact: true }).click();
     await form.getByRole("textbox", { name: "已付期數", exact: true }).fill(String(processedPeriods));
     await expect(form.getByText(`已付 ${processedPeriods} 期`, { exact: false })).toBeVisible();
   },
@@ -378,7 +379,9 @@ Then(
       .toEqual(expectedDates.map(shortDate));
 
     const form = page.locator('form.form-stack');
-    const dayOfMonth = Number(await form.getByLabel('扣款日', { exact: true }).inputValue());
+    // 每月扣款日是 1–31 的格子，已選的格子 aria-pressed = true。
+    const pressed = await form.getByRole('group', { name: '每月扣款日', exact: true }).locator('button[aria-pressed="true"]').allTextContents();
+    const daysOfMonth = pressed.map((day) => day.trim()).join(',');
     const startMonthLabel = await form.getByLabel('開始月份', { exact: true }).innerText();
     const startMonthMatch = startMonthLabel.match(/(\d{4})年(\d{1,2})月/);
     assert.ok(startMonthMatch, `無法解析開始月份「${startMonthLabel}」`);
@@ -386,7 +389,7 @@ Then(
     const response = await world.api<{ dates: Array<{ dueDate: string }> }>(
       'GET',
       '/plans/schedule-preview',
-      { query: { dayOfMonth, startMonth, count: expectedDates.length } },
+      { query: { daysOfMonth, startMonth, count: expectedDates.length } },
     );
     expect(response.status).toBe(200);
     expect(response.body.dates.map((item) => item.dueDate)).toEqual(expectedDates);
@@ -628,6 +631,7 @@ When(
     await page.getByRole("option").first().click();
     await form.getByLabel(/付款來源/).click();
     await page.getByRole("option").first().click();
+    await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: "1 日", exact: true }).click();
     await form.getByRole("button", { name: "儲存", exact: true }).click();
     await expect(form.getByRole("alert")).toContainText("連線失敗");
     const saved = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/plans/fixed");
@@ -691,6 +695,7 @@ When(
     await selectMantineOption(page, form.getByRole("combobox", { name: "子類別", exact: true }), child);
     await form.getByLabel(/付款來源/).click();
     await page.getByRole("option").first().click();
+    await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: "1 日", exact: true }).click();
     const saved = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/plans/fixed");
     await form.getByRole("button", { name: "儲存", exact: true }).click();
     const response = await saved;

@@ -222,6 +222,14 @@ enum PlanKind {
   @@map("plan_kind")
 }
 
+/// monthly＝每月幾號（days_of_month，可多天）；dates＝指定日期（每個日期建立時就具體化成一期）。分期只有 monthly。
+enum PlanSchedule {
+  monthly
+  dates
+
+  @@map("plan_schedule")
+}
+
 enum PlanStatus {
   active
   paused
@@ -555,7 +563,9 @@ model Plan {
   paymentSourceId String         @map("payment_source_id") @db.Uuid
   paymentMethod   PaymentMethod? @map("payment_method")
   status          PlanStatus
-  dayOfMonth      Int            @map("day_of_month")
+  schedule        PlanSchedule   @default(monthly)
+  /// 每月扣款日，由小到大、不重複；dates 時為空陣列。
+  daysOfMonth     Int[]          @map("days_of_month")
   startMonth      DateTime       @map("start_month") @db.Date
   endMonth        DateTime?      @map("end_month") @db.Date
   plannedAmount   Int?           @map("planned_amount")

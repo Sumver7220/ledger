@@ -1,4 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { monthNumber, monthSlots, monthlySequence } from "@/domain/plan-schedule";
+import { now } from "@/server/clock";
 
 export function addMonths(month: string, count: number) {
   const [year, number] = month.split("-").map(Number);
@@ -15,26 +17,30 @@ export function dueDate(month: string, dayOfMonth: number) {
   return { date: new Date(Date.UTC(year, number - 1, day)), movedToMonthEnd: day !== dayOfMonth };
 }
 
-export function previewPlanSchedule(startMonth: string, dayOfMonth: number, count: number) {
-  return Array.from({ length: count }, (_, index) => {
-    const month = addMonths(startMonth, index);
-    const scheduled = dueDate(month, dayOfMonth);
-    return { month, dueDate: scheduled.date.toISOString().slice(0, 10), movedToMonthEnd: scheduled.movedToMonthEnd };
-  });
+/** 每月幾號的接下來 count 個扣款日（一個月多天時一天算一筆）。days 必須已經由小到大排好。 */
+export function previewPlanSchedule(startMonth: string, days: number[], count: number) {
+  const dates: Array<{ month: string; dueDate: string; movedToMonthEnd: boolean }> = [];
+  for (let month = startMonth; dates.length < count; month = addMonths(month, 1)) {
+    for (const slot of monthSlots(month, days)) if (dates.length < count) dates.push({ month, dueDate: slot.dueDate, movedToMonthEnd: slot.movedToMonthEnd });
+  }
+  return dates;
 }
 
 export function currentTaipeiMonth() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
 }
 
-export async function materializeFixedPeriods(tx: Prisma.TransactionClient, plan: { id: string; ledgerId: string; startMonth: Date; endMonth: Date | null; dayOfMonth: number; plannedAmount: number | null }, throughMonth: string) {
-  if (plan.plannedAmount === null || plan.startMonth > monthDate(throughMonth)) return;
+/** 每月幾號的固定支出補建到 throughMonth 的各期；已經有的期不動。指定日期的期在建立或加日期時就寫好，不用補。 */
+export async function materializeFixedPeriods(tx: Prisma.TransactionClient, plan: { id: string; ledgerId: string; schedule: "monthly" | "dates"; startMonth: Date; endMonth: Date | null; daysOfMonth: number[]; plannedAmount: number | null }, throughMonth: string) {
+  if (plan.schedule !== "monthly" || plan.plannedAmount === null || !plan.daysOfMonth.length || plan.startMonth > monthDate(throughMonth)) return;
   const start = plan.startMonth.toISOString().slice(0, 7);
   const through = plan.endMonth ? (plan.endMonth.toISOString().slice(0, 7) < throughMonth ? plan.endMonth.toISOString().slice(0, 7) : throughMonth) : throughMonth;
   const periods = [];
-  for (let month = start, sequence = 1; month <= through; month = addMonths(month, 1), sequence++) {
-    const due = dueDate(month, plan.dayOfMonth);
-    periods.push({ ledgerId: plan.ledgerId, planId: plan.id, sequence, periodMonth: monthDate(month), dueDate: due.date, plannedAmount: plan.plannedAmount, status: "pending" as const });
+  for (let month = start; month <= through; month = addMonths(month, 1)) {
+    const number = monthNumber(start, month);
+    for (const slot of monthSlots(month, plan.daysOfMonth)) {
+      periods.push({ ledgerId: plan.ledgerId, planId: plan.id, sequence: monthlySequence(number, slot.dayIndex, plan.daysOfMonth.length), periodMonth: monthDate(month), dueDate: new Date(`${slot.dueDate}T00:00:00.000Z`), plannedAmount: plan.plannedAmount, status: "pending" as const });
+    }
   }
   if (periods.length) await tx.planPeriod.createMany({ data: periods, skipDuplicates: true });
 }
@@ -48,7 +54,8 @@ export function planSummary(plan: Prisma.PlanGetPayload<{ include: typeof planIn
     category: { categoryId: plan.category.id, name: plan.category.name, kind: plan.category.kind, archived: !!plan.category.archivedAt, parentName: plan.category.parent?.name ?? null },
     paymentSource: { paymentSourceId: plan.paymentSource.id, name: plan.paymentSource.name, archived: !!plan.paymentSource.archivedAt },
     paymentMethod: plan.paymentMethod, status: plan.status, statusEffectiveMonth,
-    dayOfMonth: plan.dayOfMonth, startMonth: plan.startMonth.toISOString().slice(0, 7),
+    schedule: plan.schedule, daysOfMonth: plan.schedule === "monthly" ? plan.daysOfMonth : null, dayOfMonth: plan.schedule === "monthly" ? plan.daysOfMonth[0] ?? null : null,
+    startMonth: plan.startMonth.toISOString().slice(0, 7),
     endMonth: plan.endMonth?.toISOString().slice(0, 7) ?? null,
     plannedAmount: plan.plannedAmount, totalAmount: plan.totalAmount, totalPeriods: plan.totalPeriods,
     progress: plan.kind === "installment" ? { processedPeriods: plan.periods.filter((period) => period.status === "posted").length, remainingPeriods: plan.periods.filter((period) => period.status === "pending").length, expectedRemainingAmount: plan.periods.filter((period) => period.status === "pending").reduce((sum, period) => sum + period.plannedAmount, 0) } : null,

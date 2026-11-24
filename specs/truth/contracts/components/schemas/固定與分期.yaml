@@ -35,6 +35,8 @@ Plan:
     - paymentMethod
     - status
     - statusEffectiveMonth
+    - schedule
+    - daysOfMonth
     - dayOfMonth
     - startMonth
     - endMonth
@@ -68,13 +70,27 @@ Plan:
       allOf:
         - $ref: ./shared.yaml#/Month
       description: 目前狀態從哪個月份起生效；之前的期不受影響（FR-079）。
+    schedule:
+      $ref: ./shared.yaml#/PlanSchedule
+    daysOfMonth:
+      type: array
+      nullable: true
+      description: 每月扣款日，由小到大、不重複（2026-11-25 草稿）。當月沒有的日子排在月底，排完撞在同一天的那個月只算一期（FR-044）。分期只有一個元素；指定日期的固定支出為 null。
+      items:
+        type: integer
+        minimum: 1
+        maximum: 31
     dayOfMonth:
       type: integer
       minimum: 1
       maximum: 31
-      description: 每月日期；當月沒有該日時排在月底（FR-044）。
+      nullable: true
+      deprecated: true
+      description: 舊欄位，等於 daysOfMonth 的第一個（最小的）日子；指定日期的固定支出為 null。
     startMonth:
-      $ref: ./shared.yaml#/Month
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: 每月 N 日為開始月份；指定日期為最早那個日期所在的月份。
     endMonth:
       type: string
       allOf:
@@ -117,7 +133,7 @@ PlanDetail:
       properties:
         periods:
           type: array
-          description: 分期為全部期數；固定支出為開始月份至 throughMonth 的各期（含尚未處理者）。
+          description: 分期為全部期數；每月 N 日的固定支出為開始月份至 throughMonth 的各期（含尚未處理者）；指定日期的固定支出為全部日期，依 dueDate 排序。
           items:
             $ref: ./shared.yaml#/PlanPeriodItem
 PlansBoard:
@@ -223,14 +239,16 @@ SchedulePreview:
       description: 月底調整規則說明，例如「當月沒有 31 日時，排在當月最後一天」。
 CreateFixedPlanRequest:
   type: object
-  description: CreateFixedPlan。不產生任何交易（FR-075）。
+  description: |
+    CreateFixedPlan。不產生任何交易（FR-075）。
+    扣款方式二擇一：每月幾號帶 daysOfMonth（或舊欄位 dayOfMonth，視為只有一天）＋startMonth（可帶 endMonth）；指定日期帶 dates，不帶 daysOfMonth／dayOfMonth／startMonth／endMonth。
+    同時帶 daysOfMonth 與 dayOfMonth、或同時帶每月幾號與 dates 時 422 `PLAN_SCHEDULE_CONFLICT`；兩種都沒帶時 422 `REQUIRED_FIELD_MISSING`；daysOfMonth 或 dates 為空陣列時 422 `PLAN_DATES_REQUIRED`。
+    dates 裡有不是真實日期的值時 422 `VALIDATION_FAILED`。
   required:
     - name
     - plannedAmount
     - categoryId
     - paymentSourceId
-    - dayOfMonth
-    - startMonth
     - active
   properties:
     name:
@@ -248,13 +266,26 @@ CreateFixedPlanRequest:
       format: uuid
     paymentMethod:
       $ref: ./shared.yaml#/PaymentMethod
+    daysOfMonth:
+      type: array
+      description: 每月幾號時必填（2026-11-25 草稿）。每個 1–31，否則 422 `DAY_OF_MONTH_INVALID`；重複時 422 `PLAN_DATE_DUPLICATE`；至少一個，否則 422 `PLAN_DATES_REQUIRED`。
+      items:
+        type: integer
     dayOfMonth:
       type: integer
-      description: 1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+      deprecated: true
+      description: 舊欄位（備份匯入、腳本），等同只有一天的 daysOfMonth；1–31，否則 422 `DAY_OF_MONTH_INVALID`。
     startMonth:
-      $ref: ./shared.yaml#/Month
+      allOf:
+        - $ref: ./shared.yaml#/Month
+      description: 每月 N 日時必填。
     endMonth:
       $ref: ./shared.yaml#/Month
+    dates:
+      type: array
+      description: 指定日期時必填，至少一個（否則 422 `PLAN_DATES_REQUIRED`），不可重複（否則 422 `PLAN_DATE_DUPLICATE`）。每個日期建立一期，金額 = plannedAmount。
+      items:
+        $ref: ./shared.yaml#/Date
     active:
       type: boolean
       description: false 時建立為 paused。
@@ -397,3 +428,19 @@ PeriodActionResult:
         - $ref: ./shared.yaml#/Transaction
       nullable: true
       description: 記下本次新建或連結的交易；略過時為 null。
+ChangePlanDatesRequest:
+  type: object
+  description: |
+    ChangePlanDates（2026-11-25 草稿）。只用於指定日期的固定支出，對每月 N 日的計畫回 409 `PLAN_SCHEDULE_CONFLICT`。整組成功或整組不變。
+    add 的每個日期新增一期 pending，金額 = 計畫目前的 plannedAmount；與既有日期或彼此重複時 422 `PLAN_DATE_DUPLICATE`。
+    remove 的日期必須是既有且 pending 的期，刪除該期（不留 skipped）；已入帳或已略過時 409 `PLAN_DATE_PROCESSED`，不存在時 404 `PERIOD_NOT_FOUND`。
+    套用後計畫至少要剩一個日期，否則 422 `PLAN_DATES_REQUIRED`。
+  properties:
+    add:
+      type: array
+      items:
+        $ref: ./shared.yaml#/Date
+    remove:
+      type: array
+      items:
+        $ref: ./shared.yaml#/Date

@@ -94,3 +94,22 @@
 /* 每期一個主要動作（記下本次）；連結與略過是次要文字按鈕，字重與顏色都退一階。 */
 .plan-period-actions .mantine-Button-root[data-variant="subtle"] { font-weight: 500; color: var(--color-muted-strong); }
 .plan-period-actions .mantine-Button-root[data-variant="subtle"]:hover { color: var(--color-ink); }
+
+/* 扣款日：1–31 格子（每月幾號）與多選月曆（指定日期），外觀和日曆一致。 */
+.day-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 4px; margin-top: 4px; }
+.day-grid-day {
+  display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--color-ink);
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.day-grid-day:hover { background: var(--color-bg); }
+.day-grid-day:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.day-grid-day[aria-pressed="true"] { background: var(--color-primary-fill); color: var(--color-on-primary); font-weight: 500; }
+.plan-schedule-field { display: flex; flex-direction: column; gap: 8px; grid-column: 1 / -1; }
+/* 已記下或略過的日期：停用但仍畫成已選，淡一點表示不能取消。 */
+.plan-schedule-field .mantine-DatePicker-day[data-processed] { background: var(--color-primary-fill); color: var(--color-on-primary); opacity: 0.55; }
+.plan-dates-form { display: flex; min-width: 0; flex-direction: column; grid-column: 1 / -1; gap: 12px; padding: 12px; border-radius: 12px; background: var(--color-bg); }
+@media (max-width: 920px) {
+  .day-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+.plan-row > .plan-row-extra { grid-column: 1 / -1; justify-self: start; }

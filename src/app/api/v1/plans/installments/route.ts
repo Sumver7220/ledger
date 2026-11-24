@@ -41,7 +41,7 @@ export const POST = withLedger(async (request, context) => {
   return idempotentResponse(await writeOnce(context.ledger.id, request.headers.get("idempotency-key") ?? undefined, "POST /plans/installments", input, async (tx) => {
     const created = await tx.plan.create({ data: {
       ledgerId: context.ledger.id, kind: "installment", name: input.name, categoryId: input.categoryId, paymentSourceId: input.paymentSourceId,
-      paymentMethod: input.paymentMethod ?? context.ledger.defaultPaymentMethod, status: "active", dayOfMonth: input.dayOfMonth,
+      paymentMethod: input.paymentMethod ?? context.ledger.defaultPaymentMethod, status: "active", daysOfMonth: [input.dayOfMonth],
       startMonth: monthDate(input.startMonth), endMonth: null,
       totalAmount: input.totalAmount, totalPeriods: input.totalPeriods,
     } });

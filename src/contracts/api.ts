@@ -587,6 +587,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plans/{planId}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 調整指定日期
+         * @description ChangePlanDates。規則見 ChangePlanDatesRequest。
+         */
+        post: operations["changePlanDates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans/{planId}/periods/{sequence}/post": {
         parameters: {
             query?: never;
@@ -1541,6 +1561,10 @@ export interface components {
          *     | PERIOD_OUT_OF_PLAN_RANGE | 409 | 該期不在計畫有效期間 |
          *     | LINK_REQUIRES_EXPENSE | 422 | 只能連結支出 |
          *     | TRANSACTION_ALREADY_LINKED_TO_PERIOD | 409 | 此交易已連到其他期 |
+         *     | PLAN_DATES_REQUIRED | 422 | 請至少選一個扣款日期 |
+         *     | PLAN_DATE_DUPLICATE | 422 | 扣款日期重複 |
+         *     | PLAN_SCHEDULE_CONFLICT | 422 | 扣款方式只能選一種；對每月 N 日的計畫調整日期時為 409 |
+         *     | PLAN_DATE_PROCESSED | 409 | 已處理的日期不能拿掉 |
          *     | FILE_UNREADABLE | 422 | 無法讀取檔案 |
          *     | STATEMENT_COLUMNS_MISSING | 422 | 缺少必要欄位 |
          *     | BATCH_ALREADY_CONFIRMED | 409 | 依操作：「批次已確認」或「批次已確認，不可修改對應」 |
@@ -1567,7 +1591,7 @@ export interface components {
          *     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY";
+        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -2454,8 +2478,15 @@ export interface components {
             status: components["schemas"]["PlanStatus"];
             /** @description 目前狀態從哪個月份起生效；之前的期不受影響（FR-079）。 */
             statusEffectiveMonth: components["schemas"]["Month"];
-            /** @description 每月日期；當月沒有該日時排在月底（FR-044）。 */
-            dayOfMonth: number;
+            schedule: components["schemas"]["PlanSchedule"];
+            /** @description 每月扣款日，由小到大、不重複（2026-11-25 草稿）。當月沒有的日子排在月底，排完撞在同一天的那個月只算一期（FR-044）。分期只有一個元素；指定日期的固定支出為 null。 */
+            daysOfMonth: number[] | null;
+            /**
+             * @deprecated
+             * @description 舊欄位，等於 daysOfMonth 的第一個（最小的）日子；指定日期的固定支出為 null。
+             */
+            dayOfMonth: number | null;
+            /** @description 每月 N 日為開始月份；指定日期為最早那個日期所在的月份。 */
             startMonth: components["schemas"]["Month"];
             /** @description 固定支出的結束月份（選填）；分期為最後一期的月份。 */
             endMonth: (string & components["schemas"]["Month"]) | null;
@@ -2472,7 +2503,7 @@ export interface components {
             updatedAt: components["schemas"]["Timestamp"];
         };
         PlanDetail: components["schemas"]["Plan"] & {
-            /** @description 分期為全部期數；固定支出為開始月份至 throughMonth 的各期（含尚未處理者）。 */
+            /** @description 分期為全部期數；每月 N 日的固定支出為開始月份至 throughMonth 的各期（含尚未處理者）；指定日期的固定支出為全部日期，依 dueDate 排序。 */
             periods: components["schemas"]["PlanPeriodItem"][];
         };
         /** @description GetPlansBoard。 */
@@ -2500,7 +2531,12 @@ export interface components {
             /** @description 月底調整規則說明，例如「當月沒有 31 日時，排在當月最後一天」。 */
             note: string;
         };
-        /** @description CreateFixedPlan。不產生任何交易（FR-075）。 */
+        /**
+         * @description CreateFixedPlan。不產生任何交易（FR-075）。
+         *     扣款方式二擇一：每月幾號帶 daysOfMonth（或舊欄位 dayOfMonth，視為只有一天）＋startMonth（可帶 endMonth）；指定日期帶 dates，不帶 daysOfMonth／dayOfMonth／startMonth／endMonth。
+         *     同時帶 daysOfMonth 與 dayOfMonth、或同時帶每月幾號與 dates 時 422 `PLAN_SCHEDULE_CONFLICT`；兩種都沒帶時 422 `REQUIRED_FIELD_MISSING`；daysOfMonth 或 dates 為空陣列時 422 `PLAN_DATES_REQUIRED`。
+         *     dates 裡有不是真實日期的值時 422 `VALIDATION_FAILED`。
+         */
         CreateFixedPlanRequest: {
             name: string;
             plannedAmount: components["schemas"]["Amount"];
@@ -2512,10 +2548,18 @@ export interface components {
             /** Format: uuid */
             paymentSourceId: string;
             paymentMethod?: components["schemas"]["PaymentMethod"];
-            /** @description 1–31，否則 422 `DAY_OF_MONTH_INVALID`。 */
-            dayOfMonth: number;
-            startMonth: components["schemas"]["Month"];
+            /** @description 每月幾號時必填（2026-11-25 草稿）。每個 1–31，否則 422 `DAY_OF_MONTH_INVALID`；重複時 422 `PLAN_DATE_DUPLICATE`；至少一個，否則 422 `PLAN_DATES_REQUIRED`。 */
+            daysOfMonth?: number[];
+            /**
+             * @deprecated
+             * @description 舊欄位（備份匯入、腳本），等同只有一天的 daysOfMonth；1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+             */
+            dayOfMonth?: number;
+            /** @description 每月 N 日時必填。 */
+            startMonth?: components["schemas"]["Month"];
             endMonth?: components["schemas"]["Month"];
+            /** @description 指定日期時必填，至少一個（否則 422 `PLAN_DATES_REQUIRED`），不可重複（否則 422 `PLAN_DATE_DUPLICATE`）。每個日期建立一期，金額 = plannedAmount。 */
+            dates?: components["schemas"]["Date"][];
             /** @description false 時建立為 paused。 */
             active: boolean;
         };
@@ -3171,6 +3215,11 @@ export interface components {
                 createdAt: components["schemas"]["Timestamp"];
             }[];
         };
+        /**
+         * @description monthly＝每月 N 日；dates＝指定日期（只有固定支出，2026-11-25 草稿）。分期一律 monthly。
+         * @enum {string}
+         */
+        PlanSchedule: "monthly" | "dates";
         CommitmentForecastMonth: {
             month: components["schemas"]["Month"];
             total: components["schemas"]["NonNegativeAmount"];
@@ -3183,6 +3232,16 @@ export interface components {
                 planName: string;
                 amount: components["schemas"]["NonNegativeAmount"];
             }[];
+        };
+        /**
+         * @description ChangePlanDates（2026-11-25 草稿）。只用於指定日期的固定支出，對每月 N 日的計畫回 409 `PLAN_SCHEDULE_CONFLICT`。整組成功或整組不變。
+         *     add 的每個日期新增一期 pending，金額 = 計畫目前的 plannedAmount；與既有日期或彼此重複時 422 `PLAN_DATE_DUPLICATE`。
+         *     remove 的日期必須是既有且 pending 的期，刪除該期（不留 skipped）；已入帳或已略過時 409 `PLAN_DATE_PROCESSED`，不存在時 404 `PERIOD_NOT_FOUND`。
+         *     套用後計畫至少要剩一個日期，否則 422 `PLAN_DATES_REQUIRED`。
+         */
+        ChangePlanDatesRequest: {
+            add?: components["schemas"]["Date"][];
+            remove?: components["schemas"]["Date"][];
         };
         /**
          * @description none＝沒有邀請或已作廢；active＝可使用；expired＝已過期；used＝已有人用它註冊。
@@ -4366,11 +4425,14 @@ export interface operations {
     };
     previewPlanSchedule: {
         parameters: {
-            query: {
-                dayOfMonth: number;
+            query?: {
+                /** @description 以逗號分隔的每月日子，例如 `5,20`（2026-11-25 草稿）。和 dayOfMonth 擇一必填；空清單 422 `PLAN_DATES_REQUIRED`，超出 1–31 為 422 `DAY_OF_MONTH_INVALID`。 */
+                daysOfMonth?: string;
+                /** @description 舊參數，等同只有一天的 daysOfMonth。 */
+                dayOfMonth?: number;
                 /** @description 預設 Asia/Taipei 本月。 */
                 startMonth?: string;
-                /** @description 預覽次數，預設 6、上限 24（暫定；FR-045 待澄清）。 */
+                /** @description 預覽的日期筆數（每月多天時一個月算多筆），預設 6、上限 24（暫定；FR-045 待澄清）。 */
                 count?: number;
             };
             header?: never;
@@ -4587,6 +4649,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangePlanAmountRequest"];
+            };
+        };
+        responses: {
+            /** @description 已調整。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    changePlanDates: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 固定支出或分期計畫識別。 */
+                planId: components["parameters"]["planId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanDatesRequest"];
             };
         };
         responses: {
