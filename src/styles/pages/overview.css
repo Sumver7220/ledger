@@ -82,7 +82,15 @@
 /* 待處理：圖示｜名稱與到期｜金額｜記下，手機也排成一列 */
 .overview-page .action-row { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 12px; min-height: 56px; border-bottom-color: color-mix(in srgb, var(--color-line) 70%, transparent); }
 .overview-page .action-row > * { grid-row: auto; align-self: center; }
-.overview-page .action-row > .action-row-form { grid-column: 1 / -1; }
+/* 列是會捲動的 flex 清單裡的項目，不能被壓扁，否則展開的入帳表單會疊到下一列上。 */
+.overview-page .action-list > .action-row { flex: none; }
+.overview-page .action-row > .action-row-form { grid-column: 1 / -1; margin-bottom: 8px; }
+/* 桌面卡片窄，金額和日期各佔一半，按鈕另起一列靠右，標籤和日期才不會折行。手機維持一欄一個。 */
+@media (min-width: 921px) {
+  .overview-page .action-row > .action-row-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-page .action-row-form .mantine-InputWrapper-label { white-space: nowrap; }
+  .overview-page .action-row-form > .action-row-form-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
 .overview-page .action-row-main { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; }
 .overview-page .action-row-main strong { flex: none; font-weight: 500; }
 .overview-page .action-row-main .action-row-sequence { color: inherit; font-size: inherit; }

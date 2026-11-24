@@ -215,11 +215,13 @@ function ComparisonCard({ comparison, month }: { comparison: Comparison; month: 
 }
 
 /** 花在哪裡的一列（A02）：名稱、占比條、占比、金額、同期差額；金額已扣退款，不另列筆數與退款。 */
-function SpendingRow({ group, data, shareAvailable, returnTo, byCategory }: { group: Group; data: Spending; shareAvailable: boolean; returnTo: string; byCategory: boolean }) {
+function SpendingRow({ group, data, shareAvailable, barMax, returnTo, byCategory }: { group: Group; data: Spending; shareAvailable: boolean; barMax: number; returnTo: string; byCategory: boolean }) {
   const [open, setOpen] = useState(false);
   const childrenId = useId();
   const share = shareAvailable && typeof group.share === "number" ? group.share : null;
   const shareText = share === null ? "—" : `${share}%`;
+  // 占比算不出來時，條改成和最大的一組相比，整排才不會都是空條；數字仍顯示「—」。
+  const barPercent = share ?? (barMax > 0 ? Math.round((Math.max(group.month.expense, 0) / barMax) * 100) : 0);
   const children = group.children ?? [];
   const change = data.comparison && group.difference !== null
     ? group.difference === 0 ? "，與上期持平" : `，比上期${group.difference > 0 ? "多" : "少"} ${plainAmount(group.difference)}`
@@ -228,7 +230,7 @@ function SpendingRow({ group, data, shareAvailable, returnTo, byCategory }: { gr
     <Link className="analysis-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter, returnTo)} aria-label={`${group.label}，${signedAmount(group.month.expense)}，占比 ${shareText}${change}`}>
       {byCategory && <CategoryTile names={[group.label]} size="sm" />}
       <span className="analysis-row-name">{group.label}</span>
-      <span className="analysis-bar" aria-hidden="true"><span data-tone={byCategory ? categoryIcon([group.label]).tone : undefined} style={{ width: `${Math.min(100, Math.max(0, share ?? 0))}%` }} /></span>
+      <span className="analysis-bar" aria-hidden="true"><span data-tone={byCategory ? categoryIcon([group.label]).tone : undefined} style={{ width: `${Math.min(100, Math.max(0, barPercent))}%` }} /></span>
       <span className="analysis-row-share">{shareText}</span>
       <strong className="analysis-row-amount">{signedAmount(group.month.expense)}</strong>
       {data.comparison && <Change value={group.difference} />}
@@ -263,6 +265,7 @@ function SpendingGroups({ data, state, onChange, returnTo, compact }: { data: Sp
   const shareAvailable = data.shareAvailable[state.by] ?? false;
   const limit = compact ? VISIBLE_ROWS.compact : VISIBLE_ROWS.desktop;
   const shown = state.all ? groups : groups.slice(0, limit);
+  const barMax = Math.max(0, ...groups.map((group) => group.month.expense));
   const sortOptions = data.comparison ? SORT_OPTIONS : SORT_OPTIONS.filter((option) => option.value !== "increase");
   const notes = [state.by === "title" ? "依記帳名稱彙總，同名不代表同一商品。" : "", !shareAvailable && groups.length > 0 ? "有退款多於消費的組，或整月淨額不是正數時，占比以「—」表示。" : ""].filter(Boolean);
   return <section className="panel analysis-panel analysis-spending" aria-label="花在哪裡">
@@ -276,7 +279,7 @@ function SpendingGroups({ data, state, onChange, returnTo, compact }: { data: Sp
     </div>
     {groups.length === 0
       ? <p className="analysis-empty-note">這個月與上期都沒有消費或退款紀錄。</p>
-      : <ul className="analysis-rows" aria-label="花費去向列表">{shown.map((group) => <SpendingRow key={group.key} group={group} data={data} shareAvailable={shareAvailable} returnTo={returnTo} byCategory={state.by === "category"} />)}</ul>}
+      : <ul className="analysis-rows" aria-label="花費去向列表">{shown.map((group) => <SpendingRow key={group.key} group={group} data={data} shareAvailable={shareAvailable} barMax={barMax} returnTo={returnTo} byCategory={state.by === "category"} />)}</ul>}
     {groups.length > limit && <Button type="button" variant="subtle" color="ledger" className="analysis-expand" aria-expanded={state.all} onClick={() => onChange({ ...state, all: !state.all })}>
       {state.all ? "收合" : `顯示全部 ${groups.length} 組`}
     </Button>}
