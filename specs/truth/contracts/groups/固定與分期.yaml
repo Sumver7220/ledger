@@ -33,9 +33,17 @@ previewPlanSchedule:
     tags:
       - 固定與分期
     parameters:
+      - name: daysOfMonth
+        in: query
+        required: false
+        description: 以逗號分隔的每月日子，例如 `5,20`（2026-11-25 草稿）。和 dayOfMonth 擇一必填；空清單 422 `PLAN_DATES_REQUIRED`，超出 1–31 為 422 `DAY_OF_MONTH_INVALID`。
+        schema:
+          type: string
+          pattern: '^[0-9]{1,2}(,[0-9]{1,2})*$'
       - name: dayOfMonth
         in: query
-        required: true
+        required: false
+        description: 舊參數，等同只有一天的 daysOfMonth。
         schema:
           type: integer
       - name: startMonth
@@ -48,7 +56,7 @@ previewPlanSchedule:
       - name: count
         in: query
         required: false
-        description: 預覽次數，預設 6、上限 24（暫定；FR-045 待澄清）。
+        description: 預覽的日期筆數（每月多天時一個月算多筆），預設 6、上限 24（暫定；FR-045 待澄清）。
         schema:
           type: integer
           minimum: 1
@@ -68,6 +76,7 @@ previewPlanSchedule:
     x-error-codes:
       - DAY_OF_MONTH_INVALID
       - MONTH_INVALID
+      - PLAN_DATES_REQUIRED
     x-realtime-note: 此操作不需要即時通道同步。
 createFixedPlan:
   post:

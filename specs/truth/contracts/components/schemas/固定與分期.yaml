@@ -36,6 +36,7 @@ Plan:
     - status
     - statusEffectiveMonth
     - schedule
+    - daysOfMonth
     - dayOfMonth
     - startMonth
     - endMonth
@@ -71,12 +72,21 @@ Plan:
       description: 目前狀態從哪個月份起生效；之前的期不受影響（FR-079）。
     schedule:
       $ref: ./shared.yaml#/PlanSchedule
+    daysOfMonth:
+      type: array
+      nullable: true
+      description: 每月扣款日，由小到大、不重複（2026-11-25 草稿）。當月沒有的日子排在月底，排完撞在同一天的那個月只算一期（FR-044）。分期只有一個元素；指定日期的固定支出為 null。
+      items:
+        type: integer
+        minimum: 1
+        maximum: 31
     dayOfMonth:
       type: integer
       minimum: 1
       maximum: 31
       nullable: true
-      description: 每月日期；當月沒有該日時排在月底（FR-044）。指定日期的固定支出為 null。
+      deprecated: true
+      description: 舊欄位，等於 daysOfMonth 的第一個（最小的）日子；指定日期的固定支出為 null。
     startMonth:
       allOf:
         - $ref: ./shared.yaml#/Month
@@ -231,8 +241,8 @@ CreateFixedPlanRequest:
   type: object
   description: |
     CreateFixedPlan。不產生任何交易（FR-075）。
-    扣款方式二擇一：每月 N 日帶 dayOfMonth＋startMonth（可帶 endMonth）；指定日期帶 dates，不帶 dayOfMonth／startMonth／endMonth。
-    兩者都帶或都沒帶時 422 `PLAN_SCHEDULE_CONFLICT`（都沒帶且 dates 為空陣列時為 `PLAN_DATES_REQUIRED`）。
+    扣款方式二擇一：每月幾號帶 daysOfMonth（或舊欄位 dayOfMonth，視為只有一天）＋startMonth（可帶 endMonth）；指定日期帶 dates，不帶 daysOfMonth／dayOfMonth／startMonth／endMonth。
+    同時帶 daysOfMonth 與 dayOfMonth、或同時帶每月幾號與 dates 時 422 `PLAN_SCHEDULE_CONFLICT`；daysOfMonth 或 dates 為空陣列時 422 `PLAN_DATES_REQUIRED`。
   required:
     - name
     - plannedAmount
@@ -255,9 +265,15 @@ CreateFixedPlanRequest:
       format: uuid
     paymentMethod:
       $ref: ./shared.yaml#/PaymentMethod
+    daysOfMonth:
+      type: array
+      description: 每月幾號時必填（2026-11-25 草稿）。每個 1–31，否則 422 `DAY_OF_MONTH_INVALID`；重複時 422 `PLAN_DATE_DUPLICATE`；至少一個，否則 422 `PLAN_DATES_REQUIRED`。
+      items:
+        type: integer
     dayOfMonth:
       type: integer
-      description: 每月 N 日時必填，1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+      deprecated: true
+      description: 舊欄位（備份匯入、腳本），等同只有一天的 daysOfMonth；1–31，否則 422 `DAY_OF_MONTH_INVALID`。
     startMonth:
       allOf:
         - $ref: ./shared.yaml#/Month
