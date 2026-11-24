@@ -242,7 +242,8 @@ CreateFixedPlanRequest:
   description: |
     CreateFixedPlan。不產生任何交易（FR-075）。
     扣款方式二擇一：每月幾號帶 daysOfMonth（或舊欄位 dayOfMonth，視為只有一天）＋startMonth（可帶 endMonth）；指定日期帶 dates，不帶 daysOfMonth／dayOfMonth／startMonth／endMonth。
-    同時帶 daysOfMonth 與 dayOfMonth、或同時帶每月幾號與 dates 時 422 `PLAN_SCHEDULE_CONFLICT`；daysOfMonth 或 dates 為空陣列時 422 `PLAN_DATES_REQUIRED`。
+    同時帶 daysOfMonth 與 dayOfMonth、或同時帶每月幾號與 dates 時 422 `PLAN_SCHEDULE_CONFLICT`；兩種都沒帶時 422 `REQUIRED_FIELD_MISSING`；daysOfMonth 或 dates 為空陣列時 422 `PLAN_DATES_REQUIRED`。
+    dates 裡有不是真實日期的值時 422 `VALIDATION_FAILED`。
   required:
     - name
     - plannedAmount

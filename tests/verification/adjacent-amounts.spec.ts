@@ -5,7 +5,8 @@ import { createCredentialUser } from "../../src/server/auth/provision";
 import type { Schemas } from "../../src/contracts";
 
 // F01 後續：退款、分攤修改、往來、固定／分期、預算的金額與整數欄位。
-// 非法值不可因失焦、送出被改成另一個數字（修正前 0→1、-5→5、1.5→1、扣款日 35→31），也不可寫入；合法值依原樣儲存。
+// 非法值不可因失焦、送出被改成另一個數字（修正前 0→1、-5→5、1.5→1），也不可寫入；合法值依原樣儲存。
+// 扣款日改成 1–31 的格子（2026-11-25），選不到範圍外的日子，這裡只驗證沒選時擋下送出。
 let state: Awaited<ReturnType<APIRequestContext["storageState"]>>;
 let ledgerId: string;
 let categoryId: string;
@@ -212,20 +213,19 @@ test("creating fixed and installment plans shows range errors instead of clampin
   let form = page.getByRole("region", { name: "新增固定支出" });
   await form.getByRole("textbox", { name: "名稱" }).fill("新固定驗證");
   const planned = form.getByRole("textbox", { name: "每期預計金額" });
-  const day = form.getByRole("textbox", { name: "扣款日" });
+  const days = form.getByRole("group", { name: "每月扣款日" });
   const save = form.getByRole("button", { name: "儲存" });
-  // 兩欄都錯：按 Enter 送出時都標示錯誤，並聚焦第一個。
-  // （點儲存時，失焦錯誤會先把按鈕往下推，該次點擊不會送出；兩種方式都不寫入，錯誤也都顯示。）
+  // 金額錯又沒選扣款日：按 Enter 送出時都標示錯誤，並聚焦第一個。
   await planned.fill("0");
-  await day.fill("35");
-  await day.press("Enter");
+  await planned.press("Enter");
   await expectKept(planned, "0", "金額需為大於 0 的整數元", "planned 0");
-  await expectKept(day, "35", "扣款日需為 1 到 31 的整數", "day 35");
+  await expect(form.getByText("請至少選一個扣款日期")).toBeVisible();
   await expect(planned).toBeFocused();
-  await expect(form.getByText("扣款日要在 1 到 31 之間。")).toBeVisible();
   await planned.fill("321");
-  await expectRejected(day, save, [{ raw: "", message: "請輸入扣款日" }, { raw: "0", message: "扣款日需為 1 到 31 的整數" }, { raw: "1.5", message: "扣款日需為 1 到 31 的整數" }, { raw: "32", message: "扣款日需為 1 到 31 的整數" }], creates, "fixed day");
-  await day.fill("31");
+  await save.click();
+  await expect(form.getByText("請至少選一個扣款日期")).toBeVisible();
+  expect(creates, "fixed day").toHaveLength(0);
+  await days.getByRole("button", { name: "31 日", exact: true }).click();
   await form.getByRole("combobox", { name: "大類", exact: true }).click();
   await page.getByRole("option").first().click();
   await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
@@ -257,6 +257,7 @@ test("creating fixed and installment plans shows range errors instead of clampin
   await periods.fill("12");
   await expectRejected(processed, installmentSave, [{ raw: "-1", message: "已付期數需為 0 到 360 的整數" }, { raw: "1.5", message: "已付期數需為 0 到 360 的整數" }], creates, "installment processed");
   await processed.fill("0");
+  await form.getByRole("group", { name: "每月扣款日" }).getByRole("button", { name: "15 日", exact: true }).click();
   await form.getByRole("combobox", { name: "大類", exact: true }).click();
   await page.getByRole("option").first().click();
   await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
@@ -325,11 +326,11 @@ test("adjacent error states stay readable across viewports, palettes and brightn
     const form = page.getByRole("region", { name: "新增固定支出" });
     await form.getByRole("textbox", { name: "名稱" }).fill("畫面檢查");
     await form.getByRole("textbox", { name: "每期預計金額" }).fill("0");
-    await form.getByRole("textbox", { name: "扣款日" }).fill("35");
-    await form.getByRole("button", { name: "儲存" }).click();
-    await expect(form.getByRole("textbox", { name: "扣款日" })).toHaveAccessibleDescription("扣款日需為 1 到 31 的整數");
+    // 用 Enter 送出：點儲存時金額的失焦錯誤會先把按鈕往下推，那次點擊不會送出。
+    await form.getByRole("textbox", { name: "每期預計金額" }).press("Enter");
+    await expect(form.getByRole("group", { name: "每月扣款日" })).toHaveAccessibleDescription("請至少選一個扣款日期");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await form.getByRole("textbox", { name: "扣款日" }).scrollIntoViewIfNeeded();
+    await form.getByRole("group", { name: "每月扣款日" }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`plan-error-${width}-${palette}-${scheme}.png`) });
   }
 });

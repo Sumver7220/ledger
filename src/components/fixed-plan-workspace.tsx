@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ellipsis, Trash2 } from "lucide-react";
-import { ActionIcon, Button, Checkbox, Menu, Modal, Radio, Select, TextInput } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Input, Menu, Modal, Radio, SegmentedControl, Select, TextInput } from "@mantine/core";
 import { isNotEmpty } from "@mantine/form";
 import { useLedgerForm } from "@/lib/use-ledger-form";
 import { LedgerEmpty } from "@/components/ledger-empty";
@@ -13,7 +13,7 @@ import { AmountInput } from "@/components/amount-input";
 import { amountRule, wholeNumberRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { checkWholeNumber } from "@/lib/amount-input";
-import { MonthPickerInput } from "@mantine/dates";
+import { DatePicker, MonthPickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
@@ -27,6 +27,7 @@ import { detailHref } from "@/lib/detail-return";
 import { CategoryPicker } from "@/components/category-picker";
 import { CategoryTile } from "@/components/category-tile";
 import { InfoTip } from "@/components/info-tip";
+import { DayOfMonthGrid, daysText } from "@/components/day-of-month-grid";
 
 type Category = Schemas["Category"];
 type PaymentSource = Schemas["PaymentSource"];
@@ -152,6 +153,9 @@ function CommitmentForecast({ forecast, month }: { forecast: ForecastMonth[]; mo
 }
 
 /** 調整金額（@mantine/form）：每次打開都重新掛載，初始值是下一期的預計金額。送出、忙碌與錯誤由所在的列處理。 */
+/** 一個月只有一期時用月份稱呼那一期，多天或指定日期時用日期。 */
+const periodLabel = (plan: Plan, period: Period) => plan.schedule === "monthly" && (plan.daysOfMonth?.length ?? 1) <= 1 ? formatLedgerMonth(period.periodMonth) : shortDate(period.dueDate);
+
 function PlanAmountForm({ plan, nextPeriod, busy, onSave, onCancel }: {
   plan: Plan;
   nextPeriod: Period;
@@ -167,7 +171,7 @@ function PlanAmountForm({ plan, nextPeriod, busy, onSave, onCancel }: {
     <AmountInput label="新的金額" key={form.key("amount")} {...numberFieldProps(form, "amount")} />
     {plan.kind === "installment"
       ? <p className="action-row-hint">只改 {formatLedgerMonth(nextPeriod.periodMonth)}，差額由最後一期吸收，總額不變。</p>
-      : <Radio.Group label="套用範圍" key={form.key("scope")} {...form.getInputProps("scope")}><div className="plan-scope-options"><Radio value="future" label={`${formatLedgerMonth(nextPeriod.periodMonth)}和之後都改`} /><Radio value="this_period" label={`只改 ${formatLedgerMonth(nextPeriod.periodMonth)}`} /></div></Radio.Group>}
+      : <Radio.Group label="套用範圍" key={form.key("scope")} {...form.getInputProps("scope")}><div className="plan-scope-options"><Radio value="future" label={`${periodLabel(plan, nextPeriod)}和之後都改`} /><Radio value="this_period" label={`只改 ${periodLabel(plan, nextPeriod)}`} /></div></Radio.Group>}
     <div className="plan-form-actions">
       <Button type="button" variant="default" onClick={onCancel}>取消</Button>
       <Button type="submit" loading={busy}>儲存</Button>
@@ -175,8 +179,50 @@ function PlanAmountForm({ plan, nextPeriod, busy, onSave, onCancel }: {
   </form>;
 }
 
+/** 調整指定日期：月曆上標出目前的日期，已處理的日期不能取消；送出時只送差異。 */
+function PlanDatesForm({ plan, busy, onSave, onCancel }: {
+  plan: Plan;
+  busy: boolean;
+  onSave: (body: { add: string[]; remove: string[] }) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [periods, setPeriods] = useState<Array<{ dueDate: string; status: string }> | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    void fetch(`/api/v1/plans/${plan.planId}`, { cache: "no-store" }).catch(() => null).then(async (response) => {
+      const result = response?.ok ? await response.json() as { periods: Array<{ dueDate: string; status: string }> } : null;
+      if (!active) return;
+      if (!result) { setError("目前無法讀取日期，請稍後再試。"); return; }
+      setPeriods(result.periods);
+      setSelected(result.periods.map((period) => period.dueDate));
+    });
+    return () => { active = false; };
+  }, [plan.planId]);
+  const processed = new Set((periods ?? []).filter((period) => period.status !== "pending").map((period) => period.dueDate));
+  const existing = new Set((periods ?? []).map((period) => period.dueDate));
+  // 已處理的日期一定留著，月曆上點了也取消不掉。
+  const value = [...new Set([...selected, ...processed])];
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!value.length) { setError("請至少選一個扣款日期"); return; }
+    void onSave({ add: value.filter((date) => !existing.has(date)).sort(), remove: [...existing].filter((date) => !value.includes(date)).sort() });
+  }
+  return <form className="plan-dates-form" aria-label={`調整「${plan.name}」的日期`} noValidate onSubmit={submit}>
+    <Input.Wrapper className="plan-schedule-field" label="扣款日期" error={error || undefined}>
+      {periods && <DatePicker type="multiple" value={value} onChange={(dates) => { setError(""); setSelected(dates); }} defaultDate={value.filter((date) => !processed.has(date)).sort()[0] ?? taipeiToday()} getDayProps={(date) => processed.has(date) ? { disabled: true, "data-processed": true, "data-date": date } : { "data-date": date }} ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} />}
+    </Input.Wrapper>
+    <p className="plan-create-note">已記下或略過的日期不能取消。{value.length} 次{plan.plannedAmount ? `，共 ${plainAmount(value.length * plan.plannedAmount)}` : ""}</p>
+    <div className="plan-form-actions">
+      <Button type="button" variant="default" onClick={onCancel}>取消</Button>
+      <Button type="submit" loading={busy} disabled={!periods}>儲存</Button>
+    </div>
+  </form>;
+}
+
 function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPeriod?: Period; month: string; onChanged: (message: string) => Promise<void> }) {
-  const [panel, setPanel] = useState<"amount" | "end" | "delete" | null>(null);
+  const [panel, setPanel] = useState<"amount" | "dates" | "end" | "delete" | null>(null);
   const readOnly = useReadOnly();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -214,18 +260,21 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
     <div className="plan-row-main">
       <CategoryTile names={[plan.name, plan.category?.name, installment ? "分期" : "固定"]} />
       <strong>{plan.name}{plan.status !== "active" && <span className="plan-status">{plan.status === "paused" ? "暫停中" : "已結束"}</span>}</strong>
-      <small>{installment ? "分期" : "固定支出"}・{categoryPath(plan.category)}・每月 {plan.dayOfMonth} 日・{formatLedgerMonth(plan.startMonth)}{plan.endMonth ? `至 ${formatLedgerMonth(plan.endMonth)}` : "起"}</small>
+      <small>{installment ? "分期" : "固定支出"}・{categoryPath(plan.category)}・{plan.schedule === "dates"
+        ? nextPeriod ? `下次 ${shortDate(nextPeriod.dueDate)}` : "沒有之後的日期"
+        : <>每月 {daysText(plan.daysOfMonth ?? [])}・{formatLedgerMonth(plan.startMonth)}{plan.endMonth ? `至 ${formatLedgerMonth(plan.endMonth)}` : "起"}</>}</small>
       {installment && progress && <>
         <div className="plan-progress" aria-hidden="true"><i style={{ width: `${(progress.processedPeriods / Math.max(plan.totalPeriods ?? 1, 1)) * 100}%` }} /></div>
         <small>已處理 {progress.processedPeriods}／{plan.totalPeriods}、剩餘 {progress.remainingPeriods} 期、預計剩餘 {ntd(progress.expectedRemainingAmount)}</small>
       </>}
     </div>
     <div className="plan-row-side">
-      <strong className="plan-row-amount">{installment ? ntd(plan.totalAmount ?? 0) : `${ntd(plan.plannedAmount ?? 0)} / 月`}</strong>
+      <strong className="plan-row-amount">{installment ? ntd(plan.totalAmount ?? 0) : `${ntd(plan.plannedAmount ?? 0)} / ${plan.schedule === "monthly" && (plan.daysOfMonth?.length ?? 1) <= 1 ? "月" : "次"}`}</strong>
       {!readOnly && <Menu position="bottom-end" withinPortal>
         <Menu.Target><ActionIcon variant="subtle" color="gray" size={36} aria-label={`管理「${plan.name}」`}><Ellipsis size={18} strokeWidth={1.8} aria-hidden="true" /></ActionIcon></Menu.Target>
         <Menu.Dropdown>
           {plan.status !== "ended" && <Menu.Item disabled={!nextPeriod} onClick={() => { setError(""); setPanel("amount"); }}>調整金額</Menu.Item>}
+          {plan.schedule === "dates" && plan.status !== "ended" && <Menu.Item onClick={() => { setError(""); setPanel("dates"); }}>調整日期</Menu.Item>}
           {plan.status === "active" && <Menu.Item onClick={() => void changeStatus("paused", `「${plan.name}」已暫停。`)}>暫停</Menu.Item>}
           {plan.status === "paused" && <Menu.Item onClick={() => void changeStatus("active", `「${plan.name}」已恢復。`)}>恢復</Menu.Item>}
           {plan.status !== "ended" && <Menu.Item onClick={() => { setError(""); setPanel("end"); }}>結束計畫</Menu.Item>}
@@ -233,6 +282,8 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
         </Menu.Dropdown>
       </Menu>}
     </div>
+    {panel === "dates" && <PlanDatesForm plan={plan} busy={busy} onSave={(body) => send("/dates", { method: "POST", headers: json, body: JSON.stringify(body) }, `已調整「${plan.name}」的日期。`)} onCancel={() => setPanel(null)} />}
+    {plan.schedule === "dates" && !nextPeriod && !readOnly && plan.status !== "ended" && panel !== "dates" && <Button className="plan-row-extra" type="button" variant="light" color="ledger" size="compact-sm" onClick={() => { setError(""); setPanel("dates"); }}>調整日期</Button>}
     {panel === "amount" && nextPeriod && <PlanAmountForm plan={plan} nextPeriod={nextPeriod} busy={busy} onSave={saveAmount} onCancel={() => setPanel(null)} />}
     {error && panel !== "end" && panel !== "delete" && <p className="form-error plan-row-error" role="alert">{error}</p>}
     <Modal opened={panel === "end" || panel === "delete"} onClose={() => setPanel(null)} title={panel === "end" ? "結束這個計畫？" : "刪除這個計畫？"}>
@@ -269,7 +320,9 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
       totalPeriods: "" as number | string,
       categoryId: null as string | null,
       sourceId: null as string | null,
-      dayOfMonth: 1 as number | string,
+      schedule: "monthly" as "monthly" | "dates",
+      days: [] as number[],
+      dates: [] as string[],
       startMonth: `${taipeiToday().slice(0, 7)}-01`,
       endMonth: null as string | null,
       processed: 0 as number | string,
@@ -283,7 +336,8 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
       totalPeriods: (value) => installment ? ruleValidator(wholeNumberRule(1, 360, "總期數"))(value) : null,
       categoryId: isNotEmpty("請選擇分類。"),
       sourceId: isNotEmpty("請選擇付款來源。"),
-      dayOfMonth: ruleValidator(wholeNumberRule(1, 31, "扣款日")),
+      days: (value, values) => (installment || values.schedule === "monthly") && !value.length ? "請至少選一個扣款日期" : null,
+      dates: (value, values) => !installment && values.schedule === "dates" && !value.length ? "請至少選一個扣款日期" : null,
       processed: (value) => installment ? ruleValidator(wholeNumberRule(0, 360, "已付期數"))(value) : null,
       backfill: (value, values) => {
         const processed = checkWholeNumber(values.processed, { min: 0, max: 360, label: "已付期數" });
@@ -291,11 +345,13 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
       },
     },
   });
-  const fieldsInOrder = ["name", ...(installment ? ["totalAmount", "totalPeriods"] : ["plannedAmount"]), "categoryId", "sourceId", "dayOfMonth", ...(installment ? ["processed", "backfill"] : [])];
+  const fieldsInOrder = ["name", ...(installment ? ["totalAmount", "totalPeriods"] : ["plannedAmount"]), "categoryId", "sourceId", "days", "dates", ...(installment ? ["processed", "backfill"] : [])];
   // 分類是兩層選單（CategoryPicker），沒有 data-path，從這張表單裡找「大類」。
   function focusFirst(errors: Record<string, unknown>, _values: unknown, event?: React.FormEvent<HTMLFormElement>) {
     const first = fieldsInOrder.find((path) => errors[path]);
     if (first === "categoryId") event?.currentTarget.querySelector<HTMLInputElement>('input[aria-label="大類"]')?.focus();
+    else if (first === "days") event?.currentTarget.querySelector<HTMLButtonElement>(".day-grid-day")?.focus();
+    else if (first === "dates") event?.currentTarget.querySelector<HTMLButtonElement>(".mantine-DatePicker-day:not([data-outside])")?.focus();
     else if (first) form.getInputNode(first)?.focus();
   }
   // 改了已付期數，原本對「要不要補建」的選擇就不算數，要重新選。
@@ -308,20 +364,23 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
   const methodValue = methodChoice ?? suggestedPaymentMethod(sources.find((item) => item.paymentSourceId === sourceId)?.sourceType);
   const processedCheck = checkWholeNumber(form.useWatchValue("processed"), { min: 0, max: 360, label: "已付期數" });
   const processedCount = processedCheck.ok ? processedCheck.value : 0;
-  const dayCheck = checkWholeNumber(form.useWatchValue("dayOfMonth"), { min: 1, max: 31, label: "扣款日" });
-  const validDay = dayCheck.ok;
-  const dayValue = dayCheck.ok ? dayCheck.value : null;
+  const scheduleChoice = form.useWatchValue("schedule");
+  const schedule = installment ? "monthly" : scheduleChoice;
+  const days = form.useWatchValue("days");
+  const dates = form.useWatchValue("dates");
+  const dayValue = days.length ? days.join(",") : null;
+  const plannedCheck = checkWholeNumber(form.useWatchValue("plannedAmount"), { min: 1, max: 2_000_000_000, label: "每期預計金額" });
   const [preview, setPreview] = useState<Array<{ month: string; dueDate: string; movedToMonthEnd: boolean }>>([]);
 
   useEffect(() => {
-    if (installment || dayValue === null) return;
+    if (installment || schedule !== "monthly" || dayValue === null) return;
     let active = true;
-    void fetch(`/api/v1/plans/schedule-preview?dayOfMonth=${dayValue}&startMonth=${startMonth}&count=4`).catch(() => null).then(async (response) => {
+    void fetch(`/api/v1/plans/schedule-preview?daysOfMonth=${dayValue}&startMonth=${startMonth}&count=4`).catch(() => null).then(async (response) => {
       const result = response?.ok ? await response.json() as Schemas["SchedulePreview"] : null;
       if (active && result) setPreview(result.dates);
     });
     return () => { active = false; };
-  }, [installment, dayValue, startMonth]);
+  }, [installment, schedule, dayValue, startMonth]);
 
   const totalCheck = checkWholeNumber(form.useWatchValue("totalAmount"), { min: 1, max: 2_000_000_000, label: "分期總額" });
   const periodsCheck = checkWholeNumber(form.useWatchValue("totalPeriods"), { min: 1, max: 360, label: "總期數" });
@@ -330,17 +389,20 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
   async function submit(values: typeof form.values) {
     if (form.submitting) return;
     setError("");
-    const dayOfMonth = ruleValue(wholeNumberRule(1, 31, "扣款日"), values.dayOfMonth);
-    const common = { name: values.name.trim(), categoryId: values.categoryId!, paymentSourceId: values.sourceId!, paymentMethod: methodValue, dayOfMonth, startMonth: values.startMonth.slice(0, 7) };
+    const common = { name: values.name.trim(), categoryId: values.categoryId!, paymentSourceId: values.sourceId!, paymentMethod: methodValue };
+    const startMonth = values.startMonth.slice(0, 7);
     const endpoint = installment ? "/api/v1/plans/installments" : "/api/v1/plans/fixed";
     let backfilled = false;
     let payload: string;
     if (installment) {
       const processedPeriods = ruleValue(wholeNumberRule(0, 360, "已付期數"), values.processed);
       backfilled = processedPeriods > 0 && values.backfill === "backfill";
-      payload = JSON.stringify({ ...common, totalAmount: ruleValue(amountRule(1), values.totalAmount), totalPeriods: ruleValue(wholeNumberRule(1, 360, "總期數"), values.totalPeriods), carryOver: { processedPeriods, backfillTransactions: backfilled } });
+      payload = JSON.stringify({ ...common, dayOfMonth: values.days[0], startMonth, totalAmount: ruleValue(amountRule(1), values.totalAmount), totalPeriods: ruleValue(wholeNumberRule(1, 360, "總期數"), values.totalPeriods), carryOver: { processedPeriods, backfillTransactions: backfilled } });
     } else {
-      payload = JSON.stringify({ ...common, plannedAmount: ruleValue(amountRule(1), values.plannedAmount), endMonth: values.endMonth?.slice(0, 7) || undefined, active: values.active });
+      const plannedAmount = ruleValue(amountRule(1), values.plannedAmount);
+      payload = JSON.stringify(values.schedule === "dates"
+        ? { ...common, plannedAmount, dates: [...values.dates].sort(), active: values.active }
+        : { ...common, plannedAmount, daysOfMonth: values.days, startMonth, endMonth: values.endMonth?.slice(0, 7) || undefined, active: values.active });
     }
     const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": saveKey.keyFor(endpoint + payload) }, body: payload }).catch(() => null);
     if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
@@ -361,11 +423,20 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
       <CategoryPicker name="categoryId" required categories={categories} value={categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} error={form.errors.categoryId as string | undefined} />
       <Select name="paymentSourceId" label="付款來源" withAsterisk placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} key={form.key("sourceId")} {...form.getInputProps("sourceId")} />
       <Select name="paymentMethod" label="付款方式" allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethods} />
-      <AmountInput label="扣款日" aria-label="扣款日" key={form.key("dayOfMonth")} {...numberFieldProps(form, "dayOfMonth")} />
-      <MonthPickerInput label="開始月份" key={form.key("startMonth")} {...form.getInputProps("startMonth")} {...monthPickerProps} />
-      {!installment && <>
-        <MonthPickerInput className="scheduled-end-month" label="結束月份（選填）" clearable key={form.key("endMonth")} {...form.getInputProps("endMonth")} {...monthPickerProps} />
-      </>}
+      {!installment && <SegmentedControl className="plan-create-wide" aria-label="扣款方式" data={[{ value: "monthly", label: "每月幾號" }, { value: "dates", label: "指定日期" }]} key={form.key("schedule")} {...form.getInputProps("schedule")} />}
+      {schedule === "monthly"
+        ? <>
+          <div className="plan-schedule-field">
+            <DayOfMonthGrid label="每月扣款日" required multiple={!installment} value={days} onChange={(update) => form.setFieldValue("days", update)} error={form.errors.days as string | undefined} />
+            {!installment && days.length > 0 && <p className="plan-create-note">每月 {days.length} 次：{daysText(days)}</p>}
+          </div>
+          <MonthPickerInput label="開始月份" key={form.key("startMonth")} {...form.getInputProps("startMonth")} {...monthPickerProps} />
+          {!installment && <MonthPickerInput className="scheduled-end-month" label="結束月份（選填）" clearable key={form.key("endMonth")} {...form.getInputProps("endMonth")} {...monthPickerProps} />}
+        </>
+        : <Input.Wrapper className="plan-schedule-field" label="扣款日期" withAsterisk error={form.errors.dates as string | undefined}>
+          <DatePicker type="multiple" aria-label="扣款日期" value={dates} onChange={(value) => form.setFieldValue("dates", value)} getDayProps={(date) => ({ "data-date": date })} ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} />
+          {dates.length > 0 && <p className="plan-create-note">{dates.length} 次{plannedCheck.ok ? `，共 ${plainAmount(dates.length * plannedCheck.value)}` : ""}</p>}
+        </Input.Wrapper>}
       {installment && <>
         <AmountInput label="已付期數" key={form.key("processed")} {...processedProps} />
         {processedCount > 0 && <Radio.Group className="plan-create-wide" label={`已付 ${processedCount} 期，要怎麼處理？`} key={form.key("backfill")} {...form.getInputProps("backfill")}>
@@ -374,10 +445,10 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
       </>}
       {!installment && <>
         <Checkbox className="plan-create-wide" name="active" label="啟用計畫" key={form.key("active")} {...form.getInputProps("active", { type: "checkbox" })} />
-        <div className="plan-create-wide">
-          <div className="schedule-preview" aria-label="日期預覽">{preview.length && validDay ? preview.map((item) => <span key={item.month}>{shortDate(item.dueDate)}{item.movedToMonthEnd ? "（月底）" : ""}</span>) : <span>{validDay ? "正在計算接下來的扣款日期…" : "扣款日要在 1 到 31 之間。"}</span>}</div>
+        {schedule === "monthly" && <div className="plan-create-wide">
+          <div className="schedule-preview" aria-label="日期預覽">{preview.length && dayValue ? preview.map((item) => <span key={item.dueDate}>{shortDate(item.dueDate)}{item.movedToMonthEnd ? "（月底）" : ""}</span>) : <span>{dayValue ? "正在計算接下來的扣款日期…" : "在上面點選每月扣款日。"}</span>}</div>
           <p className="plan-create-note">沒有該日的月份會排在當月最後一天</p>
-        </div>
+        </div>}
       </>}
       {error && <p className="form-error plan-create-wide" role="alert">{error}</p>}
       <div className="plan-form-actions plan-create-wide">
