@@ -77,7 +77,7 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 .analysis-row-toggle:hover { background: var(--color-bg); }
 .analysis-row-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* 有列帶 ⌄ 時，沒有 ⌄ 的列在右邊留同寬的空位，金額欄才會上下對齊。 */
-.analysis-rows:has(.analysis-row-toggle) > .analysis-row:not(:has(> .analysis-row-toggle))::after { content: ""; flex: none; width: var(--tap-min); }
+.analysis-rows:has(.analysis-row-toggle, .analysis-subcategories-toggle) > .analysis-row:not(:has(> .analysis-row-toggle, > .analysis-subcategories))::after { content: ""; flex: none; width: var(--tap-min); }
 .analysis-children-wrap { flex: 1 0 100%; }
 .analysis-children { display: flex; flex-direction: column; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
 .analysis-children a { display: flex; min-height: var(--tap-min); align-items: center; justify-content: space-between; gap: 12px; color: var(--color-ink); font-size: 14px; text-decoration: none; }
@@ -85,9 +85,10 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 .analysis-expand { align-self: flex-start; }
 
 /* 趨勢的子類別：只有一個 ⌄，展開後列名稱與金額。 */
-.analysis-subcategories { flex: 1 0 100%; font-size: 14px; }
-.analysis-row > .analysis-subcategories { order: 0; }
-.analysis-subcategories-toggle { display: flex; width: fit-content; min-width: var(--tap-min); min-height: 32px; align-items: center; justify-content: center; margin-left: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
+/* 外層不佔版面：⌄ 和單月一樣排在列的右邊，展開的子類別另起一行。原本外層佔滿整行，會把列主體擠成 0 寬。 */
+.analysis-row > .analysis-subcategories { display: contents; font-size: 14px; }
+.analysis-subcategories > .mantine-Collapse-root, .analysis-subcategories > [id] { flex: 1 0 100%; font-size: 14px; }
+.analysis-subcategories-toggle { display: flex; flex: none; width: var(--tap-min); min-height: var(--tap-min); align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
 .analysis-subcategories-toggle:hover { background: var(--color-bg); }
 .analysis-subcategories-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .analysis-subcategories ul { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
@@ -200,7 +201,6 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
   }
   .analysis-row[data-kind="trend"] .analysis-row-main { grid-template-areas: "tile name name amount" "tile bar bar share"; }
   .analysis-row-main > .category-tile { align-self: center; }
-  .analysis-subcategories-toggle { min-height: var(--tap-min); }
 }
 @media (max-width: 640px) {
   .analysis-heading-tools .mantine-SegmentedControl-root { width: 100%; }
