@@ -76,6 +76,8 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
 .analysis-row-toggle { display: inline-grid; flex: none; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: pointer; }
 .analysis-row-toggle:hover { background: var(--color-bg); }
 .analysis-row-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* 有列帶 ⌄ 時，沒有 ⌄ 的列在右邊留同寬的空位，金額欄才會上下對齊。 */
+.analysis-rows:has(.analysis-row-toggle) > .analysis-row:not(:has(> .analysis-row-toggle))::after { content: ""; flex: none; width: var(--tap-min); }
 .analysis-children-wrap { flex: 1 0 100%; }
 .analysis-children { display: flex; flex-direction: column; margin: 0 0 8px 48px; padding: 0 0 0 12px; border-left: 2px solid var(--color-line); list-style: none; }
 .analysis-children a { display: flex; min-height: var(--tap-min); align-items: center; justify-content: space-between; gap: 12px; color: var(--color-ink); font-size: 14px; text-decoration: none; }
@@ -189,8 +191,10 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
   .analysis-hero-value { font-size: 36px; }
   .analysis-trend { gap: 16px; min-height: 0; }
   .analysis-trend-figures { flex-basis: 100%; }
+  /* 占比和增減固定寬度，每一列的條才一樣長。 */
   .analysis-row-main, .analysis-row[data-kind="trend"] .analysis-row-main {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) 32px 64px;
+    column-gap: 12px;
     grid-template-areas: "tile name name amount" "tile bar share change";
     padding-inline: 0;
   }
