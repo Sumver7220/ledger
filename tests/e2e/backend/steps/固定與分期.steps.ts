@@ -48,7 +48,10 @@ Then(
       assert.equal(dueDate.slice(0, 7), month, `本月待處理 DataTable 的日期 ${dueDate} 不在本月 ${month}`);
       const installmentSequence = /^第\s*(\d+)\s*期$/.exec(periodText);
       const fixedMonth = /^(\d{4}) 年 (\d{1,2}) 月$/.exec(periodText);
-      assert.ok(installmentSequence || fixedMonth, `本月待處理 DataTable 期別格式錯誤：${periodText}`);
+      // 每月多天與指定日期以日期指稱那一次（固定與分期/dsl.md「指定日期句型」）。
+      const byDate = /^\d{4}-\d{2}-\d{2}$/.test(periodText);
+      assert.ok(installmentSequence || fixedMonth || byDate, `本月待處理 DataTable 期別格式錯誤：${periodText}`);
+      if (byDate) assert.equal(periodText, dueDate, `本月待處理 DataTable 以日期指稱的期別 ${periodText} 應等於日期 ${dueDate}`);
       if (fixedMonth) {
         assert.equal(`${fixedMonth[1]}-${fixedMonth[2].padStart(2, "0")}`, month,
           `本月待處理 DataTable 的固定支出期別 ${periodText} 不在本月 ${month}`);
@@ -79,7 +82,8 @@ Then(
       const periodMonth = period.periodMonth?.slice(0, 7);
       return {
         planName: period.planName,
-        periodText: expectedPeriod?.sequence !== undefined
+        periodText: expectedPeriod && /^\d{4}-\d{2}-\d{2}$/.test(expectedPeriod.periodText) ? period.dueDate
+          : expectedPeriod?.sequence !== undefined
           ? `第 ${period.sequence} 期`
           : periodMonth ? `${periodMonth.slice(0, 4)} 年 ${Number(periodMonth.slice(5, 7))} 月` : undefined,
         sequence: expectedPeriod?.sequence !== undefined ? period.sequence : undefined,
@@ -112,11 +116,12 @@ Then(
     );
     const authoritative = stored.map((period) => ({
       planName: period.plan_name,
-      periodText: period.kind === "installment"
+      periodText: /^\d{4}-\d{2}-\d{2}$/.test(expected.find((item) => item.planName === period.plan_name)?.periodText ?? "") ? period.due_date
+        : period.kind === "installment"
         ? `第 ${period.sequence} 期`
         : `${period.period_month.slice(0, 4)} 年 ${Number(period.period_month.slice(5, 7))} 月`,
       sequence: period.kind === "installment" ? period.sequence : undefined,
-      periodMonth: period.kind === "fixed" ? period.period_month : undefined,
+      periodMonth: period.kind === "fixed" && !/^\d{4}-\d{2}-\d{2}$/.test(expected.find((item) => item.planName === period.plan_name)?.periodText ?? "") ? period.period_month : undefined,
       dueDate: period.due_date,
       plannedAmount: period.planned_amount,
     }));
@@ -1155,7 +1160,7 @@ When(
         version: number;
       }>(
         `SELECT plan_id, kind::text AS kind, name, status::text AS status, total_amount, total_periods,
-                to_char(start_month, 'YYYY-MM') AS start_month, day_of_month, version
+                to_char(start_month, 'YYYY-MM') AS start_month, days_of_month[1] AS day_of_month, version
            FROM plans WHERE ledger_id = $1 AND plan_id = $2`,
         [user.ledgerId, created.planId],
       );
@@ -2272,7 +2277,7 @@ When(
         payment_source_id: string;
         version: number;
       }>(
-        `SELECT plan_id, kind::text AS kind, name, status::text AS status, planned_amount, day_of_month,
+        `SELECT plan_id, kind::text AS kind, name, status::text AS status, planned_amount, days_of_month[1] AS day_of_month,
                 to_char(start_month, 'YYYY-MM') AS start_month, category_id, payment_source_id, version
            FROM plans WHERE ledger_id = $1 AND plan_id = $2`,
         [user.ledgerId, created.planId],
@@ -2407,7 +2412,7 @@ Then(
     }
     assert.equal(expectedStatus, "pending", `固定支出「${planName}」${month} 那一期尚未具體化，只能是待處理`);
     const [planRow] = await query<{ day_of_month: number; planned_amount: number }>(
-      `SELECT day_of_month, planned_amount FROM plans WHERE ledger_id = $1 AND plan_id = $2 AND kind = 'fixed'`,
+      `SELECT days_of_month[1] AS day_of_month, planned_amount FROM plans WHERE ledger_id = $1 AND plan_id = $2 AND kind = 'fixed'`,
       [user.ledgerId, plan.id],
     );
     assert.ok(planRow, `資料庫找不到固定支出「${planName}」`);

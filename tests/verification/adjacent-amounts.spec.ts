@@ -233,7 +233,7 @@ test("creating fixed and installment plans shows range errors instead of clampin
   await save.click();
   await expect.poll(() => prisma.plan.count({ where: { ledgerId, name: "新固定驗證" } })).toBe(1);
   const fixed = await prisma.plan.findFirstOrThrow({ where: { ledgerId, name: "新固定驗證" } });
-  expect([fixed.plannedAmount, fixed.dayOfMonth]).toEqual([321, 31]);
+  expect([fixed.plannedAmount, fixed.daysOfMonth]).toEqual([321, [31]]);
 
   creates.length = 0;
   await page.getByRole("button", { name: "新增分期" }).click();

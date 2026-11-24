@@ -845,7 +845,7 @@ Then('需要處理事項包含固定扣款 {string}', async function (this: Ledg
     planned_amount: number;
     status: string;
   }>(
-    `SELECT plan_id, to_char(start_month, 'YYYY-MM-DD') AS start_month, day_of_month, planned_amount, status::text AS status
+    `SELECT plan_id, to_char(start_month, 'YYYY-MM-DD') AS start_month, days_of_month[1] AS day_of_month, planned_amount, status::text AS status
        FROM plans WHERE ledger_id = $1 AND name = $2 AND kind = 'fixed'`,
     [user.ledgerId, planName],
   );

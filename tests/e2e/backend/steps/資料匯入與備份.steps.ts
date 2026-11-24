@@ -486,8 +486,8 @@ Given("{string} 的帳本另有分類、付款來源、對象、代墊與退款�
     const totalAmount = kind === "installment" ? 1200 : null;
     const totalPeriods = kind === "installment" ? 12 : null;
     await query(
-      `INSERT INTO plans (plan_id, ledger_id, kind, name, category_id, payment_source_id, payment_method, status, day_of_month, start_month, planned_amount, total_amount, total_periods, updated_at)
-       VALUES ($1, $2, $3::plan_kind, $4, $5, $6, 'cash', 'active', 5, '2026-11-01', $7, $8, $9, now())`,
+      `INSERT INTO plans (plan_id, ledger_id, kind, name, category_id, payment_source_id, payment_method, status, days_of_month, start_month, planned_amount, total_amount, total_periods, updated_at)
+       VALUES ($1, $2, $3::plan_kind, $4, $5, $6, 'cash', 'active', ARRAY[5], '2026-11-01', $7, $8, $9, now())`,
       [planId, user.ledgerId, kind, name, categoryId, sourceId, plannedAmount, totalAmount, totalPeriods],
     );
     await query(

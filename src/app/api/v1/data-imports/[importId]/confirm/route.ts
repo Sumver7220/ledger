@@ -16,6 +16,12 @@ class ImportRejected extends Error {
 
 type BackupRecord = Record<string, unknown>;
 
+/** 2026-11-25 前的備份只有單一 day_of_month，還原時轉成每月幾號的一天。 */
+function upgradeBackupRow(table: string, row: BackupRecord): BackupRecord {
+  if (table !== "plans" || row.days_of_month !== undefined) return row;
+  return { ...row, schedule: "monthly", days_of_month: row.day_of_month === undefined || row.day_of_month === null ? [] : [row.day_of_month] };
+}
+
 function backupArray(content: BackupRecord, table: string): BackupRecord[] {
   if (table === "refund_allocations") {
     return ((content.refunds as BackupRecord[] | undefined) ?? []).flatMap((refund) =>
@@ -82,7 +88,7 @@ try {
   }
 
   for (const table of BACKUP_INSERT_ORDER) {
-    const rows = backupArray(content, table).map((row) => ({ ...row, ledger_id: ledgerContext.ledger.id }));
+    const rows = backupArray(content, table).map((row) => ({ ...upgradeBackupRow(table, row), ledger_id: ledgerContext.ledger.id }));
     if (rows.length === 0) continue;
     const columns = await tx.$queryRawUnsafe<Array<{ column_name: string }>>(
       `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,

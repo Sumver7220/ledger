@@ -6,7 +6,7 @@ const toMonth = (date: Date) => date.toISOString().slice(0, 7);
 
 async function loadCommitmentInputs(ledgerId: string, fromMonth: string, toMonthInclusive: string) {
   const [plans, periods] = await Promise.all([
-    prisma.plan.findMany({ where: { ledgerId }, select: { id: true, name: true, kind: true, status: true, startMonth: true, endMonth: true, plannedAmount: true, totalPeriods: true } }),
+    prisma.plan.findMany({ where: { ledgerId }, select: { id: true, name: true, kind: true, status: true, startMonth: true, endMonth: true, plannedAmount: true, totalPeriods: true, schedule: true, daysOfMonth: true } }),
     prisma.planPeriod.findMany({
       where: { ledgerId, periodMonth: { gte: monthDate(fromMonth), lte: monthDate(toMonthInclusive) } },
       select: { planId: true, sequence: true, periodMonth: true, status: true, plannedAmount: true, transaction: { select: { amount: true } } },

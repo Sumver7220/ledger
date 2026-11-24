@@ -144,7 +144,7 @@ export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: st
     const paymentSource = await sourceFor(String(sourcePlan.source ?? "現金"));
     const plan = await tx.plan.create({ data: {
       ledgerId, kind: "fixed", name: String(sourcePlan.title), categoryId: category.id, paymentSourceId: paymentSource.id,
-      paymentMethod: "credit_card", status: "active", dayOfMonth: Number(sourcePlan.day) || 1,
+      paymentMethod: "credit_card", status: "active", daysOfMonth: [Number(sourcePlan.day) || 1],
       startMonth: monthDate(choice.startMonth), endMonth: null, plannedAmount: Number(sourcePlan.amount),
     } });
     await materializeFixedPeriods(tx, plan, choice.startMonth);
@@ -160,7 +160,7 @@ export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: st
     const day = Number(sourcePlan.day) || 25;
     const plan = await tx.plan.create({ data: {
       ledgerId, kind: "installment", name: String(sourcePlan.title), categoryId: category.id, paymentSourceId: paymentSource.id,
-      paymentMethod: "credit_card", status: "active", dayOfMonth: day,
+      paymentMethod: "credit_card", status: "active", daysOfMonth: [day],
       startMonth: monthDate(choice.startMonth), endMonth: null, totalAmount, totalPeriods,
     } });
     const amounts = distributeInstallmentAmount(totalAmount, totalPeriods);
