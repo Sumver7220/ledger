@@ -382,6 +382,10 @@ ErrorCode:
     | PERIOD_OUT_OF_PLAN_RANGE | 409 | 該期不在計畫有效期間 |
     | LINK_REQUIRES_EXPENSE | 422 | 只能連結支出 |
     | TRANSACTION_ALREADY_LINKED_TO_PERIOD | 409 | 此交易已連到其他期 |
+    | PLAN_DATES_REQUIRED | 422 | 請至少選一個扣款日期 |
+    | PLAN_DATE_DUPLICATE | 422 | 扣款日期重複 |
+    | PLAN_SCHEDULE_CONFLICT | 422 | 扣款方式只能選一種；對每月 N 日的計畫調整日期時為 409 |
+    | PLAN_DATE_PROCESSED | 409 | 已處理的日期不能拿掉 |
     | FILE_UNREADABLE | 422 | 無法讀取檔案 |
     | STATEMENT_COLUMNS_MISSING | 422 | 缺少必要欄位 |
     | BATCH_ALREADY_CONFIRMED | 409 | 依操作：「批次已確認」或「批次已確認，不可修改對應」 |
@@ -480,6 +484,10 @@ ErrorCode:
     - PERIOD_OUT_OF_PLAN_RANGE
     - LINK_REQUIRES_EXPENSE
     - TRANSACTION_ALREADY_LINKED_TO_PERIOD
+    - PLAN_DATES_REQUIRED
+    - PLAN_DATE_DUPLICATE
+    - PLAN_SCHEDULE_CONFLICT
+    - PLAN_DATE_PROCESSED
     - FILE_UNREADABLE
     - STATEMENT_COLUMNS_MISSING
     - BATCH_ALREADY_CONFIRMED
@@ -958,6 +966,12 @@ PlanKind:
     - fixed
     - installment
   description: fixed＝固定支出；installment＝分期。
+PlanSchedule:
+  type: string
+  enum:
+    - monthly
+    - dates
+  description: monthly＝每月 N 日；dates＝指定日期（只有固定支出，2026-11-25 草稿）。分期一律 monthly。
 PeriodStatus:
   type: string
   enum:

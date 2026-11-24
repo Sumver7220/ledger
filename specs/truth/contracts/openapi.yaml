@@ -95,6 +95,8 @@ paths:
     $ref: ./groups/固定與分期.yaml#/changePlanStatus
   /plans/{planId}/amount:
     $ref: ./groups/固定與分期.yaml#/changePlanAmount
+  /plans/{planId}/dates:
+    $ref: ./groups/固定與分期.yaml#/changePlanDates
   /plans/{planId}/periods/{sequence}/post:
     $ref: ./groups/固定與分期.yaml#/postPeriod
   /plans/{planId}/periods/{sequence}/link:

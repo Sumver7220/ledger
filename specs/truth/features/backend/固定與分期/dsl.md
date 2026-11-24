@@ -77,3 +77,24 @@
 | `{月份}的每月固定要付如下：` | `月份`：月份；所選月份。 | 支援：`項目`（必填，`合計`／`固定`／`分期`／`已付`／`還要付`／`暫停中的計畫`）、`值`（必填，整數） | 表格未列的項目不比對。 | `必查`：`呈現結果`：`world.lastResponse.commitment` 的 `month`、`total`、`fixed`、`installment`、`paid`、`remaining`、`pausedPlanCount` 與表格一致；`total = fixed + installment = paid + remaining`。`權威狀態`：依上方規則由 `plan_periods`、`plans`、`transactions` 重算一致。 |
 | `接下來 6 個月的每月固定要付如下：` | 無 | 支援：`月份`、`合計`、`固定`、`分期`（皆必填）、`付完的分期`（選填，`{計畫} {金額}`，多個以 `、` 分隔） | 無 | `必查`：`呈現結果`：`world.lastResponse.forecast` 恰 6 筆、依月份排序，各欄與表格一致；`付完的分期` 對應 `finishedInstallments` 的 `planName` 與 `amount`（該分期最後一期的金額），空白表示空陣列。`再讀確認`：`forecast[0]` 的合計、固定、分期與 `commitment` 相同。 |
 | `接下來 6 個月的每月固定要付從 {起月}到 {迄月}，每月合計都是 {金額}` | `起月`、`迄月`：月份。<br>`金額`：整數。 | 不支援 | 無 | `必查`：`呈現結果`：`forecast` 的月份恰為起月到迄月，每筆 `total` = 金額；`commitment.month` = 起月。 |
+
+## 指定日期句型（2026-11-25，草稿待確認）
+
+指定日期的固定支出：`plans.schedule = dates`、`day_of_month` 為 null，每個日期在建立或加上時就具體化成一筆 `plan_periods`（`period_month` = 該日所在月份、`due_date` = 該日）。`sequence` 依加入順序遞增，只當識別用，不代表日期先後；顯示與比對一律依 `due_date` 排序。拿掉日期時刪除該期，`sequence` 不回收。句型裡的「{日期}那一次」以 `due_date` 找到該期的 `sequence`。
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | StepDef 實作語意 |
+| --- | --- | --- | --- | --- |
+| `"{使用者}" 有指定日期的固定支出 "{名稱}"：每次 {金額}，日期 {日期清單}` | `使用者`、`名稱`：字串。<br>`金額`：整數。<br>`日期清單`：以 `、` 分隔的日期。 | 不支援 | 分類「娛樂」、付款來源「主要信用卡」、啟用。 | `怎麼做`：呼叫 `POST /plans/fixed`，帶 `dates`、不帶 `dayOfMonth`／`startMonth`。`權威狀態落地`：`plans` 一筆 `schedule = dates`，`plan_periods` 每個日期一筆 `pending`。`回寫`：`world.plans[名稱]`。 |
+| `固定支出 "{名稱}" 的 {日期}那一次已記下本次` | `名稱`：字串。<br>`日期`：日期。 | 不支援 | 實際金額 = 預計金額。 | `怎麼做`：呼叫 `POST /plans/{planId}/periods/{sequence}/post`。`權威狀態落地`：該期 `posted`，新增一筆 `fixed_plan` 支出。 |
+| `固定支出 "{名稱}" 的 {第一個日期}與 {第二個日期}那一次都已記下本次` | `名稱`：字串。<br>`第一個日期`、`第二個日期`：日期。 | 不支援 | 實際金額 = 預計金額。 | `怎麼做`：依序對兩期呼叫 `POST …/post`。 |
+| `"{使用者}" 建立指定日期的固定支出 "{名稱}"：每次 {金額}、分類 "{分類}"、付款來源 "{付款來源}"、日期 {日期清單}` | `使用者`、`名稱`、`分類`、`付款來源`：字串。<br>`金額`：整數。<br>`日期清單`：以 `、` 分隔的日期；可重複以驗證拒絕。 | 不支援 | 啟用。 | `怎麼做`：呼叫 `POST /plans/fixed`，帶 `dates`。`權威狀態落地`：成功時 `plans` 與 `plan_periods` 整組寫入、不新增交易；失敗時都不寫入。`回寫`：`world.lastResponse`、`world.plans[名稱]`。 |
+| `"{使用者}" 建立指定日期的固定支出 "{名稱}"：每次 {金額}、分類 "{分類}"、付款來源 "{付款來源}"、沒有日期` | 同上，無 `日期清單`。 | 不支援 | 啟用。 | `怎麼做`：呼叫 `POST /plans/fixed`，`dates = []`。`權威狀態落地`：不新增計畫。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 建立固定支出 "{名稱}" 時同時給每月 {日} 日與日期 {日期清單}` | `使用者`、`名稱`：字串。<br>`日`：整數。<br>`日期清單`：日期。 | 不支援 | 其他欄位同影音訂閱範例。 | `怎麼做`：呼叫 `POST /plans/fixed`，同時帶 `dayOfMonth`、`startMonth` 與 `dates`。`權威狀態落地`：不新增計畫。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 為 "{名稱}" 加上日期 {日期清單}` | `使用者`、`名稱`：字串。<br>`日期清單`：日期。 | 不支援 | `版本`：計畫目前版本。 | `怎麼做`：呼叫 `POST /plans/{planId}/dates`，`add = 日期清單`。`權威狀態落地`：成功時每個日期新增一筆 `pending` 期，金額 = 計畫目前預計金額，計畫版本 +1；失敗時計畫與各期不變。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 為 "{名稱}" 拿掉日期 {日期清單}` | `使用者`、`名稱`：字串。<br>`日期清單`：日期。 | 不支援 | `版本`：計畫目前版本。 | `怎麼做`：呼叫 `POST /plans/{planId}/dates`，`remove = 日期清單`。`權威狀態落地`：成功時刪除那些 `pending` 期，計畫版本 +1；失敗時計畫與各期不變。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 對固定支出 "{名稱}" 的 {日期}那一次按記下本次，實際金額 {金額}` | `使用者`、`名稱`：字串。<br>`日期`：日期。<br>`金額`：整數。 | 不支援 | 記帳日期 = 該日。 | `怎麼做`：呼叫 `POST /plans/{planId}/periods/{sequence}/post`，帶 `actualAmount`。`權威狀態落地`：該期 `posted`，新增一筆支出。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 把 "{名稱}" 從 {日期}那一次起的未來金額改為 {金額}` | `使用者`、`名稱`：字串。<br>`日期`：日期。<br>`金額`：整數。 | 不支援 | `版本`：計畫目前版本。 | `怎麼做`：呼叫 `POST /plans/{planId}/amount`，`scope = future`、`sequence` = 該日那一期。`權威狀態落地`：`due_date` ≥ 該日的 `pending` 期與計畫預計金額更新；已入帳、已略過與更早的期不變。`回寫`：`world.lastResponse`。 |
+| `固定支出 "{名稱}" 的各次如下：` | `名稱`：字串。 | 支援：`日期`（必填，日期）、`預計金額`（必填，整數）、`狀態`（必填，字串） | 無 | `必查`：`再讀確認`：`GET /plans/{planId}` 的 `periods` 依 `dueDate` 排序後與表格逐列一致、列數相同；已入帳期的預計金額欄比對實付金額。`權威狀態`：`plan_periods` 一致。 |
+| `之後加的日期預計金額為 {金額}` | `金額`：整數。 | 不支援 | 無 | `必查`：`再讀確認`：`GET /plans/{planId}` 的 `plannedAmount` = 金額。 |
+
+錯誤碼：`PLAN_DATES_REQUIRED`（422，「請至少選一個扣款日期」）、`PLAN_DATE_DUPLICATE`（422，「扣款日期重複」）、`PLAN_SCHEDULE_CONFLICT`（422，「扣款方式只能選一種」）、`PLAN_DATE_PROCESSED`（409，「已處理的日期不能拿掉」）。對每月 N 日的計畫呼叫 `POST /plans/{planId}/dates` 回 409 `PLAN_SCHEDULE_CONFLICT`。

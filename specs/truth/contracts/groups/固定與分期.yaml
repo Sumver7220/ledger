@@ -102,6 +102,9 @@ createFixedPlan:
       - AMOUNT_INVALID
       - DAY_OF_MONTH_INVALID
       - MONTH_INVALID
+      - PLAN_DATES_REQUIRED
+      - PLAN_DATE_DUPLICATE
+      - PLAN_SCHEDULE_CONFLICT
       - CATEGORY_UNAVAILABLE
       - PAYMENT_SOURCE_UNAVAILABLE
       - IDEMPOTENCY_CONFLICT
@@ -297,6 +300,51 @@ changePlanAmount:
       - LAST_PERIOD_POSTED
       - LAST_PERIOD_INSUFFICIENT
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、預算。
+changePlanDates:
+  post:
+    summary: 調整指定日期
+    description: ChangePlanDates。規則見 ChangePlanDatesRequest。
+    operationId: changePlanDates
+    tags:
+      - 固定與分期
+    parameters:
+      - $ref: ../components/parameters.yaml#/planId
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/固定與分期.yaml#/ChangePlanDatesRequest
+    responses:
+      '200':
+        description: 已調整。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - ACCESS_DENIED
+      - PLAN_NOT_FOUND
+      - PERIOD_NOT_FOUND
+      - VERSION_CONFLICT
+      - PLAN_SCHEDULE_CONFLICT
+      - PLAN_DATES_REQUIRED
+      - PLAN_DATE_DUPLICATE
+      - PLAN_DATE_PROCESSED
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得固定與分期、總覽。
 postPeriod:
   post:
     summary: 記下本次
