@@ -48,6 +48,7 @@ Then(
       分析: PAGE_PATHS["分析"]!,
       預算: PAGE_PATHS["預算"]!,
       "固定與分期": PAGE_PATHS["固定與分期"]!,
+      旅行: PAGE_PATHS["旅行"]!,
       帳單對帳: PAGE_PATHS["帳單對帳"]!,
       設定: PAGE_PATHS["設定"]!,
     };

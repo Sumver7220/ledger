@@ -3627,6 +3627,11 @@ export interface components {
             /** Format: uuid */
             tripId: string;
             name: string;
+            /**
+             * Format: uuid
+             * @description 產生這筆紀錄的旅行支出；「到旅行中修改」用來直接打開它的修改表單。
+             */
+            expenseId: string;
         };
         CreateTripRequest: {
             name: string;

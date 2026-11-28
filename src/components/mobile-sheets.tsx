@@ -26,7 +26,7 @@ export function MoreSheet({ opened, month, pathname, readOnly = false, onClose }
   const items = [
     ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
     // 查看對方帳本時只列開放的頁面。
-    ...(readOnly ? [] : [["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
+    ...(readOnly ? [] : [["旅行", "/trips"], ["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
   ];
 
   return <Drawer.Root opened={opened} onClose={onClose} position="bottom" size="auto" zIndex={35} classNames={{ root: "more-drawer", overlay: "sheet-overlay", inner: "more-drawer-inner", content: "mobile-sheet more-sheet" }}>

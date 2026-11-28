@@ -490,9 +490,14 @@ TripRef:
   required:
     - tripId
     - name
+    - expenseId
   properties:
     tripId:
       type: string
       format: uuid
     name:
       type: string
+    expenseId:
+      type: string
+      format: uuid
+      description: 產生這筆紀錄的旅行支出；「到旅行中修改」用來直接打開它的修改表單。

@@ -196,6 +196,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   const router = useRouter();
   // 查看對方帳本時唯讀：不顯示修改、退款、刪除，也不恢復草稿或依網址進入編輯。
   const readOnly = useReadOnly();
+  // 旅行產生的紀錄只能在旅行裡修改（兩邊帳本要一起更新）。
   const { userId, setBlocked } = useNavigationGuard();
   const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [error, setError] = useState("");
@@ -226,6 +227,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
   const returnLabel = returnTargetLabel(returnTarget);
   // 所有紀錄自己還原頁次與捲動位置，不讓 Next 先捲到頂端蓋掉。
   const returnsToRecords = returnTarget === "/records" || returnTarget.startsWith("/records?");
+  const locked = readOnly || Boolean(transaction?.trip);
   const dirty = Boolean(transaction && (draft ? hasUnsavedDetails(transaction, draft) : editingShares && sharesChanged(transaction, selfShare, shareAmounts)));
 
   useEffect(() => {
@@ -585,11 +587,15 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     </div></div>
     {dirty && draftStorageFailed && <p className="form-error" role="alert">目前無法在此裝置暫存草稿，請先儲存修改再離開。</p>}
     {!transaction ? error ? <p className="form-error" role="alert">{error}</p> : <p role="status">載入交易明細中…</p> : <section className="panel transaction-detail page-fill" aria-label="交易明細">
+      {transaction.trip && <div className="trip-managed-note">
+        <p>旅行：{transaction.trip.name}<small>這筆由旅行記下，兩邊帳本會一起更新</small></p>
+        {!readOnly && <Button component={GuardedLink} href={`/trips/${transaction.trip.tripId}?edit=${transaction.trip.expenseId}`} variant="light" color="ledger">到旅行中修改</Button>}
+      </div>}
       <dl className="transaction-meta"><dt>日期</dt><dd>{shortDate(transaction.transactionDate)}</dd>{transaction.merchant && <><dt>商家</dt><dd>{transaction.merchant}</dd></>}<dt>分類</dt><dd>{transaction.category ? categoryPath(transaction.category) : "未分類"}</dd>{transaction.kind !== "income" && <><dt>付款方式</dt><dd>{paymentMethods.find((item) => item.value === transaction.paymentMethod)?.label ?? "未指定"}</dd><dt>付款來源</dt><dd>{transaction.paymentSource?.name ?? "未指定"}</dd></>}{transaction.note && <><dt>備註</dt><dd>{transaction.note}</dd></>}<dt>來源</dt><dd>{channelLabel(transaction.channel)}</dd><dt>記下時間</dt><dd><time dateTime={transaction.createdAt}>{formatRecordedAt(transaction.createdAt)}</time></dd></dl>
       {transaction.kind !== "split_payment" && <section className={`transaction-amount${draft ? " editing" : ""}`} aria-label="收支明細">
         <p className={transaction.kind === "income" ? "income" : "expense"}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</p>
         {draft ? <DetailsEditor transaction={transaction} draft={draft} settings={settings} busy={busy} errorNode={transactionError}
-          onChange={(update) => setDraft((current) => current && update(current))} onSave={() => void saveDetails()} onCancel={discardChanges} /> : !readOnly && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}
+          onChange={(update) => setDraft((current) => current && update(current))} onSave={() => void saveDetails()} onCancel={discardChanges} /> : !locked && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}
         {notice && <p className="form-success" role="status">{notice}</p>}
       </section>}
       {transaction.kind === "split_payment" && <section className="transaction-amount" aria-label="分攤明細">
@@ -602,7 +608,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
         </li>)}</ul>
         {editingShares ? <SharesEditor transaction={transaction} formId={sharesFormId} selfShare={selfShare} shareAmounts={shareAmounts} busy={busy}
           onChange={(nextSelf, nextAmounts) => { setSelfShare(nextSelf); setShareAmounts(nextAmounts); }}
-          onSave={(validSelf, validShares) => void saveShares(validSelf, validShares)} onCancel={discardChanges} /> : !readOnly && <Button type="button" variant="default" onClick={() => { setError(""); setEditingShares(true); }}>修改分攤</Button>}
+          onSave={(validSelf, validShares) => void saveShares(validSelf, validShares)} onCancel={discardChanges} /> : !locked && <Button type="button" variant="default" onClick={() => { setError(""); setEditingShares(true); }}>修改分攤</Button>}
         {error && <div role="alert" className="form-error"><p>{error}</p>
           {/* 重試是送出同一張分攤表單，改過的值會先重新驗證。 */}
           {errorStatus !== 409 && editingShares && <Button type="submit" form={sharesFormId} variant="default" disabled={busy}>重試</Button>}
@@ -616,7 +622,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
         {transaction.refunds.length > 0 && <ul className="refund-list">{transaction.refunds.map((refund) => <li key={refund.refundId}>
           <div className="refund-line">
             <span>{shortDate(refund.refundDate)}・{ntd(refund.amount)}{transaction.kind === "split_payment" && <small>自己 {ntd(refund.selfAmount)}{refund.allocations.map((allocation) => `、${allocation.counterparty} ${ntd(allocation.amount)}`).join("")}</small>}</span>
-            {!readOnly && deletingRefundId !== refund.refundId && !(editingRefund && refundTarget?.refundId === refund.refundId) && <div className="refund-actions">
+            {!locked && deletingRefundId !== refund.refundId && !(editingRefund && refundTarget?.refundId === refund.refundId) && <div className="refund-actions">
               <Button type="button" variant="subtle" color="ledger" size="xs" aria-label={`修改 ${shortDate(refund.refundDate)} 的退款`} onClick={() => openRefundForm(refund)}>修改</Button>
               <Button type="button" variant="subtle" color="brick" size="xs" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} aria-label={`刪除 ${shortDate(refund.refundDate)} 的退款`} onClick={() => { setEditingRefund(false); setRefundError(""); setRefundNotice(""); setDeletingRefundId(refund.refundId); }}>刪除</Button>
             </div>}
@@ -627,11 +633,11 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
           </div>}
         </li>)}</ul>}
         {editingRefund ? <RefundEditor key={refundFormId} transaction={transaction} refund={refundTarget} busy={busy} onSave={(input) => void saveRefund(input)}
-          onCancel={() => { setEditingRefund(false); setRefundTarget(null); setRefundError(""); }} /> : !readOnly && transaction.refundableAmount > 0 && !deletingRefundId && <Button type="button" variant="default" className="refund-open-button" onClick={() => openRefundForm(null)}>退款{transaction.title}</Button>}
+          onCancel={() => { setEditingRefund(false); setRefundTarget(null); setRefundError(""); }} /> : !locked && transaction.refundableAmount > 0 && !deletingRefundId && <Button type="button" variant="default" className="refund-open-button" onClick={() => openRefundForm(null)}>退款{transaction.title}</Button>}
         {refundError && <p role="alert" className="form-error">{refundError}</p>}
         {refundNotice && <p className="form-success" role="status">{refundNotice}</p>}
       </section>}
-      {!readOnly && <Button className="transaction-delete" type="button" variant="subtle" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} loading={busy && !deleteImpact} onClick={() => void openDeleteConfirmation()}>刪除</Button>}
+      {!locked && <Button className="transaction-delete" type="button" variant="subtle" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} loading={busy && !deleteImpact} onClick={() => void openDeleteConfirmation()}>刪除</Button>}
       {!deleteImpact && deleteError && <p className="form-error" role="alert">{deleteError}</p>}
       {!draft && transactionError}
       <Modal opened={!!deleteImpact} onClose={() => { setDeleteImpact(null); setDeleteError(""); }} title={`刪除「${transaction.title}」？`} aria-label="確認刪除">

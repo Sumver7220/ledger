@@ -9,7 +9,7 @@ export const transactionView = {
     statementRows: { select: { id: true } },
     sourcedDebts: { include: { counterparty: true, settlements: true, allocations: true }, orderBy: { createdAt: "asc" } },
     planPeriods: { include: { plan: true }, orderBy: { periodMonth: "asc" } },
-    tripPosting: { select: { expense: { select: { trip: { select: { id: true, name: true } } } } } },
+    tripPosting: { select: { expense: { select: { id: true, trip: { select: { id: true, name: true } } } } } },
   },
 } satisfies Prisma.TransactionDefaultArgs;
 
@@ -23,7 +23,7 @@ export function toTransactionSummary(transaction: Prisma.TransactionGetPayload<t
     createdAt: transaction.createdAt.toISOString(),
     updatedAt: transaction.updatedAt.toISOString(),
     title: transaction.title,
-    trip: transaction.tripPosting ? { tripId: transaction.tripPosting.expense.trip.id, name: transaction.tripPosting.expense.trip.name } : null,
+    trip: transaction.tripPosting ? { tripId: transaction.tripPosting.expense.trip.id, name: transaction.tripPosting.expense.trip.name, expenseId: transaction.tripPosting.expense.id } : null,
     merchant: transaction.merchant,
     category: transaction.category ? {
       categoryId: transaction.category.id,

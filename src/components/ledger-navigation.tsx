@@ -3,7 +3,7 @@
 import { GuardedLink as Link, useNavigationGuard } from "@/components/navigation-guard";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChartPie, CreditCard, Ellipsis, House, LayoutGrid, List, Plus, Repeat, Search, Settings, Wallet } from "lucide-react";
+import { ChartPie, CreditCard, Ellipsis, House, LayoutGrid, List, Plus, Repeat, Search, Settings, Wallet, Plane } from "lucide-react";
 import { Button, NavLink, TextInput } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -22,7 +22,7 @@ export function LedgerNavigation({ name }: { name: string }) {
   const { confirmNavigation } = useNavigationGuard();
   const pathname = usePathname();
   const { viewing } = usePartnerView();
-  const moreIsCurrent = ["/budgets", "/scheduled", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const moreIsCurrent = ["/budgets", "/scheduled", "/trips", "/reconcile", "/settings", "/import"].some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const [sheet, setSheet] = useState<"entry" | "more" | null>(null);
   const [draftKept, setDraftKept] = useState(false);
   const [entryType, setEntryType] = useState("支出");
@@ -98,6 +98,7 @@ export function LedgerNavigation({ name }: { name: string }) {
         <SidebarLink icon={Wallet} label="月預算" current={pathname.startsWith("/budgets")} href={`/budgets/${month}`} />
         <SidebarLink icon={Repeat} label="固定與分期" current={pathname === "/scheduled"} href="/scheduled" />
         <SidebarLink icon={ChartPie} label="分析" current={pathname === "/analysis"} href="/analysis" onNavigate={requestAnalysisRestart} />
+        {!viewing && <SidebarLink icon={Plane} label="旅行" current={pathname.startsWith("/trips")} href="/trips" />}
         {!viewing && <SidebarLink icon={CreditCard} label="帳單對帳" current={pathname === "/reconcile"} href="/reconcile" />}
       </nav>
       {viewing ? <div className="sidebar-settings" aria-hidden="true" /> : <SidebarLink className="sidebar-settings" icon={Settings} label="設定" current={pathname.startsWith("/settings")} href="/settings" />}
