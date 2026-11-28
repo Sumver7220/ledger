@@ -14,6 +14,7 @@ info:
     - 建立類操作需帶 `Idempotency-Key`（CP4）；修改或刪除既有聚合需帶 `If-Match` 版本（CP2）。
     - 涉及多個聚合的操作整組成功或整組失敗（CP5）；回報成功時資料已保存（CP7）。
     - 修改或刪除前，前端以 `POST /change-impact` 呈現具體影響（CP8）。
+    - 旅行：建立者記錄的旅行支出會依入帳規則寫進建立者與已加入的同行的人兩本帳本；這些紀錄與往來只能在旅行中修改、刪除、退款或結清，其他操作回 409 `TRIP_MANAGED`。
     - 不提供即時推播；各頁儲存成功後重新取得受影響資料，其他裝置於重新開啟或重新整理時讀到新資料。
 servers:
   - url: /api/v1
@@ -42,6 +43,8 @@ tags:
     description: iPhone 捷徑的設定碼與捷徑專用的記帳端點
   - name: 互相查看
     description: 兩個帳號配對後唯讀查看對方帳本
+  - name: 旅行
+    description: 旅行專案：外幣換算、兩人分帳並同步記進兩本帳本、旅行統計與結清
 paths:
   /overview:
     $ref: ./groups/總覽與查詢.yaml#/getOverview
@@ -167,6 +170,30 @@ paths:
     $ref: ./groups/互相查看.yaml#/partnerInvite
   /partner/accept:
     $ref: ./groups/互相查看.yaml#/acceptPartnerInvite
+  /trips:
+    $ref: ./groups/旅行.yaml#/trips
+  /trips/{tripId}:
+    $ref: ./groups/旅行.yaml#/tripById
+  /trips/{tripId}/category-mapping:
+    $ref: ./groups/旅行.yaml#/tripCategoryMapping
+  /trips/{tripId}/invitation:
+    $ref: ./groups/旅行.yaml#/tripInvitation
+  /trips/{tripId}/membership/accept:
+    $ref: ./groups/旅行.yaml#/acceptTripInvitation
+  /trips/{tripId}/membership/decline:
+    $ref: ./groups/旅行.yaml#/declineTripInvitation
+  /trips/{tripId}/membership/leave:
+    $ref: ./groups/旅行.yaml#/leaveTrip
+  /trips/{tripId}/exchanges:
+    $ref: ./groups/旅行.yaml#/tripExchanges
+  /trips/{tripId}/exchanges/{tripExchangeId}:
+    $ref: ./groups/旅行.yaml#/tripExchangeById
+  /trips/{tripId}/expenses:
+    $ref: ./groups/旅行.yaml#/tripExpenses
+  /trips/{tripId}/expenses/{tripExpenseId}:
+    $ref: ./groups/旅行.yaml#/tripExpenseById
+  /trips/{tripId}/settlement:
+    $ref: ./groups/旅行.yaml#/tripSettlement
 components:
   securitySchemes:
     sessionCookie:
@@ -198,6 +225,12 @@ components:
       $ref: ./components/parameters.yaml#/rowId
     importId:
       $ref: ./components/parameters.yaml#/importId
+    tripId:
+      $ref: ./components/parameters.yaml#/tripId
+    tripExchangeId:
+      $ref: ./components/parameters.yaml#/tripExchangeId
+    tripExpenseId:
+      $ref: ./components/parameters.yaml#/tripExpenseId
     monthPath:
       $ref: ./components/parameters.yaml#/monthPath
     monthQuery:
@@ -486,3 +519,33 @@ components:
       $ref: ./components/schemas/捷徑.yaml#/ShortcutEntryRequest
     ShortcutEntryResult:
       $ref: ./components/schemas/捷徑.yaml#/ShortcutEntryResult
+    Trip:
+      $ref: ./components/schemas/旅行.yaml#/Trip
+    TripList:
+      $ref: ./components/schemas/旅行.yaml#/TripList
+    TripListItem:
+      $ref: ./components/schemas/旅行.yaml#/TripListItem
+    TripExpense:
+      $ref: ./components/schemas/旅行.yaml#/TripExpense
+    TripExpenseInput:
+      $ref: ./components/schemas/旅行.yaml#/TripExpenseInput
+    TripExchange:
+      $ref: ./components/schemas/旅行.yaml#/TripExchange
+    TripExchangeInput:
+      $ref: ./components/schemas/旅行.yaml#/TripExchangeInput
+    TripSummary:
+      $ref: ./components/schemas/旅行.yaml#/TripSummary
+    TripBalance:
+      $ref: ./components/schemas/旅行.yaml#/TripBalance
+    TripRef:
+      $ref: ./components/schemas/旅行.yaml#/TripRef
+    CreateTripRequest:
+      $ref: ./components/schemas/旅行.yaml#/CreateTripRequest
+    EditTripRequest:
+      $ref: ./components/schemas/旅行.yaml#/EditTripRequest
+    CategoryMappingRequest:
+      $ref: ./components/schemas/旅行.yaml#/CategoryMappingRequest
+    AcceptTripInvitationRequest:
+      $ref: ./components/schemas/旅行.yaml#/AcceptTripInvitationRequest
+    SettleTripRequest:
+      $ref: ./components/schemas/旅行.yaml#/SettleTripRequest

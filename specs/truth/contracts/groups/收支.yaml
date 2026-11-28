@@ -111,6 +111,7 @@ transactionById:
       - AMOUNT_BELOW_REPAID
       - SPLIT_PAYMENT_REQUIRES_GROUP_EDIT
       - KIND_CHANGE_BLOCKED
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得受影響的總覽、紀錄與預算。
   delete:
     summary: 刪除收支
@@ -149,6 +150,7 @@ transactionById:
       - VERSION_CONFLICT
       - HAS_REFUNDS
       - RELATED_DEBT_HAS_SETTLEMENTS
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來、固定與分期、帳單對帳。
 recordSplitPayment:
   post:
@@ -243,6 +245,7 @@ editSplitPayment:
       - AMOUNT_BELOW_REFUNDED
       - COUNTERPARTY_NOT_FOUND
       - SERVICE_UNAVAILABLE
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來與預算。
 recordPaidByOther:
   post:

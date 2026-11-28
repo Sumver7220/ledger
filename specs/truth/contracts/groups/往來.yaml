@@ -167,6 +167,7 @@ debtById:
       - PRINCIPAL_BELOW_SETTLED
       - AMOUNT_INVALID
       - COUNTERPARTY_NOT_FOUND
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
   delete:
     summary: 刪除往來
@@ -196,6 +197,7 @@ debtById:
       - VERSION_CONFLICT
       - DEBT_MANAGED_BY_SOURCE
       - DEBT_DELETE_BLOCKED_BY_SETTLEMENTS
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
 recordSettlement:
   post:
@@ -240,6 +242,7 @@ recordSettlement:
       - EXCEEDS_REMAINING
       - IDEMPOTENCY_CONFLICT
       - SERVICE_UNAVAILABLE
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
 settlementById:
   patch:
@@ -284,6 +287,7 @@ settlementById:
       - VERSION_CONFLICT
       - AMOUNT_INVALID
       - EXCEEDS_REMAINING
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。
   delete:
     summary: 刪除結清紀錄
@@ -317,4 +321,5 @@ settlementById:
       - DEBT_NOT_FOUND
       - SETTLEMENT_NOT_FOUND
       - VERSION_CONFLICT
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得往來與總覽。

@@ -174,6 +174,11 @@ TransactionSummary:
       $ref: '#/Date'
     title:
       type: string
+    trip:
+      allOf:
+        - $ref: ./旅行.yaml#/TripRef
+      nullable: true
+      description: 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。
     merchant:
       type: string
       nullable: true
@@ -410,6 +415,23 @@ ErrorCode:
     | PARTNER_NOT_PAIRED | 409 | 目前沒有互相查看的對象 |
     | READ_ONLY_LEDGER | 403 | 對方的帳本只能查看 |
     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
+    | TRIP_NOT_FOUND | 404 | 旅行不存在 |
+    | TRIP_READ_ONLY | 403 | 只有建立旅行的人可以修改 |
+    | TRIP_MANAGED | 409 | 請到旅行中修改 |
+    | TRIP_SETTLED | 409 | 旅行已結清，要修改請先取消結清 |
+    | TRIP_NOT_SETTLED | 409 | 旅行還沒結清 |
+    | TRIP_UNSETTLED | 409 | 還有沒結清的金額，請先結清 |
+    | TRIP_DATES_INVALID | 422 | 結束日期不可早於開始日期 |
+    | TRIP_INVITE_NOT_PARTNER | 422 | 只能邀請互相查看的對象 |
+    | TRIP_ALREADY_INVITED | 409 | 已經邀請過同行的人 |
+    | TRIP_INVITE_NOT_FOUND | 404 | 邀請不存在或已失效 |
+    | TRIP_EXCHANGE_NOT_FOUND | 404 | 換匯紀錄不存在 |
+    | TRIP_EXPENSE_NOT_FOUND | 404 | 旅行支出不存在 |
+    | TRIP_EXCHANGE_REQUIRED | 422 | 請先記下換匯，才能換算現金 |
+    | TRIP_EXCHANGE_IN_USE | 409 | 還有現金支出，不能刪除最後一筆換匯 |
+    | TRIP_CASH_PAYER_INVALID | 422 | 現金只能由換匯的人付 |
+    | TRIP_CASH_SOURCE_REQUIRED | 422 | 請先設定現金的付款來源 |
+    | FOREIGN_AMOUNT_INVALID | 422 | 外幣金額需大於 0，最多兩位小數 |
   enum:
     - UNAUTHENTICATED
     - ACCESS_DENIED
@@ -512,6 +534,23 @@ ErrorCode:
     - PARTNER_NOT_PAIRED
     - READ_ONLY_LEDGER
     - FOREIGN_CURRENCY
+    - TRIP_NOT_FOUND
+    - TRIP_READ_ONLY
+    - TRIP_MANAGED
+    - TRIP_SETTLED
+    - TRIP_NOT_SETTLED
+    - TRIP_UNSETTLED
+    - TRIP_DATES_INVALID
+    - TRIP_INVITE_NOT_PARTNER
+    - TRIP_ALREADY_INVITED
+    - TRIP_INVITE_NOT_FOUND
+    - TRIP_EXCHANGE_NOT_FOUND
+    - TRIP_EXPENSE_NOT_FOUND
+    - TRIP_EXCHANGE_REQUIRED
+    - TRIP_EXCHANGE_IN_USE
+    - TRIP_CASH_PAYER_INVALID
+    - TRIP_CASH_SOURCE_REQUIRED
+    - FOREIGN_AMOUNT_INVALID
 ErrorResponse:
   type: object
   required:
@@ -764,6 +803,11 @@ Transaction:
       description: 歸屬月份 = 記帳日期在 Asia/Taipei 的月份（Transaction I2）。
     title:
       type: string
+    trip:
+      allOf:
+        - $ref: ./旅行.yaml#/TripRef
+      nullable: true
+      description: 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。
     merchant:
       type: string
       nullable: true

@@ -94,6 +94,30 @@ importId:
   schema:
     type: string
     format: uuid
+tripId:
+  name: tripId
+  in: path
+  required: true
+  description: 旅行識別。
+  schema:
+    type: string
+    format: uuid
+tripExchangeId:
+  name: tripExchangeId
+  in: path
+  required: true
+  description: 旅行換匯識別。
+  schema:
+    type: string
+    format: uuid
+tripExpenseId:
+  name: tripExpenseId
+  in: path
+  required: true
+  description: 旅行支出識別。
+  schema:
+    type: string
+    format: uuid
 monthPath:
   name: month
   in: path
