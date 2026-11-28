@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { debtDetail } from "@/server/debt-detail";
@@ -18,6 +19,7 @@ export const POST = withLedger(async (request, context, { params }: { params: Pr
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "請輸入有效金額與日期");
   const { debtId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, debtId });
   if (!z.string().uuid().safeParse(debtId).success) return jsonError(422, "TARGET_REQUIRED", "未指定目標紀錄");
   const eventKey = request.headers.get("idempotency-key") ?? undefined;
   try {

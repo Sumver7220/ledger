@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { toTransactionSummary } from "@/server/transaction-view";
@@ -22,6 +23,7 @@ export const PUT = withLedger(async (request, context, { params }: RouteContext)
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "請檢查代墊分攤與付款總額");
   const input = parsed.data, { transactionId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, transactionId });
   if (input.paymentTotal !== input.selfShare + input.shares.reduce((sum, share) => sum + share.amount, 0)) return jsonError(422, "SPLIT_TOTAL_MISMATCH", "分攤合計不等於付款合計");
   const updated = await updateSplitPayment(context.ledger.id, transactionId, version, input);
   return Response.json(toTransactionSummary(updated));

@@ -4,6 +4,7 @@ import { generateInviteCode, normalizeInviteCode } from "@/domain/invite-code";
 import { now } from "@/server/clock";
 import { prisma } from "@/server/db/prisma";
 import { ensureLedgerForUser } from "@/server/ledger-context";
+import { detachTripsBetween } from "@/server/trips/service";
 
 // 互相查看帳本：兩個帳號以配對邀請碼配對後，可以唯讀查看對方的帳本。
 // 配對邀請碼與註冊邀請（auth/invites.ts）是兩套，互不通用。
@@ -135,7 +136,12 @@ export async function acceptPartnerInvite(userId: string, raw: unknown): Promise
 
 /** 任一方都可以解除；解除後雙方都看不到對方的帳本。 */
 export async function unpairPartner(userId: string): Promise<PartnerStatus> {
-  const { count } = await prisma.partnerPair.updateMany({ where: activePairWhere(userId), data: { unpairedAt: now() } });
-  if (count === 0) throw new DomainError("PARTNER_NOT_PAIRED");
+  await prisma.$transaction(async (tx) => {
+    const pair = await findActivePair(tx, userId);
+    if (!pair) throw new DomainError("PARTNER_NOT_PAIRED");
+    await tx.partnerPair.update({ where: { id: pair.id }, data: { unpairedAt: now() } });
+    // 兩人共同的旅行：同行的人自動退出，未結清的往來留在兩邊帳本。
+    await detachTripsBetween(tx, [pair.userAId, pair.userBId]);
+  });
   return getPartnerStatus(userId);
 }

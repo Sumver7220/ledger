@@ -100,7 +100,7 @@
 | `"{使用者}" 沒有任何旅行` | `使用者`：字串。 | 不支援 | 無 | `必查`：`GET /trips` 的 `trips` 為空。`權威狀態`：`trips` 沒有該帳本的列。 |
 | `"{使用者}" 的帳本有對象 "{對象}"` | `使用者`、`對象`：字串。 | 不支援 | 無 | `必查`：`GET /counterparties` 含該名稱。 |
 | `"{使用者}" 在旅行 "{旅行}" 的分類對應如下：` | `使用者`、`旅行`：字串。 | 支援：`旅行分類`、`帳本分類` | 無 | `必查`：`GET /trips/{tripId}` 的 `myCategoryMapping` 與表格一致。 |
-| `看到的內容與 "{使用者}" 自己看到的旅行 "{旅行}" 相同` | `使用者`、`旅行`：字串。 | 不支援 | 無 | `必查`：`world.lastResponse` 去掉 `myCategoryMapping`、`viewerRole` 後與該使用者 `GET /trips/{tripId}` 相同。 |
+| `看到的內容與 "{使用者}" 自己看到的旅行 "{旅行}" 相同` | `使用者`、`旅行`：字串。 | 不支援 | 無 | `必查`：`world.lastResponse` 去掉 `myCategoryMapping`、`viewerRole`、`cashPaymentSource`（只回給建立者）後與該使用者 `GET /trips/{tripId}` 相同。 |
 | `旅行 "{旅行}" 沒有任何支出` | `旅行`：字串。 | 不支援 | 無 | `必查`：`GET /trips/{tripId}` 的 `expenses` 為空。`權威狀態`：`trip_expenses` 沒有該旅行的列，兩邊帳本沒有新交易。 |
 | `旅行 "{旅行}" 中 "{項目}" 的台幣金額為 {金額}` | `旅行`、`項目`：字串。<br>`金額`：整數。 | 不支援 | 無 | `必查`：`GET /trips/{tripId}` 該支出 `twdAmount` = 金額。 |
 | `旅行 "{旅行}" 的現金匯率為 {匯率}` | `旅行`：字串。<br>`匯率`：小數四位。 | 不支援 | 無 | `必查`：`summary.cash.rate`（字串，四捨五入到小數四位）= 匯率。 |

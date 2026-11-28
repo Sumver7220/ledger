@@ -1322,6 +1322,7 @@ export interface paths {
         /**
          * 解除互相查看
          * @description UnpairPartner。任一方都可以解除；解除後雙方都立刻看不到對方的帳本，各自的帳本內容不變。
+         *     雙方共同的旅行中，同行的人自動退出：已記進同行的人帳本的旅行紀錄與往來保留，但不再跟旅行連動；之後旅行支出只記進建立者的帳本。
          *     要再互相查看需重新產生邀請碼配對。
          */
         delete: operations["unpairPartner"];
@@ -1374,6 +1375,324 @@ export interface paths {
          */
         post: operations["acceptPartnerInvite"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 旅行清單
+         * @description ListTrips。自己建立的、已加入的旅行，以及等待自己回覆的邀請。
+         */
+        get: operations["listTrips"];
+        put?: never;
+        /**
+         * 建立旅行
+         * @description CreateTrip。同行的人以既有對象或新名稱指定；建立者的六個旅行分類對應到同名支出分類，沒有同名時用記帳預設分類。
+         *     結束日期早於開始日期時回 422 `TRIP_DATES_INVALID`。
+         */
+        post: operations["createTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 查看旅行
+         * @description GetTrip。成員都可以查看（含等待回覆的邀請對象）；內容含換匯、支出與統計。`cashPaymentSource` 只回給建立者。
+         */
+        get: operations["getTrip"];
+        put?: never;
+        post?: never;
+        /**
+         * 刪除旅行
+         * @description DeleteTrip。只有建立者。還有沒結清的旅行往來時回 409 `TRIP_UNSETTLED`。
+         *     刪除後兩邊帳本的紀錄、往來與結清都保留，只是不再屬於旅行（`trip` 變成 null），可以在帳本裡自行修改。
+         */
+        delete: operations["deleteTrip"];
+        options?: never;
+        head?: never;
+        /**
+         * 修改旅行名稱、日期或現金付款來源
+         * @description EditTrip。只有建立者。改現金付款來源時，建立者帳本中現金支出的付款來源一起更新。
+         */
+        patch: operations["editTrip"];
+        trace?: never;
+    };
+    "/trips/{tripId}/category-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 設定自己的旅行分類對應
+         * @description SetTripCategoryMapping。建立者與已加入的同行的人都可以，只改自己帳本的對應；已記進自己帳本的旅行紀錄分類一起更新。
+         *     分類必須是自己帳本中可用的支出分類，否則回 422 `CATEGORY_UNAVAILABLE`。結清後仍可修改。
+         */
+        put: operations["setTripCategoryMapping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 邀請同行的人加入
+         * @description InviteTripCompanion。只有建立者；被邀請的是目前互相查看的對象。沒有互相查看時回 422 `TRIP_INVITE_NOT_PARTNER`；
+         *     已邀請或已加入時回 409 `TRIP_ALREADY_INVITED`。
+         */
+        post: operations["inviteTripCompanion"];
+        /**
+         * 收回邀請
+         * @description CancelTripInvitation。只有建立者，只能收回還沒接受的邀請；沒有等待中的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+         */
+        delete: operations["cancelTripInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/membership/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 接受邀請
+         * @description AcceptTripInvitation。設定自己帳本中代表建立者的對象與分類對應後加入；
+         *     旅行既有的每筆支出依入帳規則補記進自己的帳本，旅行已結清時一併補上結清。整組成功或整組失敗（CP5）。
+         *     沒有等待自己回覆的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+         */
+        post: operations["acceptTripInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/membership/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 拒絕邀請
+         * @description DeclineTripInvitation。自己的帳本不變；建立者之後可以再邀請。沒有等待中的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+         */
+        post: operations["declineTripInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/membership/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 退出旅行
+         * @description LeaveTrip。只有已加入的同行的人。還有沒結清的旅行往來時回 409 `TRIP_UNSETTLED`。
+         *     退出後自己帳本的紀錄與往來保留（`trip` 變成 null），之後旅行支出只記進建立者的帳本。
+         */
+        post: operations["leaveTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/exchanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 記下換匯
+         * @description RecordTripExchange。只有建立者。換匯不算支出，不記進帳本；新增後所有現金支出依新的平均匯率重算，兩邊紀錄與往來一起更新。
+         */
+        post: operations["recordTripExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/exchanges/{tripExchangeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行換匯識別。 */
+                tripExchangeId: components["parameters"]["tripExchangeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 修改換匯
+         * @description EditTripExchange。只有建立者。所有現金支出依新的平均匯率重算，兩邊紀錄與往來一起更新。
+         */
+        put: operations["editTripExchange"];
+        post?: never;
+        /**
+         * 刪除換匯
+         * @description DeleteTripExchange。只有建立者。刪除後還有其他換匯時現金支出依新匯率重算；
+         *     這是最後一筆換匯而旅行還有現金支出時回 409 `TRIP_EXCHANGE_IN_USE`。
+         */
+        delete: operations["deleteTripExchange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 記一筆旅行支出
+         * @description RecordTripExpense。只有建立者。依付款方式驗證金額（缺少時 422 `REQUIRED_FIELD_MISSING`）；
+         *     現金的付款的人不是建立者時 422 `TRIP_CASH_PAYER_INVALID`；還沒有換匯時 422 `TRIP_EXCHANGE_REQUIRED`；
+         *     旅行沒有現金付款來源時 422 `TRIP_CASH_SOURCE_REQUIRED`。
+         *     成功時依入帳規則在建立者帳本、以及已加入的同行的人帳本寫入交易與往來，整組成功或整組失敗（CP5）。
+         */
+        post: operations["recordTripExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/expenses/{tripExpenseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行支出識別。 */
+                tripExpenseId: components["parameters"]["tripExpenseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 修改旅行支出
+         * @description EditTripExpense。只有建立者，整筆送出。兩邊紀錄與往來一起更新；入帳種類改變時（例如平分改成個人的）刪除舊紀錄、建立新紀錄。
+         *     驗證規則同新增。
+         */
+        put: operations["editTripExpense"];
+        post?: never;
+        /**
+         * 刪除旅行支出
+         * @description DeleteTripExpense。只有建立者。兩邊帳本的紀錄與往來一起刪除。
+         */
+        delete: operations["deleteTripExpense"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 結清旅行
+         * @description SettleTrip。只有建立者。對兩邊帳本中這趟旅行每筆還沒結清的往來，以結清日期各記一筆結清剩餘金額；旅行標為已結清。
+         *     已結清時回 409 `TRIP_SETTLED`。
+         */
+        post: operations["settleTrip"];
+        /**
+         * 取消結清
+         * @description UnsettleTrip。只有建立者。刪除結清旅行時產生的所有結清紀錄，兩邊往來回到未結清。沒有結清時回 409 `TRIP_NOT_SETTLED`。
+         */
+        delete: operations["unsettleTrip"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1470,6 +1789,8 @@ export interface components {
             kind: components["schemas"]["TransactionKind"];
             transactionDate: components["schemas"]["Date"];
             title: string;
+            /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
+            trip?: components["schemas"]["TripRef"] | null;
             /** @description 商家；沒有填或不是一般收支時為 null。 */
             merchant?: string | null;
             category?: components["schemas"]["CategoryRef"] | null;
@@ -1589,9 +1910,26 @@ export interface components {
          *     | PARTNER_NOT_PAIRED | 409 | 目前沒有互相查看的對象 |
          *     | READ_ONLY_LEDGER | 403 | 對方的帳本只能查看 |
          *     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
+         *     | TRIP_NOT_FOUND | 404 | 旅行不存在 |
+         *     | TRIP_READ_ONLY | 403 | 只有建立旅行的人可以修改 |
+         *     | TRIP_MANAGED | 409 | 請到旅行中修改 |
+         *     | TRIP_SETTLED | 409 | 旅行已結清，要修改請先取消結清 |
+         *     | TRIP_NOT_SETTLED | 409 | 旅行還沒結清 |
+         *     | TRIP_UNSETTLED | 409 | 還有沒結清的金額，請先結清 |
+         *     | TRIP_DATES_INVALID | 422 | 結束日期不可早於開始日期 |
+         *     | TRIP_INVITE_NOT_PARTNER | 422 | 只能邀請互相查看的對象 |
+         *     | TRIP_ALREADY_INVITED | 409 | 已經邀請過同行的人 |
+         *     | TRIP_INVITE_NOT_FOUND | 404 | 邀請不存在或已失效 |
+         *     | TRIP_EXCHANGE_NOT_FOUND | 404 | 換匯紀錄不存在 |
+         *     | TRIP_EXPENSE_NOT_FOUND | 404 | 旅行支出不存在 |
+         *     | TRIP_EXCHANGE_REQUIRED | 422 | 請先記下換匯，才能換算現金 |
+         *     | TRIP_EXCHANGE_IN_USE | 409 | 還有現金支出，不能刪除最後一筆換匯 |
+         *     | TRIP_CASH_PAYER_INVALID | 422 | 現金只能由換匯的人付 |
+         *     | TRIP_CASH_SOURCE_REQUIRED | 422 | 請先設定現金的付款來源 |
+         *     | FOREIGN_AMOUNT_INVALID | 422 | 外幣金額需大於 0，最多兩位小數 |
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY";
+        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY" | "TRIP_NOT_FOUND" | "TRIP_READ_ONLY" | "TRIP_MANAGED" | "TRIP_SETTLED" | "TRIP_NOT_SETTLED" | "TRIP_UNSETTLED" | "TRIP_DATES_INVALID" | "TRIP_INVITE_NOT_PARTNER" | "TRIP_ALREADY_INVITED" | "TRIP_INVITE_NOT_FOUND" | "TRIP_EXCHANGE_NOT_FOUND" | "TRIP_EXPENSE_NOT_FOUND" | "TRIP_EXCHANGE_REQUIRED" | "TRIP_EXCHANGE_IN_USE" | "TRIP_CASH_PAYER_INVALID" | "TRIP_CASH_SOURCE_REQUIRED" | "FOREIGN_AMOUNT_INVALID";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -1704,6 +2042,8 @@ export interface components {
             /** @description 歸屬月份 = 記帳日期在 Asia/Taipei 的月份（Transaction I2）。 */
             month: components["schemas"]["Month"];
             title: string;
+            /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
+            trip?: components["schemas"]["TripRef"] | null;
             /** @description 商家；沒有填或不是一般收支時為 null。 */
             merchant?: string | null;
             /** @description 支出類必有；收入可為 null（未分類）。 */
@@ -3158,6 +3498,169 @@ export interface components {
             message: string;
             transaction: components["schemas"]["TransactionSummary"];
         };
+        Trip: components["schemas"]["TripListItem"] & {
+            /** @description 只回給建立者；同行的人看到 null。 */
+            cashPaymentSource: components["schemas"]["PaymentSourceRef"] | null;
+            /** @description 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。 */
+            myCategoryMapping: components["schemas"]["TripCategoryMappingItem"][];
+            /** @description 依日期排列。 */
+            exchanges: components["schemas"]["TripExchange"][];
+            /** @description 依日期新到舊、同日依建立新到舊。 */
+            expenses: components["schemas"]["TripExpense"][];
+            summary: components["schemas"]["TripSummary"];
+            version: components["schemas"]["Version"];
+        };
+        TripList: {
+            /** @description 自己建立的與已加入的旅行，依開始日期新到舊。 */
+            trips: components["schemas"]["TripListItem"][];
+            /** @description 等待自己回覆的邀請。 */
+            invitations: components["schemas"]["TripListItem"][];
+        };
+        TripListItem: {
+            /** Format: uuid */
+            tripId: string;
+            name: string;
+            startDate: components["schemas"]["Date"];
+            endDate: components["schemas"]["Date"];
+            currency: string;
+            viewerRole: components["schemas"]["TripParty"];
+            owner: components["schemas"]["TripPerson"];
+            /** @description 含 `membership`。 */
+            companion: {
+                membership?: components["schemas"]["TripMembership"];
+            } & components["schemas"]["TripPerson"];
+            totalTwd: components["schemas"]["NonNegativeAmount"];
+            settledOn: components["schemas"]["Date"] | null;
+        };
+        TripExpense: {
+            /** Format: uuid */
+            expenseId: string;
+            spentOn: components["schemas"]["Date"];
+            title: string;
+            tripCategory: components["schemas"]["TripCategory"];
+            method: components["schemas"]["TripPaymentMethod"];
+            /** @description 台幣付款時為 null。 */
+            foreignAmount: components["schemas"]["ForeignAmount"] | null;
+            /** @description 入帳的台幣。現金為依目前現金匯率換算的值，換匯變動時重算。 */
+            twdAmount: components["schemas"]["Amount"];
+            payer: components["schemas"]["TripParty"];
+            split: components["schemas"]["TripSplit"];
+            /** @description 各自負擔的台幣，合計 = twdAmount。 */
+            shares: {
+                owner: components["schemas"]["NonNegativeAmount"];
+                companion: components["schemas"]["NonNegativeAmount"];
+            };
+            /** @description 建立者付款時為建立者帳本的付款來源（現金為旅行的現金付款來源）；同行的人付款時為 null（同行的人帳本用其預設付款來源，不對建立者公開）。 */
+            paymentSource: components["schemas"]["PaymentSourceRef"] | null;
+            note: string | null;
+            version: components["schemas"]["Version"];
+        };
+        TripExpenseInput: {
+            spentOn: components["schemas"]["Date"];
+            title: string;
+            tripCategory: components["schemas"]["TripCategory"];
+            method: components["schemas"]["TripPaymentMethod"];
+            foreignAmount?: components["schemas"]["ForeignAmount"];
+            twdAmount?: components["schemas"]["Amount"];
+            payer: components["schemas"]["TripParty"];
+            split: components["schemas"]["TripSplit"];
+            /**
+             * Format: uuid
+             * @description 建立者付款且不是現金時必填，建立者帳本中可用的付款來源。其他情況忽略。
+             */
+            paymentSourceId?: string;
+            note?: string;
+        };
+        TripExchange: {
+            /** Format: uuid */
+            exchangeId: string;
+            exchangedOn: components["schemas"]["Date"];
+            twdAmount: components["schemas"]["Amount"];
+            foreignAmount: components["schemas"]["ForeignAmount"];
+            version: components["schemas"]["Version"];
+        };
+        TripExchangeInput: {
+            exchangedOn: components["schemas"]["Date"];
+            twdAmount: components["schemas"]["Amount"];
+            foreignAmount: components["schemas"]["ForeignAmount"];
+        };
+        TripSummary: {
+            totals: {
+                twd: components["schemas"]["NonNegativeAmount"];
+                /** @description 刷卡與現金的外幣合計，十進位字串。 */
+                foreign: string;
+            };
+            shares: {
+                owner: components["schemas"]["NonNegativeAmount"];
+                companion: components["schemas"]["NonNegativeAmount"];
+            };
+            /** @description 有支出的旅行分類，依台幣由大到小。 */
+            byCategory: {
+                tripCategory: components["schemas"]["TripCategory"];
+                twd: components["schemas"]["Amount"];
+            }[];
+            /** @description 有支出的日期，依日期由早到晚。早於旅行開始日的支出合併成一列「出發前」（`date` 為 null），排在最前面；旅行期間與之後的支出各依日期列出。 */
+            byDay: {
+                /** @description null 表示出發前（早於 `startDate`）的合計。 */
+                date: components["schemas"]["Date"] | null;
+                twd: components["schemas"]["Amount"];
+            }[];
+            cash: {
+                exchangedForeign: string;
+                exchangedTwd: components["schemas"]["NonNegativeAmount"];
+                /** @description 現金匯率，四捨五入到小數四位；沒有換匯時為 null。 */
+                rate: string | null;
+                spentForeign: string;
+                /** @description 換到外幣 − 已花外幣，可能為負（花的比記下的換匯多）。只顯示，不產生往來。 */
+                remainingForeign: string;
+            };
+            balance: components["schemas"]["TripBalance"];
+        };
+        /** @description 兩邊這趟旅行往來的未結清差額；為 0 時 `amount` = 0，`from`、`to` 為 null。 */
+        TripBalance: {
+            from: components["schemas"]["TripParty"] | null;
+            to: components["schemas"]["TripParty"] | null;
+            amount: components["schemas"]["NonNegativeAmount"];
+        };
+        /** @description 收支紀錄所屬的旅行。 */
+        TripRef: {
+            /** Format: uuid */
+            tripId: string;
+            name: string;
+        };
+        CreateTripRequest: {
+            name: string;
+            startDate: components["schemas"]["Date"];
+            endDate: components["schemas"]["Date"];
+            currency: string;
+            companion: components["schemas"]["CounterpartyInput"];
+            /**
+             * Format: uuid
+             * @description 省略時用帳本中第一個未封存、類型為現金的付款來源；都沒有時為 null，記第一筆現金支出前要設定。
+             */
+            cashPaymentSourceId?: string;
+        };
+        /** @description 只送要改的欄位。同行的人不能更換。 */
+        EditTripRequest: {
+            name?: string;
+            startDate?: components["schemas"]["Date"];
+            endDate?: components["schemas"]["Date"];
+            /** Format: uuid */
+            cashPaymentSourceId?: string;
+        };
+        CategoryMappingRequest: {
+            /** @description 要改的旅行分類；未列出的維持原值。 */
+            items: components["schemas"]["TripCategoryMappingInput"][];
+        };
+        AcceptTripInvitationRequest: {
+            /** @description 自己帳本中代表建立者的對象。 */
+            counterparty: components["schemas"]["CounterpartyInput"];
+            /** @description 省略的旅行分類對應到同名支出分類，沒有同名時用記帳預設分類。 */
+            categoryMapping?: components["schemas"]["TripCategoryMappingInput"][];
+        };
+        SettleTripRequest: {
+            settledOn: components["schemas"]["Date"];
+        };
         /** @description 某個月被固定支出與分期綁住的錢（每月固定要付），不論那一期記下了沒有。只用於提醒，不計入支出、預算使用或任何統計（FR-074）。 每期金額：已記下（入帳、連結、接續標記）的期用實付金額，接續標記沒有交易時用預計金額；還沒記下的期只算計畫目前為啟用、且該月在計畫期間內的；略過的期不算。 total = fixed + installment = paid + remaining。 */
         MonthlyCommitment: {
             month: components["schemas"]["Month"];
@@ -3319,6 +3822,49 @@ export interface components {
             /** @description 對方給的邀請碼；前後空白與連字號會被忽略，大小寫不拘。 */
             code: string;
         };
+        /**
+         * @description 旅行中的人：`owner` 建立者、`companion` 同行的人。
+         * @enum {string}
+         */
+        TripParty: "owner" | "companion";
+        TripPerson: {
+            role: components["schemas"]["TripParty"];
+            /** @description 建立者為帳號名稱；同行的人為建立者帳本中該對象的名稱。 */
+            name: string;
+        };
+        /**
+         * @description 同行的人的狀態：`none` 未邀請、`invited` 等待回覆、`joined` 已加入。
+         * @enum {string}
+         */
+        TripMembership: "none" | "invited" | "joined";
+        /**
+         * @description 旅行分類，固定六個。
+         * @enum {string}
+         */
+        TripCategory: "food" | "transport" | "lodging" | "shopping" | "tickets" | "other";
+        TripCategoryMappingItem: {
+            tripCategory: components["schemas"]["TripCategory"];
+            category: components["schemas"]["CategoryRef"];
+        };
+        /** @description 外幣金額，十進位字串，大於 0、最多兩位小數，例如 `"12.5"`。 */
+        ForeignAmount: string;
+        /**
+         * @description `card` 刷卡：必填 `foreignAmount` 與 `twdAmount`（帳單上的台幣）。
+         *     `cash` 現金：只填 `foreignAmount`，台幣由現金匯率換算；付款的人必須是建立者。
+         *     `twd` 台幣：只填 `twdAmount`。
+         * @enum {string}
+         */
+        TripPaymentMethod: "card" | "cash" | "twd";
+        /**
+         * @description 怎麼分：`equal` 平分（沒付錢的人負擔 ⌊台幣/2⌋）、`owner` 建立者的、`companion` 同行的人的。
+         * @enum {string}
+         */
+        TripSplit: "equal" | "owner" | "companion";
+        TripCategoryMappingInput: {
+            tripCategory: components["schemas"]["TripCategory"];
+            /** Format: uuid */
+            categoryId: string;
+        };
     };
     responses: {
         /** @description 未登入或 session 已失效（UNAUTHENTICATED）。 */
@@ -3410,6 +3956,12 @@ export interface components {
         rowId: string;
         /** @description 資料匯入作業識別（原型接續或完整備份還原）。 */
         importId: string;
+        /** @description 旅行識別。 */
+        tripId: string;
+        /** @description 旅行換匯識別。 */
+        tripExchangeId: string;
+        /** @description 旅行支出識別。 */
+        tripExpenseId: string;
         /** @description 月份，格式 YYYY-MM，以 Asia/Taipei 月界計算。 */
         monthPath: string;
         /** @description 月份，格式 YYYY-MM；省略時為 Asia/Taipei 的本月。 */
@@ -5944,6 +6496,634 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    listTrips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 旅行清單。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createTrip: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+                 *     - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+                 *     - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+                 *     - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description 已建立。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 旅行內容。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteTrip: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已刪除。 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    editTrip: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditTripRequest"];
+            };
+        };
+        responses: {
+            /** @description 已修改。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    setTripCategoryMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description 已更新，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    inviteTripCompanion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已邀請，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    cancelTripInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已收回，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptTripInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+                 *     - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+                 *     - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+                 *     - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTripInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description 已加入，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    declineTripInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已拒絕。 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    leaveTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已退出。 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    recordTripExchange: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+                 *     - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+                 *     - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+                 *     - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExchangeInput"];
+            };
+        };
+        responses: {
+            /** @description 已記下，回傳旅行。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    editTripExchange: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行換匯識別。 */
+                tripExchangeId: components["parameters"]["tripExchangeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExchangeInput"];
+            };
+        };
+        responses: {
+            /** @description 已修改，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    deleteTripExchange: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行換匯識別。 */
+                tripExchangeId: components["parameters"]["tripExchangeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已刪除，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    recordTripExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+                 *     - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+                 *     - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+                 *     - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExpenseInput"];
+            };
+        };
+        responses: {
+            /** @description 已記下，回傳旅行。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    editTripExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行支出識別。 */
+                tripExpenseId: components["parameters"]["tripExpenseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExpenseInput"];
+            };
+        };
+        responses: {
+            /** @description 已修改，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteTripExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 目標聚合目前的版本號（CP2、FR-071），例如 `"3"`。缺少時回 428 `PRECONDITION_REQUIRED`；
+                 *     與目前版本不符時回 409 `VERSION_CONFLICT`（資料已被其他入口更新），目標資料維持他處修改後的內容。
+                 */
+                "If-Match": components["parameters"]["ifMatch"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+                /** @description 旅行支出識別。 */
+                tripExpenseId: components["parameters"]["tripExpenseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已刪除，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    settleTrip: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description 來源事件識別（CP4、FR-070）。同一帳本、同一入口下：
+                 *     - 同鍵同內容重送 → 回傳前次結果（同狀態碼、同內容），並帶回應標頭 `Idempotent-Replayed: true`，不產生新資料。
+                 *     - 同鍵不同內容 → 409 `IDEMPOTENCY_CONFLICT`。
+                 *     - 前次請求失敗（未提交）不保留鍵，可用同鍵重試。
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleTripRequest"];
+            };
+        };
+        responses: {
+            /** @description 已結清，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unsettleTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 旅行識別。 */
+                tripId: components["parameters"]["tripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已取消，回傳旅行。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }

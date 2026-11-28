@@ -10,6 +10,9 @@ export const TRIP_CATEGORY_NAMES: Record<TripCategory, string> = {
   food: "餐飲", transport: "交通", lodging: "住宿", shopping: "購物", tickets: "門票", other: "其他",
 };
 
+// 目標版本低於 ES2020，不能寫 BigInt 字面值。
+const B2 = BigInt(2), B100 = BigInt(100), B10000 = BigInt(10000);
+
 const FOREIGN_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 /** "12.5" → 1250。格式不對、為 0 或超過範圍時回 null。 */
@@ -40,17 +43,17 @@ export function exchangeTotals(exchanges: ReadonlyArray<{ twdAmount: number; for
 /** 現金支出的台幣：外幣 × (Σ台幣 ÷ Σ外幣)，四捨五入到元；以整數運算避免浮點誤差。沒有換匯時回 null。 */
 export function cashTwd(cents: number, totals: ExchangeTotals): number | null {
   if (totals.cents <= 0) return null;
-  const numerator = BigInt(cents) * BigInt(totals.twd) * 2n + BigInt(totals.cents);
-  return Number(numerator / (BigInt(totals.cents) * 2n));
+  const numerator = BigInt(cents) * BigInt(totals.twd) * B2 + BigInt(totals.cents);
+  return Number(numerator / (BigInt(totals.cents) * B2));
 }
 
 /** 現金匯率字串，四捨五入到小數四位，例如 "4.0571"；沒有換匯時回 null。 */
 export function cashRateString(totals: ExchangeTotals): string | null {
   if (totals.cents <= 0) return null;
   // 匯率 = twd / (cents / 100)；乘 10000 後四捨五入。
-  const scaled = (BigInt(totals.twd) * 100n * 10000n * 2n + BigInt(totals.cents)) / (BigInt(totals.cents) * 2n);
-  const whole = scaled / 10000n;
-  const fraction = scaled % 10000n;
+  const scaled = (BigInt(totals.twd) * B100 * B10000 * B2 + BigInt(totals.cents)) / (BigInt(totals.cents) * B2);
+  const whole = scaled / B10000;
+  const fraction = scaled % B10000;
   return `${whole}.${fraction.toString().padStart(4, "0")}`;
 }
 
