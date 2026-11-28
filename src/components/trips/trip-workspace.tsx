@@ -139,9 +139,9 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
     {notice && <p className="form-success" role="status">{notice}</p>}
     {actionError && !sheet && <p className="form-error" role="alert">{actionError}</p>}
 
-    {isOwner && membership === "none" && <section className="panel trip-invite-banner" aria-label="邀請同行的人">
-      <p><strong>邀請 {trip.companion.name} 一起記帳</strong><small>{partnerReady === false ? "互相查看帳本後才能邀請；沒有邀請也可以照常記，只會記進你的帳本。" : "對方加入後，旅行裡的每一筆都會把對方的那一份記進對方的帳本。"}</small></p>
-      {partnerReady && <Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/invitation`, { method: "POST" }, `已邀請 ${trip.companion.name}`)}>邀請</Button>}
+    {isOwner && membership === "none" && partnerReady && <section className="panel trip-invite-banner" aria-label="邀請同行的人">
+      <p><strong>邀請 {trip.companion.name} 一起記帳</strong><small>對方加入後，旅行裡的每一筆都會把對方的那一份記進對方的帳本。</small></p>
+      {<Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/invitation`, { method: "POST" }, `已邀請 ${trip.companion.name}`)}>邀請</Button>}
     </section>}
     {!isOwner && membership === "invited" && <section className="panel trip-invite-banner" aria-label="旅行邀請">
       <p><strong>{trip.owner.name} 邀請你加入這趟旅行</strong><small>加入後，你的那一份會記進你的帳本。</small></p>
@@ -192,7 +192,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
 
     <section className="card-row trip-bottom-row page-fill">
       <section className="panel trip-expenses" style={{ ["--grow" as string]: 3, ["--basis" as string]: "480px" }} aria-label="支出">
-        <h2>支出</h2>
+        <h2 className="trip-sticky-heading">支出</h2>
         {trip.expenses.length === 0 && <LedgerEmpty order={3} title="還沒有支出" description={editable ? "按「記一筆」開始記，兩人的那一份會自動分好。" : "記下的支出會顯示在這裡。"} />}
         {groups.map((group) => <div key={group.key} className="trip-day-group">
           <div className="trip-day-heading"><span>{group.label}</span><span>{ntd(group.total)}</span></div>
@@ -201,7 +201,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
               <CategoryTile names={[tripCategoryLabel(expense.tripCategory)]} />
               <span className="trip-expense-main">
                 <strong>{expense.title}</strong>
-                <small>{tripMethodLabel(expense.method)} · {partyName(trip, expense.payer)}付 · <span className="trip-expense-summary">{expenseSummary(trip, expense)}</span></small>
+                <small>{tripMethodLabel(expense.method)}{expense.payer === "companion" ? ` · ${trip.companion.name}付` : ""} · <span className="trip-expense-summary">{expenseSummary(trip, expense)}</span></small>
               </span>
               <span className="trip-expense-amount">
                 <strong>{ntd(expense.twdAmount)}</strong>
@@ -216,7 +216,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         </div>)}
       </section>
 
-      <div className="card-stack" style={{ ["--grow" as string]: 2, ["--basis" as string]: "320px" }}>
+      <div className="card-stack trip-side" style={{ ["--grow" as string]: 2, ["--basis" as string]: "320px" }}>
         <section className="panel trip-breakdown" aria-label="分類">
           <h2>分類</h2>
           {summary.byCategory.length === 0 && <p className="trip-muted">還沒有支出</p>}

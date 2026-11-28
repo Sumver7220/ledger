@@ -9,7 +9,7 @@
 .trip-card-main strong { font-weight: 500; }
 .trip-card-main small, .trip-invite-card small { color: var(--color-muted); font-size: 12px; }
 .trip-card-total { font-weight: 500; font-variant-numeric: tabular-nums; }
-.trip-invite-card, .trip-invite-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--color-notice-soft); border-color: var(--color-notice-line); }
+.trip-invite-card, .trip-invite-banner { display: flex; padding-block: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--color-notice-soft); border-color: var(--color-notice-line); }
 .trip-invite-card p, .trip-invite-banner p { display: flex; flex-direction: column; margin: 0; color: var(--color-notice-ink); }
 .trip-invite-banner small { color: var(--color-notice-ink); font-size: 12px; }
 .trip-invite-note { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--color-bg); color: var(--color-muted-strong); font-size: 14px; }
@@ -28,7 +28,7 @@
 .trip-top-row > .panel { display: flex; flex-direction: column; gap: 8px; }
 .trip-label { color: var(--color-muted-strong); font-size: 14px; font-weight: 500; }
 .trip-muted { color: var(--color-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.trip-big-number { font-size: clamp(32px, 4vw, 56px); font-weight: 500; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trip-big-number { font-size: clamp(32px, 3.2vw, 48px); font-weight: 500; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .trip-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 
 .trip-share-bar { display: flex; overflow: hidden; height: 12px; border-radius: 64px; background: var(--color-bg); }
@@ -69,13 +69,13 @@ button.trip-expense-row:hover strong { color: var(--color-primary-strong); }
 .trip-expense-amount strong { font-weight: 500; }
 
 /* ── 分類與每天 ── */
-.trip-breakdown { display: flex; flex-direction: column; gap: 12px; }
+.trip-breakdown { display: flex; flex-direction: column; gap: 8px; }
 .trip-bar-row { display: flex; align-items: center; gap: 12px; font-size: 14px; }
 .trip-bar-label { flex: 0 0 40px; }
 .trip-bar-track { display: flex; flex: 1; overflow: hidden; height: 8px; border-radius: 64px; background: var(--color-bg); }
 .trip-bar-track span { border-radius: 64px; background: var(--color-primary); }
 .trip-bar-value { flex: 0 0 96px; text-align: right; font-variant-numeric: tabular-nums; }
-.trip-day-bars { display: flex; flex: 1; align-items: stretch; gap: 16px; min-height: 160px; }
+.trip-day-bars { display: flex; flex: 1 1 auto; align-items: stretch; gap: 16px; height: 160px; min-height: 0; }
 .trip-day-bar { display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; }
 .trip-day-column { width: 100%; max-width: 64px; border-radius: 8px 8px 4px 4px; background: var(--color-primary); }
 .trip-day-column.is-before { background: var(--color-selection); }
@@ -102,6 +102,20 @@ button.trip-expense-row:hover strong { color: var(--color-primary-strong); }
 .trip-managed-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--color-primary-soft); }
 .trip-managed-note p { display: flex; flex-direction: column; margin: 0; color: var(--color-primary-strong); font-weight: 500; }
 .trip-managed-note small { color: var(--color-muted-strong); font-size: 12px; font-weight: 400; }
+
+/* 桌面：旅行頁固定一個畫面高。上排照內容高；支出清單在卡片裡捲動；右欄分類照內容高，每天吃剩下的高度。
+   視窗太矮時整頁稍微捲動，不把圖表壓扁。 */
+@media (min-width: 921px) {
+  .page-wrap.trip-page { flex: 0 0 auto; height: 100dvh; min-height: 760px; overflow: hidden; }
+  .trip-top-row { flex: 0 0 auto; }
+  .trip-bottom-row { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
+  .trip-bottom-row > .panel, .trip-bottom-row > .trip-side { min-height: 0; max-height: 100%; }
+  .card-row > .trip-side > .panel:first-child { flex: 0 0 auto; }
+  .card-row > .trip-side > .panel:last-child { flex: 1 1 0; min-height: 200px; overflow: hidden; }
+  .trip-day-bars { height: auto; }
+  .trip-expenses { overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
+  .trip-sticky-heading { position: sticky; top: 0; z-index: 1; padding-top: var(--card-pad); padding-bottom: 8px; background: var(--color-paper); }
+}
 
 @media (max-width: 920px) {
   .trip-top-row, .trip-bottom-row { flex: 0 0 auto; }
