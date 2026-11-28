@@ -277,7 +277,7 @@ TripSummary:
             $ref: ./shared.yaml#/Amount
     byDay:
       type: array
-      description: 有支出的日期，依日期由早到晚。
+      description: 有支出的日期，依日期由早到晚。早於旅行開始日的支出合併成一列「出發前」（`date` 為 null），排在最前面；旅行期間與之後的支出各依日期列出。
       items:
         type: object
         required:
@@ -285,7 +285,10 @@ TripSummary:
           - twd
         properties:
           date:
-            $ref: ./shared.yaml#/Date
+            allOf:
+              - $ref: ./shared.yaml#/Date
+            nullable: true
+            description: null 表示出發前（早於 `startDate`）的合計。
           twd:
             $ref: ./shared.yaml#/Amount
     cash:
