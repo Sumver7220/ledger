@@ -317,16 +317,20 @@ model Ledger {
   createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  owner                User            @relation(fields: [ownerUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  defaultCategory      Category?       @relation("LedgerDefaultCategory", fields: [id, defaultCategoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
-  defaultPaymentSource PaymentSource?  @relation("LedgerDefaultPaymentSource", fields: [id, defaultPaymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
-  categories           Category[]      @relation("LedgerCategories")
-  paymentSources       PaymentSource[] @relation("LedgerPaymentSources")
+  owner                User                  @relation(fields: [ownerUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  defaultCategory      Category?             @relation("LedgerDefaultCategory", fields: [id, defaultCategoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  defaultPaymentSource PaymentSource?        @relation("LedgerDefaultPaymentSource", fields: [id, defaultPaymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  categories           Category[]            @relation("LedgerCategories")
+  paymentSources       PaymentSource[]       @relation("LedgerPaymentSources")
   counterparties       Counterparty[]
   transactions         Transaction[]
   debts                Debt[]
   monthlyBudgets       MonthlyBudget[]
   plans                Plan[]
+  trips                Trip[]
+  tripMemberships      TripMember[]
+  tripCategoryMappings TripCategoryMapping[]
+  tripPostings         TripPosting[]
 
   @@map("ledgers")
 }
@@ -343,13 +347,14 @@ model Category {
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  ledger          Ledger           @relation("LedgerCategories", fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  parent          Category?        @relation("CategoryChildren", fields: [ledgerId, parentId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
-  children        Category[]       @relation("CategoryChildren")
-  defaultFor      Ledger[]         @relation("LedgerDefaultCategory")
+  ledger          Ledger                @relation("LedgerCategories", fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent          Category?             @relation("CategoryChildren", fields: [ledgerId, parentId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  children        Category[]            @relation("CategoryChildren")
+  defaultFor      Ledger[]              @relation("LedgerDefaultCategory")
   transactions    Transaction[]
   categoryBudgets CategoryBudget[]
   plans           Plan[]
+  tripMappings    TripCategoryMapping[]
 
   @@unique([ledgerId, id])
   @@index([ledgerId, kind])
@@ -372,6 +377,8 @@ model PaymentSource {
   transactions     Transaction[]
   plans            Plan[]
   statementImports StatementImport[]
+  tripCashFor      Trip[]
+  tripExpenses     TripExpense[]
 
   @@unique([ledgerId, id])
   @@map("payment_sources")
@@ -383,8 +390,10 @@ model Counterparty {
   name      String   @db.VarChar(80)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  ledger Ledger @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  debts  Debt[]
+  ledger           Ledger       @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  debts            Debt[]
+  tripsAsCompanion Trip[]
+  tripMembers      TripMember[]
 
   @@unique([ledgerId, id])
   @@index([ledgerId, name])
@@ -419,6 +428,7 @@ model Transaction {
   sourcedDebts  Debt[]               @relation("DebtSourceTransaction")
   planPeriods   PlanPeriod[]
   statementRows StatementImportRow[]
+  tripPosting   TripPosting?
 
   @@unique([ledgerId, id])
   @@index([ledgerId, transactionDate])
@@ -493,6 +503,7 @@ model Debt {
   settlements       Settlement[]
   allocations       RefundAllocation[] @relation("AllocationDebt")
   overpaidFrom      RefundAllocation[] @relation("AllocationOverpaidDebt")
+  tripPosting       TripPosting?
 
   @@unique([ledgerId, id])
   @@unique([sourceTransactionId, counterpartyId])
@@ -512,7 +523,8 @@ model Settlement {
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  debt Debt @relation(fields: [ledgerId, debtId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  debt           Debt            @relation(fields: [ledgerId, debtId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  tripSettlement TripSettlement?
 
   @@index([ledgerId, debtId, settledOn])
   @@map("settlements")
@@ -753,4 +765,179 @@ model AuditEvent {
   @@index([ledgerId, targetType, targetId])
   @@index([ledgerId, createdAt])
   @@map("audit_events")
+}
+
+// ───────────────────────── 旅行 ─────────────────────────
+// 規則見 specs/truth/features/backend/旅行/dsl.md：建立者記錄，兩人各自的那一份記進各自帳本並產生往來。
+
+enum TripCategory {
+  food
+  transport
+  lodging
+  shopping
+  tickets
+  other
+
+  @@map("trip_category")
+}
+
+enum TripPaymentMethod {
+  card
+  cash
+  twd
+
+  @@map("trip_payment_method")
+}
+
+enum TripParty {
+  owner
+  companion
+
+  @@map("trip_party")
+}
+
+enum TripSplit {
+  equal
+  owner
+  companion
+
+  @@map("trip_split")
+}
+
+enum TripMemberStatus {
+  invited
+  joined
+
+  @@map("trip_member_status")
+}
+
+model Trip {
+  id                      String    @id @default(uuid()) @map("trip_id") @db.Uuid
+  ownerLedgerId           String    @map("owner_ledger_id") @db.Uuid
+  name                    String    @db.VarChar(60)
+  startDate               DateTime  @map("start_date") @db.Date
+  endDate                 DateTime  @map("end_date") @db.Date
+  currency                String    @db.Char(3)
+  companionCounterpartyId String    @map("companion_counterparty_id") @db.Uuid
+  cashPaymentSourceId     String?   @map("cash_payment_source_id") @db.Uuid
+  settledOn               DateTime? @map("settled_on") @db.Date
+  version                 Int       @default(1)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  ownerLedger       Ledger                @relation(fields: [ownerLedgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  companion         Counterparty          @relation(fields: [ownerLedgerId, companionCounterpartyId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  cashPaymentSource PaymentSource?        @relation(fields: [ownerLedgerId, cashPaymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  member            TripMember?
+  categoryMappings  TripCategoryMapping[]
+  exchanges         TripExchange[]
+  expenses          TripExpense[]
+  settlements       TripSettlement[]
+
+  @@index([ownerLedgerId, startDate])
+  @@map("trips")
+}
+
+/// 同行的人。沒有列＝未邀請；拒絕、退出、解除互相查看時刪除。
+model TripMember {
+  tripId         String           @id @map("trip_id") @db.Uuid
+  userId         String           @map("user_id")
+  ledgerId       String           @map("ledger_id") @db.Uuid
+  status         TripMemberStatus
+  counterpartyId String?          @map("counterparty_id") @db.Uuid
+  invitedAt      DateTime         @map("invited_at") @db.Timestamptz(6)
+  joinedAt       DateTime?        @map("joined_at") @db.Timestamptz(6)
+
+  trip         Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ledger       Ledger        @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  counterparty Counterparty? @relation(fields: [ledgerId, counterpartyId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ledgerId])
+  @@map("trip_members")
+}
+
+model TripCategoryMapping {
+  tripId       String       @map("trip_id") @db.Uuid
+  ledgerId     String       @map("ledger_id") @db.Uuid
+  tripCategory TripCategory @map("trip_category")
+  categoryId   String       @map("category_id") @db.Uuid
+
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ledger   Ledger   @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category Category @relation(fields: [ledgerId, categoryId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tripId, ledgerId, tripCategory])
+  @@map("trip_category_mappings")
+}
+
+model TripExchange {
+  id                 String   @id @default(uuid()) @map("trip_exchange_id") @db.Uuid
+  tripId             String   @map("trip_id") @db.Uuid
+  exchangedOn        DateTime @map("exchanged_on") @db.Date
+  twdAmount          Int      @map("twd_amount")
+  foreignAmountCents Int      @map("foreign_amount_cents")
+  version            Int      @default(1)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tripId, exchangedOn])
+  @@map("trip_exchanges")
+}
+
+/// twd_amount：現金為依目前現金匯率換算的值，換匯變動時重算。payment_source_id 屬於建立者帳本。
+model TripExpense {
+  id                 String            @id @default(uuid()) @map("trip_expense_id") @db.Uuid
+  tripId             String            @map("trip_id") @db.Uuid
+  ownerLedgerId      String            @map("owner_ledger_id") @db.Uuid
+  spentOn            DateTime          @map("spent_on") @db.Date
+  title              String            @db.VarChar(120)
+  tripCategory       TripCategory      @map("trip_category")
+  method             TripPaymentMethod
+  foreignAmountCents Int?              @map("foreign_amount_cents")
+  twdAmount          Int               @map("twd_amount")
+  payer              TripParty
+  split              TripSplit
+  paymentSourceId    String?           @map("payment_source_id") @db.Uuid
+  note               String?           @db.VarChar(500)
+  version            Int               @default(1)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  paymentSource PaymentSource? @relation(fields: [ownerLedgerId, paymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  postings      TripPosting[]
+
+  @@index([tripId, spentOn])
+  @@map("trip_expenses")
+}
+
+/// 旅行支出在某本帳本產生的交易與往來。刪除這列不會刪除交易（退出、刪除旅行時保留紀錄）。
+model TripPosting {
+  id            String  @id @default(uuid()) @map("trip_posting_id") @db.Uuid
+  tripExpenseId String  @map("trip_expense_id") @db.Uuid
+  ledgerId      String  @map("ledger_id") @db.Uuid
+  transactionId String  @unique @map("transaction_id") @db.Uuid
+  debtId        String? @unique @map("debt_id") @db.Uuid
+
+  expense     TripExpense @relation(fields: [tripExpenseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ledger      Ledger      @relation(fields: [ledgerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  debt        Debt?       @relation(fields: [debtId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([tripExpenseId, ledgerId])
+  @@index([ledgerId])
+  @@map("trip_postings")
+}
+
+/// 結清旅行時產生的結清紀錄；取消結清時連同結清紀錄一起刪除。
+model TripSettlement {
+  settlementId String @id @map("settlement_id") @db.Uuid
+  tripId       String @map("trip_id") @db.Uuid
+
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  settlement Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tripId])
+  @@map("trip_settlements")
 }
