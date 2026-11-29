@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expect, type Page } from "@playwright/test";
 import { testEndpointAt } from "../../shared/http";
 import { Given, Then, When } from "../support/fixtures";
-import { expandEntryDetails, selectMantineDate, selectMantineOption } from "../support/mantine-controls";
+import { expandEntryDetails, selectMantineDate } from "../support/mantine-controls";
 import { categoryFromPath, categoryIdOf, expenseCategories, type SettingsCategory } from "../support/categories";
 import { apiRequestCount, settle } from "../support/wait";
 import type { FrontendWorld } from "../support/world";
@@ -1343,8 +1343,8 @@ Then('記帳表單的大類是 {string}、子類別是 {string}', async ({ world
 
 When('{string} 把分類改為大類 {string}、子類別 {string} 並儲存', async ({ world }: { world: FrontendWorld }, userName: string, group: string, child: string) => {
   const body = await saveDetailEdit(world, userName, async (page) => {
-    await selectMantineOption(page, page.getByRole("combobox", { name: "大類", exact: true }), group);
-    await selectMantineOption(page, page.getByRole("combobox", { name: "子類別", exact: true }), child);
+    await page.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio", { name: group, exact: true }).click();
+    await page.getByRole("radiogroup", { name: `${group}的子類別`, exact: true }).getByRole("radio", { name: child, exact: true }).click();
   });
   assert.deepEqual(body, { categoryId: await categoryIdOf(world, group, child) }, "應只送出改成子類別的分類");
 });

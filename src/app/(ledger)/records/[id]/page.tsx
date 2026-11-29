@@ -21,7 +21,7 @@ import { GuardedLink, useNavigationGuard } from "@/components/navigation-guard";
 import { detailsChanges, hasUnsavedDetails, readTransactionDraft, withAmountInput, sharesChanged, transactionDraftKey, type DetailsDraft, type StoredTransactionDraft } from "@/lib/transaction-draft";
 import { categoryPath } from "@/lib/categories";
 import { channelLabel, formatRecordedAt } from "@/lib/entry-channel";
-import { CategoryPicker } from "@/components/category-picker";
+import { CategoryTiles } from "@/components/category-tiles";
 import { defaultReturnTarget, parseReturnTarget, returnTargetLabel } from "@/lib/detail-return";
 import { CategoryTile } from "@/components/category-tile";
 
@@ -91,7 +91,7 @@ function DetailsEditor({ transaction, draft, settings, busy, errorNode, onChange
     {(kind === "income" || kind === "expense") && <TextInput label="商家" aria-label="商家" maxLength={120} {...form.getInputProps("merchant")} />}
     <AmountInput label="金額" aria-label="金額" {...numberFieldProps(form, "amount")} />
     {kind !== "paid_by_other" && <DatePickerInput label="日期" aria-label="日期" valueFormat="YYYY年M月D日" {...form.getInputProps("transactionDate")} />}
-    {kind !== "paid_by_other" && <CategoryPicker categories={pickerCategories(transaction, settings)} value={form.values.categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} />}
+    {kind !== "paid_by_other" && <CategoryTiles categories={pickerCategories(transaction, settings)} value={form.values.categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} kind={kind === "income" ? "income" : "expense"} />}
     {kind === "expense" && <Select label="付款方式" aria-label="付款方式" allowDeselect={false} data={paymentMethods} {...form.getInputProps("paymentMethod")} />}
     {kind === "expense" && <Select label="付款來源" aria-label="付款來源" allowDeselect={false} data={sourceOptions(transaction, settings, draft)} {...form.getInputProps("paymentSourceId")} />}
     <Textarea label="備註" aria-label="備註" autosize minRows={2} maxRows={6} maxLength={500} {...form.getInputProps("note")} />

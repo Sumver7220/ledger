@@ -10,7 +10,7 @@ import { useLedgerForm } from "@/lib/use-ledger-form";
 import type { Schemas } from "@/contracts";
 import { ntd, shortDate, signedNtd } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
-import { CategoryPicker } from "@/components/category-picker";
+import { CategoryTiles } from "@/components/category-tiles";
 import { detailHref } from "@/lib/detail-return";
 
 type PaymentSource = Schemas["PaymentSource"];
@@ -136,7 +136,7 @@ function StatementRowItem({ batch, row, mapping, categories, defaultCategoryId, 
       </div>
     </div>}
     {panel === "backfill" && <div className="statement-backfill statement-inline-form">
-      <CategoryPicker categories={categories} value={selected} onChange={setSelected} />
+      <CategoryTiles categories={categories} value={selected} onChange={setSelected} />
       {!selected && <p className="statement-help">先選分類，才能補記這筆支出。</p>}
       <div className="statement-form-actions">
         <Button type="button" variant="default" disabled={busy} onClick={() => setPanel(null)}>取消</Button>

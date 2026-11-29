@@ -483,7 +483,7 @@ When(
 
     const panel = page.getByRole('region', { name: '處理帳單列', exact: true });
     await expect(panel).toBeVisible();
-    await selectMantineOption(page, panel.getByRole('combobox', { name: '大類', exact: true }), categoryName);
+    await panel.getByRole('radiogroup', { name: '分類', exact: true }).getByRole('radio', { name: categoryName, exact: true }).click();
 
     const backfillResponsePromise = page.waitForResponse((response) =>
       response.request().method() === 'POST' &&
@@ -947,7 +947,7 @@ When('{string} 打開 {string} 這一列的補記', async ({ world }: { world: F
 
 Then('補記的分類已帶入 {string}，可以直接補記', async ({ world }: { world: FrontendWorld }, categoryName: string) => {
   const form = world.page.locator(".statement-backfill");
-  await expect(form.getByRole("combobox", { name: "大類", exact: true })).toHaveValue(categoryName);
+  await expect(form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio", { name: categoryName, exact: true })).toHaveAttribute("aria-checked", "true");
   await expect(form.getByRole("button", { name: "補記", exact: true })).toBeEnabled();
 });
 
@@ -963,8 +963,8 @@ When(
     await row.getByRole('button', { name: '補記', exact: true }).click();
     const panel = page.getByRole('region', { name: '處理帳單列', exact: true });
     await expect(panel).toBeVisible();
-    await selectMantineOption(page, panel.getByRole('combobox', { name: '大類', exact: true }), group);
-    await selectMantineOption(page, panel.getByRole('combobox', { name: '子類別', exact: true }), child);
+    await panel.getByRole('radiogroup', { name: '分類', exact: true }).getByRole('radio', { name: group, exact: true }).click();
+    await panel.getByRole('radiogroup', { name: `${group}的子類別`, exact: true }).getByRole('radio', { name: child, exact: true }).click();
     const saved = page.waitForResponse((response) =>
       response.request().method() === 'POST' &&
       /^\/api\/v1\/statement-imports\/[^/]+\/rows\/[^/]+\/backfill$/.test(new URL(response.url()).pathname),
