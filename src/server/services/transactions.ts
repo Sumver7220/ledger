@@ -29,11 +29,10 @@ export async function updateTransaction(
     const existing = await tx.transaction.findFirst({ where: { id: transactionId, ledgerId }, ...transactionView });
     if (!existing) throw new DomainError("RECORD_NOT_FOUND");
     if (existing.version !== version) throw new DomainError("VERSION_CONFLICT");
-    // 只有一般收入與一般支出有商家。
-    if (input.merchant !== undefined && existing.kind !== "income" && existing.kind !== "expense") throw new DomainError("MERCHANT_NOT_SUPPORTED");
-    if (existing.kind === "split_payment") throw new DomainError("SPLIT_PAYMENT_REQUIRES_GROUP_EDIT");
+    // 代墊付款的金額要整組修改（PUT /split-payments）；其他欄位可以在這裡改。
+    if (existing.kind === "split_payment" && (input.amount !== undefined || input.kind !== undefined)) throw new DomainError("SPLIT_PAYMENT_REQUIRES_GROUP_EDIT");
     if (existing.kind === "paid_by_other" && input.kind !== undefined) throw new DomainError("KIND_CHANGE_BLOCKED");
-    if (existing.kind !== "income" && existing.kind !== "expense" && existing.kind !== "paid_by_other") throw new DomainError("KIND_CHANGE_BLOCKED");
+    if (existing.kind !== "income" && existing.kind !== "expense" && existing.kind !== "paid_by_other" && existing.kind !== "split_payment") throw new DomainError("KIND_CHANGE_BLOCKED");
     const kind = input.kind ?? existing.kind;
     if (kind !== existing.kind && existing.refunds.length) throw new DomainError("KIND_CHANGE_BLOCKED");
     if (input.amount !== undefined && existing.kind === "expense" && input.amount < existing.refunds.reduce((sum, refund) => sum + refund.amount, 0)) {
@@ -46,16 +45,16 @@ export async function updateTransaction(
     }
     const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
     if (kind === "expense" && !categoryId) throw new DomainError("REQUIRED_FIELD_MISSING");
-    if (categoryId && (kind === "income" || kind === "expense")) {
-      const category = await tx.category.findFirst({ where: { id: categoryId, ledgerId, kind, archivedAt: null } });
+    if (categoryId && (kind === "income" || kind === "expense" || input.categoryId !== undefined)) {
+      const category = await tx.category.findFirst({ where: { id: categoryId, ledgerId, kind: kind === "income" ? "income" : "expense", archivedAt: null } });
       if (!category) throw new DomainError("CATEGORY_UNAVAILABLE");
     }
     const updated = await tx.transaction.update({ where: { id: existing.id }, data: {
       ...input,
       transactionDate: input.transactionDate ? new Date(`${input.transactionDate}T00:00:00.000Z`) : undefined,
       categoryId,
-      paymentMethod: kind === "expense" ? input.paymentMethod ?? existing.paymentMethod ?? "cash" : kind === "income" ? null : existing.paymentMethod,
-      paymentSourceId: kind === "expense" ? input.paymentSourceId ?? existing.paymentSourceId : kind === "income" ? null : existing.paymentSourceId,
+      paymentMethod: kind === "expense" ? input.paymentMethod ?? existing.paymentMethod ?? "cash" : kind === "income" ? null : input.paymentMethod ?? existing.paymentMethod,
+      paymentSourceId: kind === "expense" ? input.paymentSourceId ?? existing.paymentSourceId : kind === "income" ? null : input.paymentSourceId ?? existing.paymentSourceId,
       version: { increment: 1 },
     }, ...transactionView });
     if (existing.kind === "paid_by_other" && input.amount !== undefined) {
@@ -167,6 +166,7 @@ export type RecordPaidByOtherInput = {
   title: string;
   transactionDate: string;
   categoryId?: string;
+  merchant?: string;
   note?: string;
 };
 
@@ -199,6 +199,7 @@ export async function recordPaidByOther(
         transactionDate: new Date(`${input.transactionDate}T00:00:00.000Z`),
         categoryId,
         note: input.note,
+        merchant: input.merchant?.trim() || null,
         createdVia: "web",
       },
     });

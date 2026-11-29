@@ -16,7 +16,7 @@ import { CounterpartyField, useCounterparties } from "@/components/counterparty-
 import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
 import { paymentMethodLabel, paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categorySelectData } from "@/lib/categories";
-import { CategoryPicker } from "./category-picker";
+import { CategoryTiles } from "./category-tiles";
 
 type EntrySettings = Schemas["Settings"];
 export type SavedEntry = { title: string; amount: number };
@@ -26,7 +26,7 @@ export function MoreSheet({ opened, month, pathname, readOnly = false, onClose }
   const items = [
     ["預算", `/budgets/${month}`], ["固定與分期", "/scheduled"],
     // 查看對方帳本時只列開放的頁面。
-    ...(readOnly ? [] : [["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
+    ...(readOnly ? [] : [["旅行", "/trips"], ["帳單對帳", "/reconcile"], ["設定", "/settings"]]),
   ];
 
   return <Drawer.Root opened={opened} onClose={onClose} position="bottom" size="auto" zIndex={35} classNames={{ root: "more-drawer", overlay: "sheet-overlay", inner: "more-drawer-inner", content: "mobile-sheet more-sheet" }}>
@@ -224,11 +224,11 @@ export function EntrySheet({
         {entryType === "代墊" && <SegmentedControl className="entry-type-tabs" fullWidth aria-label="代墊類型" value={advanceType} onChange={onAdvanceTypeChange} data={["我先付款", "別人替我付"]} />}
         {entryType === "借款" && <section className="entry-section"><h3>往來</h3><SegmentedControl fullWidth aria-label="借款方向" value={debtDirection} onChange={(value) => onDebtDirectionChange(value as typeof debtDirection)} data={[{ value: "lent", label: "借給別人" }, { value: "borrowed", label: "向別人借" }]} /><CounterpartyField key={form.key("counterparty")} label="對象" autoFocusField {...counterpartyProps("counterparty")} /><DatePickerInput name="dueOn" label="到期日" clearable value={dueDate || null} valueFormat="YYYY年M月D日" onChange={(value) => setDueDate(value ?? "")} /></section>}
         <section className="entry-section">{!isSimpleEntry && <h3>基本</h3>}<TextInput name="title" label={entryType === "借款" ? "備註（選填）" : "項目"} aria-label={entryType === "借款" ? "備註" : "項目"} withAsterisk={entryType !== "借款"} maxLength={entryType === "借款" ? 200 : 120} data-autofocus={entryType === "借款" ? undefined : true} key={form.key("title")} {...form.getInputProps("title")} />{isSimpleEntry && <TextInput name="merchant" label="商家（選填）" aria-label="商家" maxLength={120} key={form.key("merchant")} {...form.getInputProps("merchant")} />}{isSimpleEntry && <Textarea name="note" label="備註（選填）" aria-label="備註" placeholder="細項一行一項" autosize minRows={1} maxRows={6} maxLength={500} key={form.key("note")} {...form.getInputProps("note")} />}<AmountInput name="amount" label={amountLabel} aria-label={amountLabel} key={form.key("amount")} {...numberFieldProps(form, "amount")} />{!isSimpleEntry && dateField}</section>
+        {entryType !== "借款" && !(entryType === "代墊" && advanceType === "別人替我付") && <CategoryTiles categories={activeCategories} value={categoryValue} onChange={chooseCategory} kind={categoryKind} />}
         {isSimpleEntry && <button type="button" className="entry-defaults" aria-expanded={showDetails} aria-controls="entry-details" aria-label={`更改分類、付款方式、付款來源與日期：${detailsSummary}`} onClick={() => setDetailsOpen(!showDetails)}><span>{settings ? detailsSummary : "正在載入預設值…"}</span><span className="entry-defaults-action">{showDetails ? "收合" : "更改"}</span></button>}
         {entryType !== "借款" && !(entryType === "代墊" && advanceType === "別人替我付") && <section className="entry-section" id="entry-details" hidden={!showDetails}>
           {!isSimpleEntry && <h3>分類與付款</h3>}
           {isSimpleEntry && dateField}
-          <CategoryPicker categories={activeCategories} value={categoryValue} onChange={chooseCategory} />
           {entryType !== "收入" && <>
             <Select name="paymentSourceId" label="付款來源" aria-label="付款來源" value={sourceValue} onChange={setSourceChoice} allowDeselect={false} placeholder="選擇付款來源" data={activeSources.map((source) => ({ value: source.paymentSourceId, label: source.name }))} />
             <Select name="paymentMethod" label="付款方式" aria-label="付款方式" value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} allowDeselect={false} data={paymentMethods} />

@@ -1,0 +1,132 @@
+/* 旅行清單與旅行頁特有的部分；主框架、卡片與 card-row／card-stack 用 layout.css。
+   旅行頁的介面都用中性色，只有結算票根帶陶土色（全頁唯一的亮點）。 */
+
+/* ── 旅行清單 ── */
+.trip-card-list { display: flex; flex-direction: column; gap: 8px; }
+.trip-card { display: flex; align-items: center; gap: 12px; padding: 16px; color: inherit; text-decoration: none; transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.trip-card:hover { border-color: var(--color-line-strong); }
+.trip-card-icon { display: inline-grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--color-bg); color: var(--color-muted-strong); }
+.trip-card-main { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.trip-card-main strong { font-weight: 500; }
+.trip-card-main small, .trip-invite-card small { color: var(--color-muted); font-size: 12px; }
+.trip-card-total { font-weight: 500; font-variant-numeric: tabular-nums; }
+.trip-invite-card, .trip-invite-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.trip-invite-card p, .trip-invite-banner p { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.trip-invite-card strong, .trip-invite-banner strong { font-weight: 500; }
+.trip-invite-banner small { color: var(--color-muted); font-size: 12px; }
+.trip-invite-note { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--color-bg); color: var(--color-muted-strong); font-size: 14px; }
+
+/* ── 頁首 ── */
+.trip-heading { flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.trip-heading-text h1 { margin: 0; }
+.trip-heading-meta { margin: 4px 0 0; color: var(--color-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.trip-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── 版面：左邊統計與支出，右邊票根與花在哪 ── */
+.trip-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--card-gap); flex: 1 1 auto; min-height: 0; }
+.trip-stats { grid-column: 1; grid-row: 1; }
+.trip-ticket { grid-column: 2; grid-row: 1; }
+.trip-expenses { grid-column: 1; grid-row: 2; }
+.trip-breakdown { grid-column: 2; grid-row: 2; }
+
+/* 統計列：三個數字放在同一張卡，用細線分隔。 */
+.trip-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; }
+.trip-stat { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding-inline: 24px; border-left: 1px solid var(--color-line); }
+.trip-stat:first-child { padding-left: 0; border-left: 0; }
+.trip-stat:last-child { padding-right: 0; }
+.trip-stat-label { color: var(--color-muted-strong); font-size: 14px; }
+.trip-stat-value { font-size: 28px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.trip-stat-meta { margin: 0; color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trip-text-button { padding: 0; border: 0; background: none; color: var(--color-muted-strong); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.trip-text-button:hover { color: var(--color-ink); }
+.trip-share-pair { display: flex; gap: 16px; }
+.trip-share-pair span { display: flex; flex-direction: column; font-size: 20px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.trip-share-pair small { color: var(--color-muted); font-size: 12px; font-weight: 400; }
+.trip-share-bar { display: flex; gap: 2px; height: 4px; margin-top: 8px; }
+.trip-share-bar span { flex-basis: 0; border-radius: 64px; }
+.trip-share-bar span:first-child { background: var(--color-muted-strong); }
+.trip-share-bar span:last-child { background: var(--color-line-strong); }
+
+/* 結算票根：上半是誰要給誰，中間是撕線，下半是結清。 */
+.trip-ticket { display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: var(--card-radius); background: var(--color-paper); }
+.trip-ticket-top { display: flex; flex-direction: column; gap: 4px; padding: 24px 24px 16px; }
+.trip-ticket-line { margin: 4px 0 0; color: var(--color-muted-strong); font-size: 16px; }
+.trip-ticket-amount { color: var(--color-clay); font-size: 40px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trip-ticket-tear { position: relative; height: 0; margin-inline: 16px; border-top: 1px dashed var(--color-line-strong); }
+.trip-ticket-tear::before, .trip-ticket-tear::after { content: ""; position: absolute; top: -8px; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-bg); }
+.trip-ticket-tear::before { left: -25px; clip-path: inset(0 0 0 50%); }
+.trip-ticket-tear::after { right: -25px; clip-path: inset(0 50% 0 0); }
+.trip-ticket-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 24px; }
+.trip-ticket-bottom small { color: var(--color-muted); font-size: 12px; }
+.trip-settle-button { background: var(--color-clay); color: var(--color-paper); }
+.trip-settle-button:hover { background: color-mix(in srgb, var(--color-clay), var(--color-ink) 16%); }
+.trip-ticket.is-settled .trip-ticket-amount { color: var(--color-muted-strong); }
+
+/* ── 支出清單 ── */
+.trip-expenses, .trip-breakdown { display: flex; flex-direction: column; min-height: 0; }
+.trip-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
+.trip-list-heading h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.trip-list-heading > span { color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trip-day-heading { display: flex; justify-content: space-between; padding: 12px 0 4px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trip-expense-list { margin: 0; padding: 0; list-style: none; }
+.trip-expense-row { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 56px; margin-inline: -8px; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; }
+button.trip-expense-row { cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+button.trip-expense-row:hover { background: var(--color-bg); }
+.trip-expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.trip-expense-main strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.trip-expense-main small, .trip-expense-amount small { color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trip-expense-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.trip-expense-amount strong { font-weight: 500; }
+
+/* ── 花在哪：細長條排行，只有最多的那一列用深色 ── */
+.trip-rank { display: flex; flex-direction: column; gap: 4px; margin: 0 0 16px; padding: 0; list-style: none; }
+.trip-rank-heading { margin: 8px 0 4px; color: var(--color-muted); font-size: 12px; font-weight: 400; }
+.trip-rank li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center; gap: 12px; min-height: 32px; font-size: 14px; }
+.trip-rank-label { overflow: hidden; color: var(--color-muted-strong); text-overflow: ellipsis; white-space: nowrap; }
+.trip-rank-track { display: flex; height: 6px; overflow: hidden; border-radius: 64px; background: var(--color-bg); }
+.trip-rank-track span { border-radius: 64px; background: var(--color-line-strong); }
+.trip-rank-track span.is-top { background: var(--color-muted-strong); }
+.trip-rank-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── 表單 ── */
+.trip-form-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.trip-form-row > * { flex: 1 1 160px; min-width: 0; }
+.trip-form-row > .trip-form-grow { flex: 2 1 200px; }
+.trip-field { display: flex; flex-direction: column; gap: 4px; }
+.trip-field-label { font-size: 14px; font-weight: 500; }
+.trip-field-hint { margin: 0; color: var(--color-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.trip-exchange-needed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-notice-ink); }
+.trip-fixed-value { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 8px; background: var(--color-bg); font-size: 14px; }
+.trip-fixed-value strong { font-weight: 500; }
+.trip-fixed-value span { color: var(--color-muted); }
+.trip-category-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.trip-category-option { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: var(--color-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.trip-category-option[aria-checked="true"] { color: var(--color-ink); }
+.trip-category-option[aria-checked="true"] .category-tile { outline: 2px solid var(--tile-ink); outline-offset: 2px; }
+.trip-mapping { display: flex; flex-direction: column; gap: 8px; }
+.trip-mapping-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+.trip-mapping-name { font-size: 14px; font-weight: 500; }
+
+/* 結清提示與「到旅行中修改」（所有紀錄的明細）。 */
+.trip-managed-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--color-primary-soft); }
+.trip-managed-note p { display: flex; flex-direction: column; margin: 0; color: var(--color-primary-strong); font-weight: 500; }
+.trip-managed-note small { color: var(--color-muted-strong); font-size: 12px; font-weight: 400; }
+
+/* 桌面：旅行頁固定一個畫面高，支出清單與花在哪各自在卡片裡捲動。視窗太矮時整頁稍微捲動。 */
+@media (min-width: 921px) {
+  .page-wrap.trip-page { flex: 0 0 auto; height: 100dvh; min-height: 680px; overflow: hidden; }
+  .trip-layout > .trip-expenses, .trip-layout > .trip-breakdown { overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
+  .trip-list-heading { position: sticky; top: 0; z-index: 2; padding-top: var(--card-pad); background: var(--color-paper); }
+  .trip-day-heading { position: sticky; top: 56px; z-index: 1; background: var(--color-paper); }
+}
+
+/* 手機：統計、票根、支出、花在哪依序往下排。 */
+@media (max-width: 920px) {
+  .trip-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .trip-stats, .trip-ticket, .trip-expenses, .trip-breakdown { grid-column: 1; grid-row: auto; }
+  .trip-stats { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .trip-stat { padding: 16px 0 0; border-top: 1px solid var(--color-line); border-left: 0; }
+  .trip-stat:first-child { padding-top: 0; border-top: 0; }
+  .trip-ticket-amount { font-size: 36px; }
+  .trip-heading { align-items: flex-start; }
+}

@@ -21,6 +21,7 @@ partner:
     summary: 解除互相查看
     description: |
       UnpairPartner。任一方都可以解除；解除後雙方都立刻看不到對方的帳本，各自的帳本內容不變。
+      雙方共同的旅行中，同行的人自動退出：已記進同行的人帳本的旅行紀錄與往來保留，但不再跟旅行連動；之後旅行支出只記進建立者的帳本。
       要再互相查看需重新產生邀請碼配對。
     operationId: unpairPartner
     tags:

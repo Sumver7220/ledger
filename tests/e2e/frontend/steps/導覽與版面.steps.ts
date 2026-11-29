@@ -48,6 +48,7 @@ Then(
       分析: PAGE_PATHS["分析"]!,
       預算: PAGE_PATHS["預算"]!,
       "固定與分期": PAGE_PATHS["固定與分期"]!,
+      旅行: PAGE_PATHS["旅行"]!,
       帳單對帳: PAGE_PATHS["帳單對帳"]!,
       設定: PAGE_PATHS["設定"]!,
     };
@@ -853,16 +854,16 @@ Given("{string} 在記帳表單輸入項目 {string}", async ({ world }: { world
   await page.locator('[aria-label="記一筆"]').getByLabel("項目", { exact: true }).fill(title);
 });
 
-When("{string} 展開分類選單後按 Esc", async ({ world }: { world: FrontendWorld }, userName: string) => {
+When("{string} 展開付款來源選單後按 Esc", async ({ world }: { world: FrontendWorld }, userName: string) => {
   const page = await world.pageFor(userName);
   const form = page.locator('[aria-label="記一筆"]');
   await form.locator(".entry-defaults").click();
-  await form.getByRole("combobox", { name: "大類", exact: true }).click();
+  await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
   await page.getByRole("option").first().waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
 });
 
-Then("分類選單已關閉，記帳表單仍保留 {string}", async ({ world }: { world: FrontendWorld }, title: string) => {
+Then("付款來源選單已關閉，記帳表單仍保留 {string}", async ({ world }: { world: FrontendWorld }, title: string) => {
   const form = world.page.locator('[aria-label="記一筆"]');
   await world.page.getByRole("option").first().waitFor({ state: "hidden" });
   await form.getByLabel("項目", { exact: true }).waitFor({ state: "visible" });

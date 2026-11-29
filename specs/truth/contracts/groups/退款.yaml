@@ -45,6 +45,7 @@ recordRefund:
       - REFUND_ALLOCATION_EXCEEDS_SHARE
       - IDEMPOTENCY_CONFLICT
       - SERVICE_UNAVAILABLE
+      - TRIP_MANAGED
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄、往來、預算與分析。
 refundById:
   patch:

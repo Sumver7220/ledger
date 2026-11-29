@@ -5,7 +5,7 @@ import { idempotentResponse } from "@/server/idempotent-write";
 import { recordPaidByOther } from "@/server/services/transactions";
 
 const payerSchema = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);
-const schema = z.object({ payer: payerSchema, amount: z.number().int().min(1).max(2_000_000_000), title: z.string().trim().min(1).max(120), transactionDate: z.iso.date(), categoryId: z.string().uuid().optional(), note: z.string().max(500).optional() });
+const schema = z.object({ payer: payerSchema, amount: z.number().int().min(1).max(2_000_000_000), title: z.string().trim().min(1).max(120), transactionDate: z.iso.date(), categoryId: z.string().uuid().optional(), merchant: z.string().trim().max(120).optional(), note: z.string().max(500).optional() });
 
 export const POST = withLedger(async (request, context) => {
   const body: unknown = await request.json().catch(() => null);

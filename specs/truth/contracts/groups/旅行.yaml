@@ -1,0 +1,677 @@
+# 旅行：建立者記錄旅行支出，系統把兩人各自的那一份記進各自帳本並產生往來款（入帳規則見 features/backend/旅行/dsl.md）。
+# 只有建立者可以寫入旅行內容；同行的人可以讀取、回覆邀請、設定自己的分類對應與退出。
+# 同行的人呼叫建立者專用的寫入操作時回 403 `TRIP_READ_ONLY`；非成員一律回 404 `TRIP_NOT_FOUND`。
+# 旅行已結清時，換匯與支出的新增、修改、刪除回 409 `TRIP_SETTLED`。
+trips:
+  get:
+    summary: 旅行清單
+    description: ListTrips。自己建立的、已加入的旅行，以及等待自己回覆的邀請。
+    operationId: listTrips
+    tags:
+      - 旅行
+    responses:
+      '200':
+        description: 旅行清單。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/TripList
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+    x-realtime-note: 此操作不需要即時通道同步。
+  post:
+    summary: 建立旅行
+    description: |
+      CreateTrip。同行的人以既有對象或新名稱指定；建立者的六個旅行分類對應到同名支出分類，沒有同名時用記帳預設分類。
+      結束日期早於開始日期時回 422 `TRIP_DATES_INVALID`。
+    operationId: createTrip
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/CreateTripRequest
+    responses:
+      '201':
+        description: 已建立。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - REQUIRED_FIELD_MISSING
+      - VALIDATION_FAILED
+      - TRIP_DATES_INVALID
+      - COUNTERPARTY_NOT_FOUND
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。
+tripById:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  get:
+    summary: 查看旅行
+    description: GetTrip。成員都可以查看（含等待回覆的邀請對象）；內容含換匯、支出與統計。`cashPaymentSource` 只回給建立者。
+    operationId: getTrip
+    tags:
+      - 旅行
+    responses:
+      '200':
+        description: 旅行內容。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - TRIP_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+  patch:
+    summary: 修改旅行名稱、日期或現金付款來源
+    description: |
+      EditTrip。只有建立者。改現金付款來源時，建立者帳本中現金支出的付款來源一起更新。
+    operationId: editTrip
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/EditTripRequest
+    responses:
+      '200':
+        description: 已修改。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_DATES_INVALID
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 刪除旅行
+    description: |
+      DeleteTrip。只有建立者。還有沒結清的旅行往來時回 409 `TRIP_UNSETTLED`。
+      刪除後兩邊帳本的紀錄、往來與結清都保留，只是不再屬於旅行（`trip` 變成 null），可以在帳本裡自行修改。
+    operationId: deleteTrip
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '204':
+        description: 已刪除。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_UNSETTLED
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+tripCategoryMapping:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  put:
+    summary: 設定自己的旅行分類對應
+    description: |
+      SetTripCategoryMapping。建立者與已加入的同行的人都可以，只改自己帳本的對應；已記進自己帳本的旅行紀錄分類一起更新。
+      分類必須是自己帳本中可用的支出分類，否則回 422 `CATEGORY_UNAVAILABLE`。結清後仍可修改。
+    operationId: setTripCategoryMapping
+    tags:
+      - 旅行
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/CategoryMappingRequest
+    responses:
+      '200':
+        description: 已更新，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - CATEGORY_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。
+tripInvitation:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 邀請同行的人加入
+    description: |
+      InviteTripCompanion。只有建立者；被邀請的是目前互相查看的對象。沒有互相查看時回 422 `TRIP_INVITE_NOT_PARTNER`；
+      已邀請或已加入時回 409 `TRIP_ALREADY_INVITED`。
+    operationId: inviteTripCompanion
+    tags:
+      - 旅行
+    responses:
+      '200':
+        description: 已邀請，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_INVITE_NOT_PARTNER
+      - TRIP_ALREADY_INVITED
+    x-realtime-note: 此操作不需要即時通道同步；對方於重新整理時看到邀請。
+  delete:
+    summary: 收回邀請
+    description: CancelTripInvitation。只有建立者，只能收回還沒接受的邀請；沒有等待中的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+    operationId: cancelTripInvitation
+    tags:
+      - 旅行
+    responses:
+      '200':
+        description: 已收回，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_INVITE_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+acceptTripInvitation:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 接受邀請
+    description: |
+      AcceptTripInvitation。設定自己帳本中代表建立者的對象與分類對應後加入；
+      旅行既有的每筆支出依入帳規則補記進自己的帳本，旅行已結清時一併補上結清。整組成功或整組失敗（CP5）。
+      沒有等待自己回覆的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+    operationId: acceptTripInvitation
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/AcceptTripInvitationRequest
+    responses:
+      '200':
+        description: 已加入，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TRIP_INVITE_NOT_FOUND
+      - COUNTERPARTY_NOT_FOUND
+      - CATEGORY_UNAVAILABLE
+      - DEFAULTS_UNAVAILABLE
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得旅行、總覽與紀錄。
+declineTripInvitation:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 拒絕邀請
+    description: DeclineTripInvitation。自己的帳本不變；建立者之後可以再邀請。沒有等待中的邀請時回 404 `TRIP_INVITE_NOT_FOUND`。
+    operationId: declineTripInvitation
+    tags:
+      - 旅行
+    responses:
+      '204':
+        description: 已拒絕。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+    x-error-codes:
+      - TRIP_INVITE_NOT_FOUND
+    x-realtime-note: 此操作不需要即時通道同步。
+leaveTrip:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 退出旅行
+    description: |
+      LeaveTrip。只有已加入的同行的人。還有沒結清的旅行往來時回 409 `TRIP_UNSETTLED`。
+      退出後自己帳本的紀錄與往來保留（`trip` 變成 null），之後旅行支出只記進建立者的帳本。
+    operationId: leaveTrip
+    tags:
+      - 旅行
+    responses:
+      '204':
+        description: 已退出。
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_UNSETTLED
+    x-realtime-note: 此操作不需要即時通道同步。
+tripExchanges:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 記下換匯
+    description: |
+      RecordTripExchange。只有建立者。換匯不算支出，不記進帳本；新增後所有現金支出依新的平均匯率重算，兩邊紀錄與往來一起更新。
+    operationId: recordTripExchange
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/TripExchangeInput
+    responses:
+      '201':
+        description: 已記下，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - AMOUNT_INVALID
+      - FOREIGN_AMOUNT_INVALID
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。
+tripExchangeById:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+    - $ref: ../components/parameters.yaml#/tripExchangeId
+  put:
+    summary: 修改換匯
+    description: EditTripExchange。只有建立者。所有現金支出依新的平均匯率重算，兩邊紀錄與往來一起更新。
+    operationId: editTripExchange
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/TripExchangeInput
+    responses:
+      '200':
+        description: 已修改，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_EXCHANGE_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - AMOUNT_INVALID
+      - FOREIGN_AMOUNT_INVALID
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 刪除換匯
+    description: |
+      DeleteTripExchange。只有建立者。刪除後還有其他換匯時現金支出依新匯率重算；
+      這是最後一筆換匯而旅行還有現金支出時回 409 `TRIP_EXCHANGE_IN_USE`。
+    operationId: deleteTripExchange
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已刪除，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_EXCHANGE_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - TRIP_EXCHANGE_IN_USE
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+tripExpenses:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 記一筆旅行支出
+    description: |
+      RecordTripExpense。只有建立者。依付款方式驗證金額（缺少時 422 `REQUIRED_FIELD_MISSING`）；
+      現金的付款的人不是建立者時 422 `TRIP_CASH_PAYER_INVALID`；還沒有換匯時 422 `TRIP_EXCHANGE_REQUIRED`；
+      旅行沒有現金付款來源時 422 `TRIP_CASH_SOURCE_REQUIRED`。
+      成功時依入帳規則在建立者帳本、以及已加入的同行的人帳本寫入交易與往來，整組成功或整組失敗（CP5）。
+    operationId: recordTripExpense
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/TripExpenseInput
+    responses:
+      '201':
+        description: 已記下，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - FOREIGN_AMOUNT_INVALID
+      - TRIP_CASH_PAYER_INVALID
+      - TRIP_EXCHANGE_REQUIRED
+      - TRIP_CASH_SOURCE_REQUIRED
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - CATEGORY_UNAVAILABLE
+      - DEFAULTS_UNAVAILABLE
+      - IDEMPOTENCY_CONFLICT
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得旅行。
+tripExpenseById:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+    - $ref: ../components/parameters.yaml#/tripExpenseId
+  put:
+    summary: 修改旅行支出
+    description: |
+      EditTripExpense。只有建立者，整筆送出。兩邊紀錄與往來一起更新；入帳種類改變時（例如平分改成個人的）刪除舊紀錄、建立新紀錄。
+      驗證規則同新增。
+    operationId: editTripExpense
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/TripExpenseInput
+    responses:
+      '200':
+        description: 已修改，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_EXPENSE_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - REQUIRED_FIELD_MISSING
+      - AMOUNT_INVALID
+      - FOREIGN_AMOUNT_INVALID
+      - TRIP_CASH_PAYER_INVALID
+      - TRIP_EXCHANGE_REQUIRED
+      - PAYMENT_SOURCE_UNAVAILABLE
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 刪除旅行支出
+    description: DeleteTripExpense。只有建立者。兩邊帳本的紀錄與往來一起刪除。
+    operationId: deleteTripExpense
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/ifMatch
+    responses:
+      '200':
+        description: 已刪除，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '428':
+        $ref: ../components/responses.yaml#/PreconditionRequired
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_EXPENSE_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - VERSION_CONFLICT
+      - PRECONDITION_REQUIRED
+    x-realtime-note: 此操作不需要即時通道同步。
+tripSettlement:
+  parameters:
+    - $ref: ../components/parameters.yaml#/tripId
+  post:
+    summary: 結清旅行
+    description: |
+      SettleTrip。只有建立者。對兩邊帳本中這趟旅行每筆還沒結清的往來，以結清日期各記一筆結清剩餘金額；旅行標為已結清。
+      已結清時回 409 `TRIP_SETTLED`。
+    operationId: settleTrip
+    tags:
+      - 旅行
+    parameters:
+      - $ref: ../components/parameters.yaml#/idempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/旅行.yaml#/SettleTripRequest
+    responses:
+      '200':
+        description: 已結清，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '503':
+        $ref: ../components/responses.yaml#/ServiceUnavailable
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_SETTLED
+      - SERVICE_UNAVAILABLE
+    x-realtime-note: 此操作不需要即時通道同步。
+  delete:
+    summary: 取消結清
+    description: UnsettleTrip。只有建立者。刪除結清旅行時產生的所有結清紀錄，兩邊往來回到未結清。沒有結清時回 409 `TRIP_NOT_SETTLED`。
+    operationId: unsettleTrip
+    tags:
+      - 旅行
+    responses:
+      '200':
+        description: 已取消，回傳旅行。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/旅行.yaml#/Trip
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+    x-error-codes:
+      - TRIP_NOT_FOUND
+      - TRIP_READ_ONLY
+      - TRIP_NOT_SETTLED
+    x-realtime-note: 此操作不需要即時通道同步。

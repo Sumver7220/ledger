@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
@@ -20,6 +21,7 @@ export const POST = withLedger(async (request, context, { params }: RouteContext
   const input = schema.safeParse(await request.json().catch(() => null));
   if (!input.success) return jsonError(422, "AMOUNT_INVALID", "請輸入有效退款日期與金額");
   const { transactionId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, transactionId });
   const eventKey = request.headers.get("idempotency-key") ?? undefined;
   const result = await writeOnce(context.ledger.id, eventKey, "POST /refunds", { transactionId, ...input.data }, async (tx) => {
     await tx.$queryRaw`SELECT transaction_id FROM transactions WHERE transaction_id = ${transactionId}::uuid AND ledger_id = ${context.ledger.id}::uuid FOR UPDATE`;

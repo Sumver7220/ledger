@@ -24,7 +24,7 @@ import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
-import { CategoryPicker } from "@/components/category-picker";
+import { CategoryTiles } from "@/components/category-tiles";
 import { CategoryTile } from "@/components/category-tile";
 import { InfoTip } from "@/components/info-tip";
 import { DayOfMonthGrid, daysText } from "@/components/day-of-month-grid";
@@ -346,10 +346,10 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
     },
   });
   const fieldsInOrder = ["name", ...(installment ? ["totalAmount", "totalPeriods"] : ["plannedAmount"]), "categoryId", "sourceId", "days", "dates", ...(installment ? ["processed", "backfill"] : [])];
-  // 分類是兩層選單（CategoryPicker），沒有 data-path，從這張表單裡找「大類」。
+  // 分類是圖示格子（CategoryTiles），沒有 data-path，從這張表單裡找第一個分類格子。
   function focusFirst(errors: Record<string, unknown>, _values: unknown, event?: React.FormEvent<HTMLFormElement>) {
     const first = fieldsInOrder.find((path) => errors[path]);
-    if (first === "categoryId") event?.currentTarget.querySelector<HTMLInputElement>('input[aria-label="大類"]')?.focus();
+    if (first === "categoryId") event?.currentTarget.querySelector<HTMLButtonElement>(".category-tiles-option")?.focus();
     else if (first === "days") event?.currentTarget.querySelector<HTMLButtonElement>(".day-grid-day")?.focus();
     else if (first === "dates") event?.currentTarget.querySelector<HTMLButtonElement>(".mantine-DatePicker-day:not([data-outside])")?.focus();
     else if (first) form.getInputNode(first)?.focus();
@@ -420,7 +420,7 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
         ? <><AmountInput label="分期總額" key={form.key("totalAmount")} {...numberFieldProps(form, "totalAmount")} /><AmountInput label="總期數" key={form.key("totalPeriods")} {...numberFieldProps(form, "totalPeriods")} /></>
         : <AmountInput name="plannedAmount" label="每期預計金額" key={form.key("plannedAmount")} {...numberFieldProps(form, "plannedAmount")} />}
       {amounts && <p className="plan-create-note">每期 {ntd(amounts[0]!)}{amounts.at(-1) !== amounts[0] ? `，尾差放在最後一期 ${ntd(amounts.at(-1)!)}` : ""}</p>}
-      <CategoryPicker name="categoryId" required categories={categories} value={categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} error={form.errors.categoryId as string | undefined} />
+      <CategoryTiles name="categoryId" categories={categories} value={categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} error={form.errors.categoryId as string | undefined} />
       <Select name="paymentSourceId" label="付款來源" withAsterisk placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} key={form.key("sourceId")} {...form.getInputProps("sourceId")} />
       <Select name="paymentMethod" label="付款方式" allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethods} />
       {!installment && <SegmentedControl className="plan-create-wide" aria-label="扣款方式" data={[{ value: "monthly", label: "每月幾號" }, { value: "dates", label: "指定日期" }]} key={form.key("schedule")} {...form.getInputProps("schedule")} />}

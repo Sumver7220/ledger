@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expect, type Page } from "@playwright/test";
 import { testEndpointAt } from "../../shared/http";
 import { Given, Then, When } from "../support/fixtures";
-import { expandEntryDetails, selectMantineDate, selectMantineOption } from "../support/mantine-controls";
+import { expandEntryDetails, selectMantineDate } from "../support/mantine-controls";
 import { categoryFromPath, categoryIdOf, expenseCategories, type SettingsCategory } from "../support/categories";
 import { apiRequestCount, settle } from "../support/wait";
 import type { FrontendWorld } from "../support/world";
@@ -62,11 +62,7 @@ When(
     const page = await world.pageFor(userName);
     const form = page.locator('[aria-label="記一筆"]');
     await form.waitFor({ state: "visible" });
-    await expandEntryDetails(form);
-    const category = form.getByRole("combobox", { name: "大類", exact: true });
-    await category.click();
-    await category.waitFor({ state: "visible" });
-    await page.getByRole("option").first().waitFor({ state: "visible" });
+    await form.getByRole("radiogroup", { name: "分類", exact: true }).waitFor({ state: "visible" });
   },
 );
 
@@ -690,8 +686,9 @@ Then(
     const expectedNames = categoryList.split("、").map((name) => name.trim()).filter(Boolean);
     assert.ok(expectedNames.length > 0, "分類清單不可為空");
 
-    await world.page.getByRole("option").first().waitFor({ state: "visible" });
-    const visibleNames = (await world.page.getByRole("option").allTextContents())
+    const grid = world.page.locator('[aria-label="記一筆"]').getByRole("radiogroup", { name: "分類", exact: true });
+    await grid.waitFor({ state: "visible" });
+    const visibleNames = (await grid.getByRole("radio").allTextContents())
       .map((name) => name.trim())
       .filter((name) => name !== "" && name !== "選擇分類");
     assert.deepEqual(
@@ -1243,13 +1240,14 @@ Then("明細頁沒有商家", async ({ world }: { world: FrontendWorld }) => {
 // ───────────── 兩層分類（收支/dsl.md「兩層分類」） ─────────────
 
 const entryForm = (page: Page) => page.locator('[aria-label="記一筆"]');
-const groupSelect = (page: Page) => entryForm(page).getByRole("combobox", { name: "大類", exact: true });
-const subcategorySelect = (page: Page) => entryForm(page).getByRole("combobox", { name: "子類別", exact: true });
+// 記一筆的分類是圖示格子：大類一排格子，大類有子類別時下方出現子類別按鈕。
+const categoryGrid = (page: Page) => entryForm(page).getByRole("radiogroup", { name: "分類", exact: true });
+const groupTile = (page: Page, group: string) => categoryGrid(page).getByRole("radio", { name: group, exact: true });
+const subcategoryGroup = (page: Page) => entryForm(page).getByRole("radiogroup", { name: /的子類別$/ });
 
 async function pickCategory(page: Page, group: string, child?: string) {
-  await expandEntryDetails(entryForm(page));
-  await selectMantineOption(page, groupSelect(page), group);
-  if (child) await selectMantineOption(page, subcategorySelect(page), child);
+  await groupTile(page, group).click();
+  if (child) await subcategoryGroup(page).getByRole("radio", { name: child, exact: true }).click();
 }
 
 async function saveEntry(world: FrontendWorld, userName: string, title: string, amount: number, group: string, child?: string) {
@@ -1308,15 +1306,14 @@ When(
     world.currentUserName = userName;
     const page = await world.pageFor(userName);
     await pickCategory(page, group, child);
-    await selectMantineOption(page, groupSelect(page), nextGroup);
+    await groupTile(page, nextGroup).click();
   },
 );
 
 When('{string} 展開記帳表單的分類欄位', async ({ world }: { world: FrontendWorld }, userName: string) => {
   world.currentUserName = userName;
   const page = await world.pageFor(userName);
-  await expandEntryDetails(entryForm(page));
-  await groupSelect(page).waitFor({ state: "visible" });
+  await categoryGrid(page).waitFor({ state: "visible" });
 });
 
 Then('{string} 的明細頁顯示分類 {string}', async ({ world }: { world: FrontendWorld }, title: string, path: string) => {
@@ -1335,19 +1332,19 @@ Then('{string} 的明細頁顯示分類 {string}', async ({ world }: { world: Fr
 });
 
 Then('記帳表單的大類是 {string}，沒有子類別選單', async ({ world }: { world: FrontendWorld }, group: string) => {
-  await expect(groupSelect(world.page)).toHaveValue(group);
-  await expect(subcategorySelect(world.page)).toHaveCount(0);
+  await expect(groupTile(world.page, group)).toHaveAttribute("aria-checked", "true");
+  await expect(subcategoryGroup(world.page)).toHaveCount(0);
 });
 
 Then('記帳表單的大類是 {string}、子類別是 {string}', async ({ world }: { world: FrontendWorld }, group: string, child: string) => {
-  await expect(groupSelect(world.page)).toHaveValue(group);
-  await expect(subcategorySelect(world.page)).toHaveValue(child);
+  await expect(groupTile(world.page, group)).toHaveAttribute("aria-checked", "true");
+  await expect(subcategoryGroup(world.page).getByRole("radio", { name: child, exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
 When('{string} 把分類改為大類 {string}、子類別 {string} 並儲存', async ({ world }: { world: FrontendWorld }, userName: string, group: string, child: string) => {
   const body = await saveDetailEdit(world, userName, async (page) => {
-    await selectMantineOption(page, page.getByRole("combobox", { name: "大類", exact: true }), group);
-    await selectMantineOption(page, page.getByRole("combobox", { name: "子類別", exact: true }), child);
+    await page.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio", { name: group, exact: true }).click();
+    await page.getByRole("radiogroup", { name: `${group}的子類別`, exact: true }).getByRole("radio", { name: child, exact: true }).click();
   });
   assert.deepEqual(body, { categoryId: await categoryIdOf(world, group, child) }, "應只送出改成子類別的分類");
 });

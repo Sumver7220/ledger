@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { prisma } from "@/server/db/prisma";
@@ -11,6 +12,7 @@ const versionFrom = (request: Request) => Number(request.headers.get("if-match")
 
 export const PATCH = withLedger(async (request, context, { params }: RouteContext) => {
   const { debtId, settlementId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, debtId });
   const version = versionFrom(request);
   if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
   const parsed = schema.safeParse(await request.json().catch(() => null));
@@ -37,6 +39,7 @@ export const PATCH = withLedger(async (request, context, { params }: RouteContex
 
 export const DELETE = withLedger(async (request, context, { params }: RouteContext) => {
   const { debtId, settlementId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, debtId });
   const version = versionFrom(request);
   if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
   const result = await prisma.$transaction(async (tx) => {

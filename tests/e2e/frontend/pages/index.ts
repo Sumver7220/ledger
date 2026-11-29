@@ -8,6 +8,7 @@ export const PAGE_PATHS: Record<string, string> = {
   分析: "/analysis",
   固定與分期: "/scheduled",
   帳單對帳: "/reconcile",
+  旅行: "/trips",
   設定: "/settings",
 };
 

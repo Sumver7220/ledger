@@ -154,8 +154,7 @@ async function fillAndSaveWithoutSchedule(world: FrontendWorld, userName: string
   const form = new ScheduledPage(page).createForm("固定支出");
   await form.getByRole("textbox", { name: "名稱", exact: true }).fill(name);
   await form.getByRole("textbox", { name: "每期預計金額", exact: true }).fill(amount.replaceAll(",", ""));
-  await form.getByRole("combobox", { name: "大類", exact: true }).click();
-  await page.getByRole("option").first().click();
+  await form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio").first().click();
   await form.getByLabel(/付款來源/).click();
   await page.getByRole("option").first().click();
   let posts = 0;

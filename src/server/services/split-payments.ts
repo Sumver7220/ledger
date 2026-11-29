@@ -17,6 +17,7 @@ export type CreateSplitPaymentInput = {
   paymentMethod: "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other" | null;
   paymentSourceId: string;
   paymentSourceName: string;
+  merchant?: string;
   note?: string;
 };
 
@@ -33,6 +34,7 @@ export async function createSplitPayment(ledgerId: string, input: CreateSplitPay
       paymentMethod: input.paymentMethod,
       paymentSourceId: input.paymentSourceId,
       note: input.note,
+      merchant: input.merchant || null,
       amount: input.selfShare,
       paymentTotal: input.paymentTotal,
       createdVia: "web",

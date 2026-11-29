@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { deleteTransaction, updateTransaction } from "@/server/services/transactions";
@@ -28,6 +29,7 @@ export const GET = withLedger(async (request, context, { params }: RouteContext)
 
 export const PATCH = withLedger(async (request, context, { params }: RouteContext) => {
   const { transactionId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, transactionId });
   const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
   if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
   const parsed = editSchema.safeParse(await request.json().catch(() => null));
@@ -37,6 +39,7 @@ export const PATCH = withLedger(async (request, context, { params }: RouteContex
 
 export const DELETE = withLedger(async (request, context, { params }: RouteContext) => {
   const { transactionId } = await params;
+  await assertNotTripManaged({ ledgerId: context.ledger.id, transactionId });
   if (!z.string().uuid().safeParse(transactionId).success) return jsonError(422, "TARGET_REQUIRED", "未指定目標紀錄");
   const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
   if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");

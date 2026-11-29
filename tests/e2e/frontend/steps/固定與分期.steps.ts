@@ -627,8 +627,7 @@ When(
     const form = new ScheduledPage(page).createForm("固定支出");
     await form.getByRole("textbox", { name: "名稱", exact: true }).fill(planName);
     await form.getByRole("textbox", { name: "每期預計金額", exact: true }).fill(String(amount));
-    await form.getByRole("combobox", { name: "大類", exact: true }).click();
-    await page.getByRole("option").first().click();
+    await form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio").first().click();
     await form.getByLabel(/付款來源/).click();
     await page.getByRole("option").first().click();
     await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: "1 日", exact: true }).click();
@@ -691,8 +690,8 @@ When(
     const form = new ScheduledPage(page).createForm("固定支出");
     await form.getByRole("textbox", { name: "名稱", exact: true }).fill(planName);
     await form.getByRole("textbox", { name: "每期預計金額", exact: true }).fill(String(amount));
-    await selectMantineOption(page, form.getByRole("combobox", { name: "大類", exact: true }), group);
-    await selectMantineOption(page, form.getByRole("combobox", { name: "子類別", exact: true }), child);
+    await form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio", { name: group, exact: true }).click();
+    await form.getByRole("radiogroup", { name: `${group}的子類別`, exact: true }).getByRole("radio", { name: child, exact: true }).click();
     await form.getByLabel(/付款來源/).click();
     await page.getByRole("option").first().click();
     await form.getByRole("group", { name: "每月扣款日", exact: true }).getByRole("button", { name: "1 日", exact: true }).click();

@@ -1,0 +1,513 @@
+# 旅行：建立者記錄旅行支出，系統把兩人各自的那一份記進各自帳本並產生往來款；旅行頁統計與結算。
+TripCategory:
+  type: string
+  description: 旅行分類，固定六個。
+  enum:
+    - food
+    - transport
+    - lodging
+    - shopping
+    - tickets
+    - other
+  x-enum-descriptions:
+    food: 餐飲
+    transport: 交通
+    lodging: 住宿
+    shopping: 購物
+    tickets: 門票
+    other: 其他
+TripPaymentMethod:
+  type: string
+  description: |
+    `card` 刷卡：必填 `foreignAmount` 與 `twdAmount`（帳單上的台幣）。
+    `cash` 現金：只填 `foreignAmount`，台幣由現金匯率換算；付款的人必須是建立者。
+    `twd` 台幣：只填 `twdAmount`。
+  enum:
+    - card
+    - cash
+    - twd
+TripParty:
+  type: string
+  description: 旅行中的人：`owner` 建立者、`companion` 同行的人。
+  enum:
+    - owner
+    - companion
+TripSplit:
+  type: string
+  description: 怎麼分：`equal` 平分（沒付錢的人負擔 ⌊台幣/2⌋）、`owner` 建立者的、`companion` 同行的人的。
+  enum:
+    - equal
+    - owner
+    - companion
+ForeignAmount:
+  type: string
+  description: 外幣金額，十進位字串，大於 0、最多兩位小數，例如 `"12.5"`。
+  pattern: ^\d+(\.\d{1,2})?$
+TripMembership:
+  type: string
+  description: 同行的人的狀態：`none` 未邀請、`invited` 等待回覆、`joined` 已加入。
+  enum:
+    - none
+    - invited
+    - joined
+TripCategoryMappingItem:
+  type: object
+  required:
+    - tripCategory
+    - category
+  properties:
+    tripCategory:
+      $ref: '#/TripCategory'
+    category:
+      $ref: ./shared.yaml#/CategoryRef
+TripCategoryMappingInput:
+  type: object
+  required:
+    - tripCategory
+    - categoryId
+  properties:
+    tripCategory:
+      $ref: '#/TripCategory'
+    categoryId:
+      type: string
+      format: uuid
+TripPerson:
+  type: object
+  required:
+    - role
+    - name
+  properties:
+    role:
+      $ref: '#/TripParty'
+    name:
+      type: string
+      description: 建立者為帳號名稱；同行的人為建立者帳本中該對象的名稱。
+TripExchange:
+  type: object
+  required:
+    - exchangeId
+    - exchangedOn
+    - twdAmount
+    - foreignAmount
+    - version
+  properties:
+    exchangeId:
+      type: string
+      format: uuid
+    exchangedOn:
+      $ref: ./shared.yaml#/Date
+    twdAmount:
+      $ref: ./shared.yaml#/Amount
+    foreignAmount:
+      $ref: '#/ForeignAmount'
+    version:
+      $ref: ./shared.yaml#/Version
+TripExchangeInput:
+  type: object
+  required:
+    - exchangedOn
+    - twdAmount
+    - foreignAmount
+  properties:
+    exchangedOn:
+      $ref: ./shared.yaml#/Date
+    twdAmount:
+      $ref: ./shared.yaml#/Amount
+    foreignAmount:
+      $ref: '#/ForeignAmount'
+TripExpense:
+  type: object
+  required:
+    - expenseId
+    - spentOn
+    - title
+    - tripCategory
+    - method
+    - foreignAmount
+    - twdAmount
+    - payer
+    - split
+    - shares
+    - merchant
+    - paymentSource
+    - note
+    - version
+  properties:
+    expenseId:
+      type: string
+      format: uuid
+    spentOn:
+      $ref: ./shared.yaml#/Date
+    title:
+      type: string
+      maxLength: 120
+    tripCategory:
+      $ref: '#/TripCategory'
+    method:
+      $ref: '#/TripPaymentMethod'
+    foreignAmount:
+      allOf:
+        - $ref: '#/ForeignAmount'
+      nullable: true
+      description: 台幣付款時為 null。
+    twdAmount:
+      allOf:
+        - $ref: ./shared.yaml#/Amount
+      description: 入帳的台幣。現金為依目前現金匯率換算的值，換匯變動時重算。
+    payer:
+      $ref: '#/TripParty'
+    split:
+      $ref: '#/TripSplit'
+    shares:
+      type: object
+      description: 各自負擔的台幣，合計 = twdAmount。
+      required:
+        - owner
+        - companion
+      properties:
+        owner:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        companion:
+          $ref: ./shared.yaml#/NonNegativeAmount
+    merchant:
+      type: string
+      nullable: true
+      maxLength: 120
+      description: 商家；同步到兩邊帳本的紀錄。
+    paymentSource:
+      allOf:
+        - $ref: ./shared.yaml#/PaymentSourceRef
+      nullable: true
+      description: 建立者付款時為建立者帳本的付款來源（現金為旅行的現金付款來源）；同行的人付款時為 null（同行的人帳本用其預設付款來源，不對建立者公開）。
+    note:
+      type: string
+      nullable: true
+      maxLength: 500
+    version:
+      $ref: ./shared.yaml#/Version
+TripExpenseInput:
+  type: object
+  required:
+    - spentOn
+    - title
+    - tripCategory
+    - method
+    - payer
+    - split
+  properties:
+    spentOn:
+      $ref: ./shared.yaml#/Date
+    title:
+      type: string
+      maxLength: 120
+    tripCategory:
+      $ref: '#/TripCategory'
+    method:
+      $ref: '#/TripPaymentMethod'
+    foreignAmount:
+      $ref: '#/ForeignAmount'
+    twdAmount:
+      $ref: ./shared.yaml#/Amount
+    payer:
+      $ref: '#/TripParty'
+    split:
+      $ref: '#/TripSplit'
+    paymentSourceId:
+      type: string
+      format: uuid
+      description: 建立者付款且不是現金時必填，建立者帳本中可用的付款來源。其他情況忽略。
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家（選填）；空白表示沒有商家。
+    note:
+      type: string
+      maxLength: 500
+TripBalance:
+  type: object
+  description: 兩邊這趟旅行往來的未結清差額；為 0 時 `amount` = 0，`from`、`to` 為 null。
+  required:
+    - from
+    - to
+    - amount
+  properties:
+    from:
+      allOf:
+        - $ref: '#/TripParty'
+      nullable: true
+    to:
+      allOf:
+        - $ref: '#/TripParty'
+      nullable: true
+    amount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+TripSummary:
+  type: object
+  required:
+    - totals
+    - shares
+    - byCategory
+    - byDay
+    - cash
+    - balance
+  properties:
+    totals:
+      type: object
+      required:
+        - twd
+        - foreign
+      properties:
+        twd:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        foreign:
+          type: string
+          description: 刷卡與現金的外幣合計，十進位字串。
+    shares:
+      type: object
+      required:
+        - owner
+        - companion
+      properties:
+        owner:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        companion:
+          $ref: ./shared.yaml#/NonNegativeAmount
+    byCategory:
+      type: array
+      description: 有支出的旅行分類，依台幣由大到小。
+      items:
+        type: object
+        required:
+          - tripCategory
+          - twd
+        properties:
+          tripCategory:
+            $ref: '#/TripCategory'
+          twd:
+            $ref: ./shared.yaml#/Amount
+    byDay:
+      type: array
+      description: 有支出的日期，依日期由早到晚。早於旅行開始日的支出合併成一列「出發前」（`date` 為 null），排在最前面；旅行期間與之後的支出各依日期列出。
+      items:
+        type: object
+        required:
+          - date
+          - twd
+        properties:
+          date:
+            allOf:
+              - $ref: ./shared.yaml#/Date
+            nullable: true
+            description: null 表示出發前（早於 `startDate`）的合計。
+          twd:
+            $ref: ./shared.yaml#/Amount
+    cash:
+      type: object
+      required:
+        - exchangedForeign
+        - exchangedTwd
+        - rate
+        - spentForeign
+        - remainingForeign
+      properties:
+        exchangedForeign:
+          type: string
+        exchangedTwd:
+          $ref: ./shared.yaml#/NonNegativeAmount
+        rate:
+          type: string
+          nullable: true
+          description: 現金匯率，四捨五入到小數四位；沒有換匯時為 null。
+        spentForeign:
+          type: string
+        remainingForeign:
+          type: string
+          description: 換到外幣 − 已花外幣，可能為負（花的比記下的換匯多）。只顯示，不產生往來。
+    balance:
+      $ref: '#/TripBalance'
+TripListItem:
+  type: object
+  required:
+    - tripId
+    - name
+    - startDate
+    - endDate
+    - currency
+    - viewerRole
+    - owner
+    - companion
+    - totalTwd
+    - settledOn
+  properties:
+    tripId:
+      type: string
+      format: uuid
+    name:
+      type: string
+      maxLength: 60
+    startDate:
+      $ref: ./shared.yaml#/Date
+    endDate:
+      $ref: ./shared.yaml#/Date
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    viewerRole:
+      $ref: '#/TripParty'
+    owner:
+      $ref: '#/TripPerson'
+    companion:
+      allOf:
+        - $ref: '#/TripPerson'
+      description: 含 `membership`。
+      properties:
+        membership:
+          $ref: '#/TripMembership'
+    totalTwd:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    settledOn:
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+TripList:
+  type: object
+  required:
+    - trips
+    - invitations
+  properties:
+    trips:
+      type: array
+      description: 自己建立的與已加入的旅行，依開始日期新到舊。
+      items:
+        $ref: '#/TripListItem'
+    invitations:
+      type: array
+      description: 等待自己回覆的邀請。
+      items:
+        $ref: '#/TripListItem'
+Trip:
+  allOf:
+    - $ref: '#/TripListItem'
+    - type: object
+      required:
+        - cashPaymentSource
+        - myCategoryMapping
+        - exchanges
+        - expenses
+        - summary
+        - version
+      properties:
+        cashPaymentSource:
+          allOf:
+            - $ref: ./shared.yaml#/PaymentSourceRef
+          nullable: true
+          description: 只回給建立者；同行的人看到 null。
+        myCategoryMapping:
+          type: array
+          description: 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。對應的分類可以是大類或子類別（`category.parentName` 為大類名稱）。
+          items:
+            $ref: '#/TripCategoryMappingItem'
+        exchanges:
+          type: array
+          description: 依日期排列。
+          items:
+            $ref: '#/TripExchange'
+        expenses:
+          type: array
+          description: 依日期新到舊、同日依建立新到舊。
+          items:
+            $ref: '#/TripExpense'
+        summary:
+          $ref: '#/TripSummary'
+        version:
+          $ref: ./shared.yaml#/Version
+CreateTripRequest:
+  type: object
+  required:
+    - name
+    - startDate
+    - endDate
+    - currency
+    - companion
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+    startDate:
+      $ref: ./shared.yaml#/Date
+    endDate:
+      $ref: ./shared.yaml#/Date
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    companion:
+      $ref: ./shared.yaml#/CounterpartyInput
+    cashPaymentSourceId:
+      type: string
+      format: uuid
+      description: 省略時用帳本中第一個未封存、類型為現金的付款來源；都沒有時為 null，記第一筆現金支出前要設定。
+EditTripRequest:
+  type: object
+  description: 只送要改的欄位。同行的人不能更換。
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+    startDate:
+      $ref: ./shared.yaml#/Date
+    endDate:
+      $ref: ./shared.yaml#/Date
+    cashPaymentSourceId:
+      type: string
+      format: uuid
+CategoryMappingRequest:
+  type: object
+  required:
+    - items
+  properties:
+    items:
+      type: array
+      description: 要改的旅行分類；未列出的維持原值。
+      minItems: 1
+      items:
+        $ref: '#/TripCategoryMappingInput'
+AcceptTripInvitationRequest:
+  type: object
+  required:
+    - counterparty
+  properties:
+    counterparty:
+      allOf:
+        - $ref: ./shared.yaml#/CounterpartyInput
+      description: 自己帳本中代表建立者的對象。
+    categoryMapping:
+      type: array
+      description: 省略的旅行分類對應到同名支出分類，沒有同名時用記帳預設分類。
+      items:
+        $ref: '#/TripCategoryMappingInput'
+SettleTripRequest:
+  type: object
+  required:
+    - settledOn
+  properties:
+    settledOn:
+      $ref: ./shared.yaml#/Date
+TripRef:
+  type: object
+  description: 收支紀錄所屬的旅行。
+  required:
+    - tripId
+    - name
+    - expenseId
+  properties:
+    tripId:
+      type: string
+      format: uuid
+    name:
+      type: string
+    expenseId:
+      type: string
+      format: uuid
+      description: 產生這筆紀錄的旅行支出；「到旅行中修改」用來直接打開它的修改表單。
