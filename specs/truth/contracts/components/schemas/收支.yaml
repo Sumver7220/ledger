@@ -35,7 +35,7 @@ RecordTransactionRequest:
     merchant:
       type: string
       maxLength: 120
-      description: 商家（選填），例如「全家」。只有一般收入與一般支出有商家。
+      description: 商家（選填），例如「全家」。一般收支、代墊付款與他人代付都可以有商家。
     note:
       type: string
       maxLength: 500
@@ -48,7 +48,7 @@ EditTransactionRequest:
     - 他人代付：新 amount ≥ 對應往來已歸還金額，否則 409 `AMOUNT_BELOW_REPAID`；成功時往來原始金額同步（FR-033）。
     - kind 只能在 income 與 expense 間切換，且紀錄沒有退款、未連到期、未對帳；否則 409 `KIND_CHANGE_BLOCKED`。切換時 categoryId 必須同時改為新類型的分類。
     - 改記帳日期到別月時，歸屬月份隨之改變。
-    - merchant 送 null 或空字串表示清除商家。代墊付款與他人代付沒有商家，帶 merchant 時 422 `VALIDATION_FAILED`。
+    - merchant 送 null 或空字串表示清除商家；一般收支、代墊付款與他人代付都可以改。
   minProperties: 1
   properties:
     kind:
@@ -132,6 +132,10 @@ RecordSplitPaymentRequest:
     paymentSourceId:
       type: string
       format: uuid
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家（選填），例如「添好運」。
     note:
       type: string
       maxLength: 500
@@ -193,6 +197,10 @@ RecordPaidByOtherRequest:
       type: string
       format: uuid
       description: 支出分類；省略時帶入預設值。
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家（選填），例如「添好運」。
     note:
       type: string
       maxLength: 500

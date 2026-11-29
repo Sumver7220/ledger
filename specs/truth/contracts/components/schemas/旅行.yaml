@@ -128,6 +128,7 @@ TripExpense:
     - payer
     - split
     - shares
+    - merchant
     - paymentSource
     - note
     - version
@@ -168,6 +169,11 @@ TripExpense:
           $ref: ./shared.yaml#/NonNegativeAmount
         companion:
           $ref: ./shared.yaml#/NonNegativeAmount
+    merchant:
+      type: string
+      nullable: true
+      maxLength: 120
+      description: 商家；同步到兩邊帳本的紀錄。
     paymentSource:
       allOf:
         - $ref: ./shared.yaml#/PaymentSourceRef
@@ -210,6 +216,10 @@ TripExpenseInput:
       type: string
       format: uuid
       description: 建立者付款且不是現金時必填，建立者帳本中可用的付款來源。其他情況忽略。
+    merchant:
+      type: string
+      maxLength: 120
+      description: 商家（選填）；空白表示沒有商家。
     note:
       type: string
       maxLength: 500
@@ -394,7 +404,7 @@ Trip:
           description: 只回給建立者；同行的人看到 null。
         myCategoryMapping:
           type: array
-          description: 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。
+          description: 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。對應的分類可以是大類或子類別（`category.parentName` 為大類名稱）。
           items:
             $ref: '#/TripCategoryMappingItem'
         exchanges:

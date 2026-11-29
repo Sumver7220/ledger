@@ -182,7 +182,7 @@ TransactionSummary:
     merchant:
       type: string
       nullable: true
-      description: 商家；沒有填或不是一般收支時為 null。
+      description: 商家；沒有填時為 null。
     category:
       type: object
       allOf:
@@ -811,7 +811,7 @@ Transaction:
     merchant:
       type: string
       nullable: true
-      description: 商家；沒有填或不是一般收支時為 null。
+      description: 商家；沒有填時為 null。
     category:
       type: object
       allOf:
