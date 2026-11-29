@@ -47,7 +47,7 @@ export function foreign(currency: string, amount: string | number) {
   const value = Number(amount);
   const text = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(Math.abs(value));
   const symbol = SYMBOLS[currency];
-  return `${value < 0 ? "−" : ""}${symbol ?? `${currency} `}${text}`;
+  return `${value < 0 ? "−" : ""}${symbol ?? currency} ${text}`;
 }
 
 export const partyName = (trip: Trip, party: TripParty) => (party === "owner" ? trip.owner.name : trip.companion.name);

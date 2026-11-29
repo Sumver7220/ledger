@@ -213,7 +213,8 @@ Then("旅行支出表單的 {string} 固定為 {string}", async ({ world }: { wo
 
 Then("旅行頁的統計顯示：", async ({ world }: { world: FrontendWorld }, table: DataTable) => {
   const page = await activePage(world);
-  const stats = page.getByRole("region", { name: "旅行統計" });
+  // 統計列與結算票根都在主內容裡。
+  const stats = page.getByRole("main");
   for (const row of table.hashes()) {
     const item = row["項目"], value = row["值"];
     const cell = stats.locator(`[data-stat="${item}"]`);
@@ -232,7 +233,8 @@ Then("旅行頁的支出清單第一列是 {string}，顯示 {string}", async ({
   const page = await activePage(world);
   const first = page.getByRole("region", { name: "支出" }).locator("li[data-expense]").first();
   await expect(first).toHaveAttribute("data-expense", title);
-  await expectText(first, summary);
+  // 摘要各段（外幣 · 台幣 · 怎麼分）都出現在該列；台幣金額另放在右側。
+  for (const part of summary.split("·")) await expectText(first, part);
 });
 
 Then("明細顯示 {string}", async ({ world }: { world: FrontendWorld }, text: string) => {

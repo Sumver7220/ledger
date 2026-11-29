@@ -7,8 +7,8 @@ import { Button, Menu, Modal, TextInput } from "@mantine/core";
 import { ChevronLeft, Ellipsis, Plus } from "lucide-react";
 import { CategoryTile } from "@/components/category-tile";
 import { LedgerEmpty } from "@/components/ledger-empty";
-import { ntd, taipeiToday } from "@/lib/format";
-import { expenseSummary, foreign, monthDay, partyName, tripCategoryLabel, tripMethodLabel, type Trip, type TripCategory, type TripExpense } from "@/lib/trip-format";
+import { ntd, plainAmount, taipeiToday } from "@/lib/format";
+import { foreign, monthDay, partyName, splitLabel, tripCategoryLabel, tripMethodLabel, type Trip, type TripCategory, type TripExpense } from "@/lib/trip-format";
 import { TripExchangeForm, TripExpenseForm } from "./trip-expense-form";
 import { InvitationPanel, MappingFields, useExpenseCategories } from "./invitation-panel";
 
@@ -109,17 +109,23 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
     method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body),
   });
 
+  // 畫面上用「你」稱呼看的人自己；確認面板與統計的權威文字仍用名字。
+  const viewerName = (party: "owner" | "companion") => (party === trip.viewerRole ? "你" : partyName(trip, party));
+  const owes = balance.amount > 0 && balance.from && balance.to;
+  const ticketLine = owes ? `${viewerName(balance.from!)}要給${viewerName(balance.to!)}` : "兩邊互不相欠";
+  const categoryRows = summary.byCategory.map((item, index) => ({ key: item.tripCategory, label: tripCategoryLabel(item.tripCategory), twd: item.twd, top: index === 0, max: maxCategory }));
+  const dayRows = summary.byDay.map((item) => ({ key: item.date ?? "before", label: dayLabel(item.date), twd: item.twd, top: item.twd === maxDay, max: maxDay }));
+  const lastExchange = trip.exchanges[trip.exchanges.length - 1];
+
   return <main id="main-content" tabIndex={-1} className="page-wrap trip-page">
     <div className="page-heading trip-heading">
-      <div>
+      <div className="trip-heading-text">
         <Link className="debt-back-link" href="/trips"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />旅行</Link>
-        <div className="trip-title-row">
-          <h1>{trip.name}</h1>
-          <span className="trip-chip">{monthDay(trip.startDate)} – {monthDay(trip.endDate)} · {trip.currency}</span>
-          {settled && trip.settledOn && <span className="trip-chip trip-chip-done">已結清 {monthDay(trip.settledOn)}</span>}
-          {!settled && isOwner && membership === "invited" && <span className="trip-chip trip-chip-wait">等待 {trip.companion.name} 加入</span>}
-          {!isOwner && <span className="trip-chip">{trip.owner.name} 記帳</span>}
-        </div>
+        <h1>{trip.name}</h1>
+        <p className="trip-heading-meta">
+          {monthDay(trip.startDate)} – {monthDay(trip.endDate)} · {trip.currency} · {isOwner ? `和 ${trip.companion.name}` : `${trip.owner.name} 記帳`}
+          {!settled && isOwner && membership === "invited" ? ` · 等待 ${trip.companion.name} 加入` : ""}
+        </p>
       </div>
       <div className="trip-actions">
         {editable && <Button type="button" variant="default" onClick={() => setSheet({ kind: "exchange", exchange: null })}>記換匯</Button>}
@@ -140,72 +146,72 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
     {actionError && !sheet && <p className="form-error" role="alert">{actionError}</p>}
 
     {isOwner && membership === "none" && partnerReady && <section className="panel trip-invite-banner" aria-label="邀請同行的人">
-      <p><strong>邀請 {trip.companion.name} 一起記帳</strong><small>對方加入後，旅行裡的每一筆都會把對方的那一份記進對方的帳本。</small></p>
-      {<Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/invitation`, { method: "POST" }, `已邀請 ${trip.companion.name}`)}>邀請</Button>}
+      <p><strong>邀請 {trip.companion.name} 一起記帳</strong><small>加入後，每一筆裡對方的那一份會記進對方的帳本</small></p>
+      <Button type="button" variant="default" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/invitation`, { method: "POST" }, `已邀請 ${trip.companion.name}`)}>邀請</Button>
     </section>}
     {!isOwner && membership === "invited" && <section className="panel trip-invite-banner" aria-label="旅行邀請">
-      <p><strong>{trip.owner.name} 邀請你加入這趟旅行</strong><small>加入後，你的那一份會記進你的帳本。</small></p>
-      <Button type="button" variant="light" color="ledger" onClick={() => setSheet({ kind: "invitation" })}>查看邀請</Button>
+      <p><strong>{trip.owner.name} 邀請你加入這趟旅行</strong><small>加入後，你的那一份會記進你的帳本</small></p>
+      <Button type="button" variant="default" onClick={() => setSheet({ kind: "invitation" })}>查看邀請</Button>
     </section>}
 
-    <section className="card-row trip-top-row" aria-label="旅行統計">
-      <div className="panel trip-total-card" style={{ ["--grow" as string]: 3, ["--basis" as string]: "420px" }}>
-        <span className="trip-label">這趟總共</span>
-        <strong className="trip-big-number" data-stat="總花費">{ntd(summary.totals.twd)}</strong>
-        <span className="trip-muted">其中外幣 {foreign(trip.currency, summary.totals.foreign)} · {trip.expenses.length} 筆</span>
-        <div className="page-fill" />
-        <div className="trip-share-bar" aria-hidden="true">
-          <span style={{ flexGrow: shareTotal ? summary.shares.owner : 1 }} />
-          <span style={{ flexGrow: shareTotal ? summary.shares.companion : 1 }} />
+    <div className="trip-layout">
+      <section className="panel trip-stats" aria-label="旅行統計">
+        <div className="trip-stat">
+          <span className="trip-stat-label">總共</span>
+          <strong className="trip-stat-value" data-stat="總花費">{ntd(summary.totals.twd)}</strong>
+          <span className="trip-stat-meta">{trip.expenses.length} 筆 · 外幣 {foreign(trip.currency, summary.totals.foreign)}</span>
         </div>
-        <div className="trip-share-legend">
-          <span data-stat={`${trip.owner.name}負擔`}><i aria-hidden="true" />{trip.owner.name}負擔 {ntd(summary.shares.owner)}</span>
-          <span data-stat={`${trip.companion.name}負擔`}><i aria-hidden="true" />{trip.companion.name}負擔 {ntd(summary.shares.companion)}</span>
+        <div className="trip-stat">
+          <span className="trip-stat-label">各自負擔</span>
+          <div className="trip-share-pair">
+            <span data-stat={`${trip.owner.name}負擔`}><small>{viewerName("owner")}</small>{ntd(summary.shares.owner)}</span>
+            <span data-stat={`${trip.companion.name}負擔`}><small>{viewerName("companion")}</small>{ntd(summary.shares.companion)}</span>
+          </div>
+          <div className="trip-share-bar" aria-hidden="true">
+            <span style={{ flexGrow: shareTotal ? summary.shares.owner : 1 }} />
+            <span style={{ flexGrow: shareTotal ? summary.shares.companion : 1 }} />
+          </div>
         </div>
-      </div>
+        <div className="trip-stat">
+          <span className="trip-stat-label">現金還剩</span>
+          <strong className="trip-stat-value">{foreign(trip.currency, summary.cash.remainingForeign)}</strong>
+          <span className="trip-stat-meta">
+            {lastExchange ? <>換 {foreign(trip.currency, summary.cash.exchangedForeign)}{summary.cash.rate ? ` · 匯率 ${Number(summary.cash.rate)}` : ""}</> : "還沒記換匯"}
+            {editable && lastExchange && <> · <button type="button" className="trip-text-button" aria-label={`修改 ${monthDay(lastExchange.exchangedOn)} 的換匯`} onClick={() => setSheet({ kind: "exchange", exchange: lastExchange })}>修改換匯</button></>}
+          </span>
+        </div>
+      </section>
 
-      <div className={`panel trip-balance-card${settled ? " is-settled" : ""}`} style={{ ["--grow" as string]: 2 }}>
-        <span className="trip-label">{settled && trip.settledOn ? `已結清 ${monthDay(trip.settledOn)}` : "還沒結清"}</span>
-        <strong className="trip-balance-who">{balanceText}</strong>
-        <strong className="trip-big-number" data-stat="結算" data-text={balance.amount > 0 ? `${balanceText} ${ntd(balance.amount)}` : balanceText}>{ntd(balance.amount)}</strong>
-        <span className="trip-muted">{settled ? "兩邊帳本的往來已一起結清" : "兩邊帳本的往來會一起結清"}</span>
-        <div className="page-fill" />
-        {isOwner && !settled && <Button type="button" className="trip-settle-button" onClick={() => { setSettleOn(taipeiToday()); setActionError(""); setSheet({ kind: "settle" }); }}>結清</Button>}
-        {isOwner && settled && <Button type="button" variant="default" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, { method: "DELETE" }, "已取消結清，兩邊的往來回到未結清")}>取消結清</Button>}
-      </div>
+      <section className={`trip-ticket${settled ? " is-settled" : ""}`} aria-label="結算">
+        <div className="trip-ticket-top">
+          <span className="trip-stat-label">{settled && trip.settledOn ? `已結清 ${monthDay(trip.settledOn)}` : "結算"}</span>
+          <p className="trip-ticket-line">{ticketLine}</p>
+          <strong className="trip-ticket-amount" data-stat="結算" data-text={balance.amount > 0 ? `${balanceText} ${ntd(balance.amount)}` : balanceText}>{ntd(balance.amount)}</strong>
+        </div>
+        <div className="trip-ticket-tear" aria-hidden="true" />
+        <div className="trip-ticket-bottom">
+          {isOwner && !settled && <Button type="button" className="trip-settle-button" onClick={() => { setSettleOn(taipeiToday()); setActionError(""); setSheet({ kind: "settle" }); }}>結清</Button>}
+          {isOwner && settled && <Button type="button" variant="default" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, { method: "DELETE" }, "已取消結清，兩邊的往來回到未結清")}>取消結清</Button>}
+          <small>{settled ? "兩邊帳本的往來已一起結清" : "兩邊帳本的往來會一起結清"}</small>
+        </div>
+      </section>
 
-      <div className="panel trip-cash-card" style={{ ["--grow" as string]: 2 }}>
-        <div className="trip-card-heading"><span className="trip-label">現金</span>{summary.cash.rate && <span className="trip-muted">匯率 {Number(summary.cash.rate).toFixed(2)}</span>}</div>
-        <span className="trip-label">還剩</span>
-        <strong className="trip-big-number">{foreign(trip.currency, summary.cash.remainingForeign)}</strong>
-        <div className="page-fill" />
-        <dl className="trip-cash-lines">
-          <div><dt>換到</dt><dd>{foreign(trip.currency, summary.cash.exchangedForeign)} · {ntd(summary.cash.exchangedTwd)}</dd></div>
-          <div><dt>花掉</dt><dd>{foreign(trip.currency, summary.cash.spentForeign)}</dd></div>
-        </dl>
-        {trip.exchanges.length > 0 && <ul className="trip-exchange-list">{trip.exchanges.map((exchange) => <li key={exchange.exchangeId}>
-          {editable ? <button type="button" onClick={() => setSheet({ kind: "exchange", exchange })} aria-label={`修改 ${monthDay(exchange.exchangedOn)} 的換匯`}>{monthDay(exchange.exchangedOn)} · {ntd(exchange.twdAmount)} → {foreign(trip.currency, exchange.foreignAmount)}</button>
-            : <span>{monthDay(exchange.exchangedOn)} · {ntd(exchange.twdAmount)} → {foreign(trip.currency, exchange.foreignAmount)}</span>}
-        </li>)}</ul>}
-      </div>
-    </section>
-
-    <section className="card-row trip-bottom-row page-fill">
-      <section className="panel trip-expenses" style={{ ["--grow" as string]: 3, ["--basis" as string]: "480px" }} aria-label="支出">
-        <h2 className="trip-sticky-heading">支出</h2>
-        {trip.expenses.length === 0 && <LedgerEmpty order={3} title="還沒有支出" description={editable ? "按「記一筆」開始記，兩人的那一份會自動分好。" : "記下的支出會顯示在這裡。"} />}
+      <section className="panel trip-expenses" aria-label="支出">
+        <div className="trip-list-heading"><h2>支出</h2><span>{trip.expenses.length} 筆</span></div>
+        {trip.expenses.length === 0 && <LedgerEmpty order={3} title="還沒有支出" description={editable ? "按「記一筆」開始記，兩人的那一份會自動分好" : "記下的支出會顯示在這裡"} />}
         {groups.map((group) => <div key={group.key} className="trip-day-group">
-          <div className="trip-day-heading"><span>{group.label}</span><span>{ntd(group.total)}</span></div>
+          <div className="trip-day-heading"><span>{group.label}</span><span>{plainAmount(group.total)}</span></div>
           <ul className="trip-expense-list">{group.items.map((expense) => {
+            const meta = [tripMethodLabel(expense.method), expense.payer === "companion" ? `${trip.companion.name}付` : null, expense.foreignAmount ? foreign(trip.currency, expense.foreignAmount) : null, splitLabel(trip, expense.split)].filter(Boolean).join(" · ");
             const content = <>
               <CategoryTile names={[tripCategoryLabel(expense.tripCategory)]} />
               <span className="trip-expense-main">
                 <strong>{expense.title}</strong>
-                <small>{tripMethodLabel(expense.method)}{expense.payer === "companion" ? ` · ${trip.companion.name}付` : ""} · <span className="trip-expense-summary">{expenseSummary(trip, expense)}</span></small>
+                <small>{meta}</small>
               </span>
               <span className="trip-expense-amount">
                 <strong>{ntd(expense.twdAmount)}</strong>
-                <small>{trip.companion.name} {ntd(expense.shares.companion)}</small>
+                {expense.shares.companion > 0 && <small>{viewerName("companion")} {plainAmount(expense.shares.companion)}</small>}
               </span>
             </>;
             return <li key={expense.expenseId} data-expense={expense.title}>
@@ -216,28 +222,19 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         </div>)}
       </section>
 
-      <div className="card-stack trip-side" style={{ ["--grow" as string]: 2, ["--basis" as string]: "320px" }}>
-        <section className="panel trip-breakdown" aria-label="分類">
-          <h2>分類</h2>
-          {summary.byCategory.length === 0 && <p className="trip-muted">還沒有支出</p>}
-          {summary.byCategory.map((item) => <div className="trip-bar-row" key={item.tripCategory}>
-            <CategoryTile names={[tripCategoryLabel(item.tripCategory)]} size="sm" />
-            <span className="trip-bar-label">{tripCategoryLabel(item.tripCategory)}</span>
-            <span className="trip-bar-track" aria-hidden="true"><span style={{ width: `${Math.round(item.twd / maxCategory * 100)}%` }} /></span>
-            <span className="trip-bar-value">{ntd(item.twd)}</span>
-          </div>)}
-        </section>
-        <section className="panel trip-breakdown" aria-label="每天">
-          <h2>每天</h2>
-          {summary.byDay.length === 0 && <p className="trip-muted">還沒有支出</p>}
-          <div className="trip-day-bars">{summary.byDay.map((item) => <div className="trip-day-bar" key={item.date ?? "before"}>
-            <span className="trip-day-value">{ntd(item.twd)}</span>
-            <span className={`trip-day-column${item.date === null ? " is-before" : ""}`} style={{ height: `${Math.max(4, Math.round(item.twd / maxDay * 100))}%` }} aria-hidden="true" />
-            <span className="trip-day-label">{item.date === null ? "出發前" : monthDay(item.date)}</span>
-          </div>)}</div>
-        </section>
-      </div>
-    </section>
+      <section className="panel trip-breakdown" aria-label="花在哪">
+        <div className="trip-list-heading"><h2>花在哪</h2><span>新台幣</span></div>
+        {summary.byCategory.length === 0 && <p className="trip-stat-meta">還沒有支出</p>}
+        {[{ title: "分類", rows: categoryRows }, { title: "每天", rows: dayRows }].filter((group) => group.rows.length > 0).map((group) => <div key={group.title}>
+          <h3 className="trip-rank-heading">{group.title}</h3>
+          <ol className="trip-rank">{group.rows.map((row) => <li key={row.key}>
+            <span className="trip-rank-label">{row.label}</span>
+            <span className="trip-rank-track" aria-hidden="true"><span className={row.top ? "is-top" : undefined} style={{ width: `${Math.max(2, Math.round(row.twd / row.max * 100))}%` }} /></span>
+            <span className="trip-rank-value">{plainAmount(row.twd)}</span>
+          </li>)}</ol>
+        </div>)}
+      </section>
+    </div>
 
     <Modal opened={sheet?.kind === "expense"} onClose={() => setSheet(null)} title={sheet?.kind === "expense" && sheet.expense ? `修改「${sheet.expense.title}」` : "記一筆"}>
       {sheet?.kind === "expense" && <TripExpenseForm key={sheet.expense?.expenseId ?? "new"} trip={trip} expense={sheet.expense} sources={sources} defaultSourceId={defaultSourceId}
