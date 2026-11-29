@@ -258,3 +258,35 @@ Then("邀請面板的往來對象預設為新對象 {string}", async ({ world }:
 Then("確認面板說明 {string}", async ({ world }: { world: FrontendWorld }, text: string) => {
   await expectText((await activePage(world)).getByRole("dialog"), text);
 });
+
+async function openMapping(page: Page) {
+  await page.getByRole("button", { name: "更多旅行操作" }).click();
+  await page.getByRole("menuitem", { name: "我的分類對應" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("group", { name: "記到你的哪個分類" }).waitFor({ state: "visible" });
+  return dialog;
+}
+
+When("{string} 把旅行分類 {string} 對應到 {string} › {string}", async ({ world }: { world: FrontendWorld }, userName: string, tripCategory: string, group: string, child: string) => {
+  const page = await world.pageFor(userName);
+  world.memo.partnerActor = userName;
+  const dialog = await openMapping(page);
+  await dialog.getByLabel(`${tripCategory}對應的大類`, { exact: true }).selectOption({ label: group });
+  await dialog.getByLabel(`${tripCategory}對應的子類別`, { exact: true }).selectOption({ label: child });
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().includes("/category-mapping"));
+  await dialog.getByRole("button", { name: "儲存", exact: true }).click();
+  assert.equal((await saved).status(), 200);
+  await expect(dialog).toBeHidden();
+});
+
+Then("{string} 的旅行分類 {string} 對應到 {string} › {string}", async ({ world }: { world: FrontendWorld }, userName: string, tripCategory: string, group: string, child: string) => {
+  const page = await world.pageFor(userName);
+  const dialog = await openMapping(page);
+  await expect(dialog.getByLabel(`${tripCategory}對應的大類`, { exact: true }).locator("option:checked")).toHaveText(group);
+  await expect(dialog.getByLabel(`${tripCategory}對應的子類別`, { exact: true }).locator("option:checked")).toHaveText(child);
+  const path = new URL(page.url()).pathname;
+  const trip = await world.api<{ myCategoryMapping: { tripCategory: string; category: { name: string; parentName?: string | null } }[] }>("GET", path, {}, userName);
+  const code = CATEGORY[tripCategory];
+  const mapped = trip.body.myCategoryMapping.find((item) => item.tripCategory === code);
+  assert.deepEqual({ name: mapped?.category.name, parentName: mapped?.category.parentName ?? null }, { name: child, parentName: group });
+});

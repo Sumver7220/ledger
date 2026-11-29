@@ -80,6 +80,7 @@ export async function syncExpensePostings(tx: Tx, context: TripPostingContext, e
       categoryId,
       paymentMethod: payment.paymentMethod,
       paymentSourceId: payment.paymentSourceId,
+      merchant: expense.merchant,
       note: expense.note,
       amount: desired.amount,
       paymentTotal: desired.kind === "split_payment" ? desired.paymentTotal : null,

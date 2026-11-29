@@ -72,7 +72,7 @@ function split(ref: TripRef, text: string) {
 }
 
 type ExpenseFields = Record<string, string | undefined>;
-type ApiExpense = { spentOn: string; title: string; tripCategory: string; method: string; foreignAmount: string | null; twdAmount: number; payer: string; split: string; paymentSource: { name: string } | null };
+type ApiExpense = { spentOn: string; title: string; tripCategory: string; method: string; foreignAmount: string | null; twdAmount: number; payer: string; split: string; paymentSource: { name: string } | null; merchant: string | null };
 
 /** 支出表格（dsl.md「支出表格」）→ TripExpenseInput。空白欄位不送。 */
 async function expenseBody(world: LedgerWorld, ref: TripRef, fields: ExpenseFields) {
@@ -89,6 +89,7 @@ async function expenseBody(world: LedgerWorld, ref: TripRef, fields: ExpenseFiel
   };
   if (fields["外幣"]) body.foreignAmount = amountText(fields["外幣"]);
   if (fields["台幣"]) body.twdAmount = parseAmount(fields["台幣"]);
+  if (fields["商家"]) body.merchant = fields["商家"];
   if (payer === "owner" && method !== "cash") {
     body.paymentSourceId = await ensurePaymentSource(owner.ledgerId, fields["付款來源"] ?? "主要信用卡");
   }
@@ -112,6 +113,7 @@ async function fieldsOfExpense(_world: LedgerWorld, ref: TripRef, expense: ApiEx
     誰付: expense.payer === "owner" ? ref.owner : ref.companion,
     怎麼分: splitName,
     付款來源: expense.paymentSource?.name,
+    商家: expense.merchant ?? undefined,
   };
 }
 
@@ -515,6 +517,7 @@ Then("{string} 帳本中 {string} 的明細如下：", async function (this: Led
         付款來源: detail.paymentSource?.name,
         分類: detail.category?.name,
         旅行: detail.trip?.name ?? "無",
+        商家: detail.merchant ?? "無",
       } as Record<string, unknown>)[field];
     }
     const numeric = /^-?[\d,]+$/.test(value) && field !== "旅行";

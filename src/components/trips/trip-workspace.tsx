@@ -202,7 +202,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         {groups.map((group) => <div key={group.key} className="trip-day-group">
           <div className="trip-day-heading"><span>{group.label}</span><span>{plainAmount(group.total)}</span></div>
           <ul className="trip-expense-list">{group.items.map((expense) => {
-            const meta = [tripMethodLabel(expense.method), expense.payer === "companion" ? `${trip.companion.name}付` : null, expense.foreignAmount ? foreign(trip.currency, expense.foreignAmount) : null, splitLabel(trip, expense.split)].filter(Boolean).join(" · ");
+            const meta = [tripMethodLabel(expense.method), expense.merchant, expense.payer === "companion" ? `${trip.companion.name}付` : null, expense.foreignAmount ? foreign(trip.currency, expense.foreignAmount) : null, splitLabel(trip, expense.split)].filter(Boolean).join(" · ");
             const content = <>
               <CategoryTile names={[tripCategoryLabel(expense.tripCategory)]} />
               <span className="trip-expense-main">

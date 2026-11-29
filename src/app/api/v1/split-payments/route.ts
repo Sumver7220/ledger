@@ -14,7 +14,7 @@ const schema = z.object({
   shares: z.array(z.object({ counterparty, amount: z.number().int().min(1).max(2_000_000_000) })).min(1),
   title: z.string().trim().min(1).max(120), transactionDate: z.iso.date(), categoryId: z.string().uuid().optional(),
   paymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).optional(),
-  paymentSourceId: z.string().uuid().optional(), note: z.string().max(500).optional(),
+  paymentSourceId: z.string().uuid().optional(), merchant: z.string().trim().max(120).optional(), note: z.string().max(500).optional(),
 });
 
 export const POST = withLedger(async (request, context) => {

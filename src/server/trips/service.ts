@@ -325,6 +325,7 @@ export type ExpenseInput = {
   payer: TripParty;
   split: TripSplit;
   paymentSourceId?: string;
+  merchant?: string | null;
   note?: string | null;
 };
 
@@ -366,6 +367,7 @@ async function expenseData(tx: Tx, trip: { id: string; ownerLedgerId: string; ca
     payer: input.payer,
     split: input.split,
     paymentSourceId,
+    merchant: input.merchant?.trim() || null,
     note: input.note ?? null,
   };
 }
@@ -496,7 +498,7 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
     listItem(client, trip, role),
     client.tripExchange.findMany({ where: { tripId }, orderBy: [{ exchangedOn: "asc" }, { createdAt: "asc" }] }),
     client.tripExpense.findMany({ where: { tripId }, include: { paymentSource: true }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] }),
-    client.tripCategoryMapping.findMany({ where: { tripId, ledgerId: viewer.ledgerId }, include: { category: true } }),
+    client.tripCategoryMapping.findMany({ where: { tripId, ledgerId: viewer.ledgerId }, include: { category: { include: { parent: { select: { name: true } } } } } }),
     trip.cashPaymentSourceId && role === "owner" ? client.paymentSource.findUnique({ where: { id: trip.cashPaymentSourceId } }) : null,
     tripDebts(client as Tx, tripId, [trip.ownerLedgerId]),
   ]);
@@ -520,7 +522,7 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
     cashPaymentSource: sourceRef(cashSource),
     myCategoryMapping: TRIP_CATEGORIES.flatMap((tripCategory) => {
       const mapping = mappings.find((row) => row.tripCategory === tripCategory);
-      return mapping ? [{ tripCategory, category: { categoryId: mapping.category.id, name: mapping.category.name, kind: mapping.category.kind, archived: mapping.category.archivedAt !== null } }] : [];
+      return mapping ? [{ tripCategory, category: { categoryId: mapping.category.id, name: mapping.category.name, kind: mapping.category.kind, archived: mapping.category.archivedAt !== null, parentName: mapping.category.parent?.name ?? null } }] : [];
     }),
     exchanges: exchanges.map((exchange) => ({
       exchangeId: exchange.id,
@@ -543,6 +545,7 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
       paymentSource: expense.payer === "owner"
         ? sourceRef(expense.method === "cash" ? (role === "owner" ? cashSource : null) : expense.paymentSource)
         : null,
+      merchant: expense.merchant,
       note: expense.note,
       version: expense.version,
     })),

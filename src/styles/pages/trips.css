@@ -103,7 +103,9 @@ button.trip-expense-row:hover { background: var(--color-bg); }
 .trip-category-option { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: var(--color-muted); font: inherit; font-size: 12px; cursor: pointer; }
 .trip-category-option[aria-checked="true"] { color: var(--color-ink); }
 .trip-category-option[aria-checked="true"] .category-tile { outline: 2px solid var(--tile-ink); outline-offset: 2px; }
-.trip-mapping { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.trip-mapping { display: flex; flex-direction: column; gap: 8px; }
+.trip-mapping-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+.trip-mapping-name { font-size: 14px; font-weight: 500; }
 
 /* 結清提示與「到旅行中修改」（所有紀錄的明細）。 */
 .trip-managed-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--color-primary-soft); }

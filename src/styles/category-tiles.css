@@ -1,0 +1,13 @@
+/* 分類圖示格子（記一筆、旅行記一筆共用）：大類一排格子，選了有子類別的大類後下方出現子類別按鈕。 */
+.category-tiles { display: flex; flex-direction: column; gap: 8px; }
+.category-tiles-label { font-size: 14px; font-weight: 500; }
+.category-tiles-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; }
+.category-tiles-option { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: var(--color-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.category-tiles-option > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category-tiles-option[aria-checked="true"] { color: var(--color-ink); font-weight: 500; }
+.category-tiles-option[aria-checked="true"] .category-tile { outline: 2px solid var(--tile-ink); outline-offset: 2px; }
+.category-tiles-option:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.category-tiles-children { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 12px; background: var(--color-bg); }
+.category-tiles-chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--color-line-strong); border-radius: 64px; background: transparent; color: var(--color-muted-strong); font: inherit; font-size: 14px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.category-tiles-chip[aria-checked="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-ink); font-weight: 500; }
+.entry-sheet .category-tiles { padding-block: 8px; }

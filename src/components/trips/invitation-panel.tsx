@@ -30,11 +30,24 @@ export function useExpenseCategories() {
   return settings;
 }
 
+/** 旅行分類對應：每個旅行分類一列，先選大類，大類有子類別時再選子類別（不選就記在大類）。 */
 export function MappingFields({ categories, value, onChange }: { categories: Category[]; value: Record<TripCategory, string>; onChange: (next: Record<TripCategory, string>) => void }) {
-  const options = categories.filter((item) => item.kind === "expense" && !item.archived).map((item) => ({ value: item.categoryId, label: item.name }));
+  const usable = categories.filter((item) => item.kind === "expense" && !item.archived);
+  const groups = usable.filter((item) => !item.parentCategoryId).map((item) => ({ value: item.categoryId, label: item.name }));
   return <div className="trip-mapping" role="group" aria-label="記到你的哪個分類">
-    {TRIP_CATEGORIES.map(({ value: tripCategory, label }) => <NativeSelect key={tripCategory} label={label} data={options} value={value[tripCategory]}
-      onChange={(event) => onChange({ ...value, [tripCategory]: event.currentTarget.value })} />)}
+    {TRIP_CATEGORIES.map(({ value: tripCategory, label }) => {
+      const current = usable.find((item) => item.categoryId === value[tripCategory]);
+      const groupId = current ? current.parentCategoryId ?? current.categoryId : "";
+      const children = usable.filter((item) => item.parentCategoryId === groupId).map((item) => ({ value: item.categoryId, label: item.name }));
+      return <div className="trip-mapping-row" key={tripCategory}>
+        <span className="trip-mapping-name">{label}</span>
+        <NativeSelect aria-label={`${label}對應的大類`} data={groups} value={groupId}
+          onChange={(event) => onChange({ ...value, [tripCategory]: event.currentTarget.value })} />
+        {children.length > 0 ? <NativeSelect aria-label={`${label}對應的子類別`} value={current?.parentCategoryId ? current.categoryId : groupId}
+          data={[{ value: groupId, label: "不選（記在大類）" }, ...children]}
+          onChange={(event) => onChange({ ...value, [tripCategory]: event.currentTarget.value })} /> : <span />}
+      </div>;
+    })}
   </div>;
 }
 

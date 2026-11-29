@@ -54,6 +54,7 @@ const expenseShape = z.object({
   payer: z.enum(["owner", "companion"]),
   split: z.enum(["equal", "owner", "companion"]),
   paymentSourceId: z.string().uuid().optional(),
+  merchant: z.string().max(120).nullable().optional(),
   note: z.string().max(500).nullable().optional(),
 });
 

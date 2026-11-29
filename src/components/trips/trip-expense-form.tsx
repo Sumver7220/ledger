@@ -21,6 +21,7 @@ type Draft = {
   payer: TripParty;
   split: TripSplit;
   paymentSourceId: string;
+  merchant: string;
   note: string;
 };
 
@@ -35,11 +36,12 @@ function initialDraft(trip: Trip, expense: TripExpense | null, defaultSourceId: 
     payer: expense.payer,
     split: expense.split,
     paymentSourceId: expense.paymentSource && expense.method !== "cash" ? expense.paymentSource.paymentSourceId : defaultSourceId,
+    merchant: expense.merchant ?? "",
     note: expense.note ?? "",
   };
   const today = taipeiToday();
   const spentOn = today < trip.startDate || today > trip.endDate ? trip.startDate : today;
-  return { spentOn, title: "", tripCategory: "food", method: "card", foreignAmount: "", twdAmount: "", payer: "owner", split: "equal", paymentSourceId: defaultSourceId, note: "" };
+  return { spentOn, title: "", tripCategory: "food", method: "card", foreignAmount: "", twdAmount: "", payer: "owner", split: "equal", paymentSourceId: defaultSourceId, merchant: "", note: "" };
 }
 
 const digits = (text: string) => text.replaceAll(",", "").trim();
@@ -82,6 +84,7 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
       ...(needsForeign ? { foreignAmount: digits(draft.foreignAmount) } : {}),
       ...(needsTwd ? { twdAmount: Number(digits(draft.twdAmount)) } : {}),
       ...(payer === "owner" && draft.method !== "cash" && draft.paymentSourceId ? { paymentSourceId: draft.paymentSourceId } : {}),
+      merchant: draft.merchant.trim() || null,
       ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
     };
     setBusy(true); setError("");
@@ -115,6 +118,7 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
       <TextInput className="trip-form-grow" label="項目" value={draft.title} maxLength={120} onChange={(event) => set("title", event.currentTarget.value)} data-autofocus />
       <TextInput type="date" label="日期" value={draft.spentOn} onChange={(event) => set("spentOn", event.currentTarget.value)} />
     </div>
+    <TextInput label="商家" placeholder="選填，例如：添好運" value={draft.merchant} maxLength={120} onChange={(event) => set("merchant", event.currentTarget.value)} />
 
     <div className="trip-category-grid" role="radiogroup" aria-label="分類">
       {TRIP_CATEGORIES.map(({ value, label }) => <button key={value} type="button" role="radio" aria-checked={draft.tripCategory === value} className="trip-category-option" onClick={() => set("tripCategory", value)}>

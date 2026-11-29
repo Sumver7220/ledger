@@ -899,6 +899,7 @@ model TripExpense {
   payer              TripParty
   split              TripSplit
   paymentSourceId    String?           @map("payment_source_id") @db.Uuid
+  merchant           String?           @db.VarChar(120)
   note               String?           @db.VarChar(500)
   version            Int               @default(1)
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)

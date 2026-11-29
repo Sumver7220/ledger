@@ -1791,7 +1791,7 @@ export interface components {
             title: string;
             /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
             trip?: components["schemas"]["TripRef"] | null;
-            /** @description 商家；沒有填或不是一般收支時為 null。 */
+            /** @description 商家；沒有填時為 null。 */
             merchant?: string | null;
             category?: components["schemas"]["CategoryRef"] | null;
             paymentMethod?: (string & components["schemas"]["PaymentMethod"]) | null;
@@ -2044,7 +2044,7 @@ export interface components {
             title: string;
             /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
             trip?: components["schemas"]["TripRef"] | null;
-            /** @description 商家；沒有填或不是一般收支時為 null。 */
+            /** @description 商家；沒有填時為 null。 */
             merchant?: string | null;
             /** @description 支出類必有；收入可為 null（未分類）。 */
             category: components["schemas"]["CategoryRef"] | null;
@@ -2529,7 +2529,7 @@ export interface components {
              * @description 須存在且未封存。
              */
             paymentSourceId?: string;
-            /** @description 商家（選填），例如「全家」。只有一般收入與一般支出有商家。 */
+            /** @description 商家（選填），例如「全家」。一般收支、代墊付款與他人代付都可以有商家。 */
             merchant?: string;
             note?: string;
         };
@@ -2540,7 +2540,7 @@ export interface components {
          *     - 他人代付：新 amount ≥ 對應往來已歸還金額，否則 409 `AMOUNT_BELOW_REPAID`；成功時往來原始金額同步（FR-033）。
          *     - kind 只能在 income 與 expense 間切換，且紀錄沒有退款、未連到期、未對帳；否則 409 `KIND_CHANGE_BLOCKED`。切換時 categoryId 必須同時改為新類型的分類。
          *     - 改記帳日期到別月時，歸屬月份隨之改變。
-         *     - merchant 送 null 或空字串表示清除商家。代墊付款與他人代付沒有商家，帶 merchant 時 422 `VALIDATION_FAILED`。
+         *     - merchant 送 null 或空字串表示清除商家；一般收支、代墊付款與他人代付都可以改。
          */
         EditTransactionRequest: {
             /** @enum {string} */
@@ -2580,6 +2580,8 @@ export interface components {
             paymentMethod?: components["schemas"]["PaymentMethod"];
             /** Format: uuid */
             paymentSourceId?: string;
+            /** @description 商家（選填），例如「添好運」。 */
+            merchant?: string;
             note?: string;
         };
         /** @description 既有分攤以 debtId 指定；新增對象以 counterparty 指定。兩者擇一。 */
@@ -2612,6 +2614,8 @@ export interface components {
              * @description 支出分類；省略時帶入預設值。
              */
             categoryId?: string;
+            /** @description 商家（選填），例如「添好運」。 */
+            merchant?: string;
             note?: string;
         };
         /**
@@ -3501,7 +3505,7 @@ export interface components {
         Trip: components["schemas"]["TripListItem"] & {
             /** @description 只回給建立者；同行的人看到 null。 */
             cashPaymentSource: components["schemas"]["PaymentSourceRef"] | null;
-            /** @description 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。 */
+            /** @description 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。對應的分類可以是大類或子類別（`category.parentName` 為大類名稱）。 */
             myCategoryMapping: components["schemas"]["TripCategoryMappingItem"][];
             /** @description 依日期排列。 */
             exchanges: components["schemas"]["TripExchange"][];
@@ -3550,6 +3554,8 @@ export interface components {
                 owner: components["schemas"]["NonNegativeAmount"];
                 companion: components["schemas"]["NonNegativeAmount"];
             };
+            /** @description 商家；同步到兩邊帳本的紀錄。 */
+            merchant: string | null;
             /** @description 建立者付款時為建立者帳本的付款來源（現金為旅行的現金付款來源）；同行的人付款時為 null（同行的人帳本用其預設付款來源，不對建立者公開）。 */
             paymentSource: components["schemas"]["PaymentSourceRef"] | null;
             note: string | null;
@@ -3569,6 +3575,8 @@ export interface components {
              * @description 建立者付款且不是現金時必填，建立者帳本中可用的付款來源。其他情況忽略。
              */
             paymentSourceId?: string;
+            /** @description 商家（選填）；空白表示沒有商家。 */
+            merchant?: string;
             note?: string;
         };
         TripExchange: {
