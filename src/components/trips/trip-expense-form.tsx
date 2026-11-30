@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { Button, NativeSelect, SegmentedControl, TextInput, Textarea } from "@mantine/core";
 import { Lock, Trash2 } from "lucide-react";
-import type { Schemas } from "@/contracts";
 import { CategoryTile } from "@/components/category-tile";
 import { ntd, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { cashPreview, partyName, sharesOf, TRIP_CATEGORIES, TRIP_METHODS, type Trip, type TripCategory, type TripExpense, type TripMethod, type TripParty, type TripSplit } from "@/lib/trip-format";
 
-type PaymentSource = Schemas["PaymentSource"];
 
 type Draft = {
   spentOn: string;
@@ -25,6 +23,15 @@ type Draft = {
   note: string;
 };
 
+/** 付款來源選單：付錢那個人帳本的付款來源。看的人自己付時預設用自己的記帳預設；對方付時多一個「對方的預設」（不送，由後端用對方的記帳預設）。 */
+function sourceChoice(trip: Trip, payer: TripParty, viewerDefaultId: string) {
+  const options = trip.paymentSourceOptions?.[payer] ?? [];
+  const mine = payer === trip.viewerRole;
+  const fallback = mine && options.some((item) => item.paymentSourceId === viewerDefaultId) ? viewerDefaultId : mine ? options[0]?.paymentSourceId ?? "" : "";
+  const data = [...(mine ? [] : [{ value: "", label: `${partyName(trip, payer)}的預設` }]), ...options.map((item) => ({ value: item.paymentSourceId, label: item.name }))];
+  return { data, fallback };
+}
+
 function initialDraft(trip: Trip, expense: TripExpense | null, defaultSourceId: string): Draft {
   if (expense) return {
     spentOn: expense.spentOn,
@@ -35,22 +42,23 @@ function initialDraft(trip: Trip, expense: TripExpense | null, defaultSourceId: 
     twdAmount: expense.method === "cash" ? "" : String(expense.twdAmount),
     payer: expense.payer,
     split: expense.split,
-    paymentSourceId: expense.paymentSource && expense.method !== "cash" ? expense.paymentSource.paymentSourceId : defaultSourceId,
+    paymentSourceId: expense.paymentSource && expense.method !== "cash" ? expense.paymentSource.paymentSourceId : sourceChoice(trip, expense.payer, defaultSourceId).fallback,
     merchant: expense.merchant ?? "",
     note: expense.note ?? "",
   };
   const today = taipeiToday();
   const spentOn = today < trip.startDate || today > trip.endDate ? trip.startDate : today;
-  return { spentOn, title: "", tripCategory: "food", method: "card", foreignAmount: "", twdAmount: "", payer: "owner", split: "equal", paymentSourceId: defaultSourceId, merchant: "", note: "" };
+  // 預設是看的人自己付。
+  const payer = trip.viewerRole;
+  return { spentOn, title: "", tripCategory: "food", method: "card", foreignAmount: "", twdAmount: "", payer, split: "equal", paymentSourceId: sourceChoice(trip, payer, defaultSourceId).fallback, merchant: "", note: "" };
 }
 
 const digits = (text: string) => text.replaceAll(",", "").trim();
 
-/** 記一筆／修改旅行支出。欄位隨付款方式改變；現金即時顯示換算的台幣，付款的人固定是建立者。 */
-export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSaved, onCancel, onRecordExchange }: {
+/** 記一筆／修改旅行支出。欄位隨付款方式改變；現金即時顯示換算的台幣，付款的人固定是建立者。付款來源列出付錢那個人的。 */
+export function TripExpenseForm({ trip, expense, defaultSourceId, onSaved, onCancel, onRecordExchange }: {
   trip: Trip;
   expense: TripExpense | null;
-  sources: PaymentSource[];
   defaultSourceId: string;
   onSaved: (next: Trip) => void;
   onCancel: () => void;
@@ -68,6 +76,8 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
   const twd = draft.method === "cash" ? preview?.twd ?? null : Number(digits(draft.twdAmount)) || null;
   const shares = twd ? sharesOf(twd, payer, draft.split) : null;
   const foreignLabel = `外幣金額（${trip.currency}）`;
+  const sourceMenu = sourceChoice(trip, payer, defaultSourceId);
+  const choosePayer = (next: TripParty) => setDraft((current) => ({ ...current, payer: next, paymentSourceId: sourceChoice(trip, next, defaultSourceId).fallback }));
 
   async function submit() {
     if (!draft.title.trim()) { setError("請填寫項目"); return; }
@@ -83,7 +93,7 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
       split: draft.split,
       ...(needsForeign ? { foreignAmount: digits(draft.foreignAmount) } : {}),
       ...(needsTwd ? { twdAmount: Number(digits(draft.twdAmount)) } : {}),
-      ...(payer === "owner" && draft.method !== "cash" && draft.paymentSourceId ? { paymentSourceId: draft.paymentSourceId } : {}),
+      ...(draft.method !== "cash" && draft.paymentSourceId ? { paymentSourceId: draft.paymentSourceId } : {}),
       merchant: draft.merchant.trim() || null,
       ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
     };
@@ -147,7 +157,7 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
       <span className="trip-field-label" id="trip-payer-label">誰付</span>
       {draft.method === "cash"
         ? <p className="trip-fixed-value" aria-labelledby="trip-payer-label" data-fixed="true"><Lock size={16} strokeWidth={1.8} aria-hidden="true" /><strong>{trip.owner.name}</strong><span>· 現金是 {trip.owner.name} 換的</span></p>
-        : <SegmentedControl fullWidth aria-labelledby="trip-payer-label" value={draft.payer} data={parties} onChange={(value) => set("payer", value as TripParty)} />}
+        : <SegmentedControl fullWidth aria-labelledby="trip-payer-label" value={draft.payer} data={parties} onChange={(value) => choosePayer(value as TripParty)} />}
     </div>
 
     <div className="trip-field">
@@ -158,8 +168,8 @@ export function TripExpenseForm({ trip, expense, sources, defaultSourceId, onSav
       {shares && <p className="trip-field-hint">{partyName(trip, "owner")} {ntd(shares.owner)} · {partyName(trip, "companion")} {ntd(shares.companion)}</p>}
     </div>
 
-    {payer === "owner" && draft.method !== "cash" && sources.length > 0 && <NativeSelect label="付款來源" value={draft.paymentSourceId}
-      data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} onChange={(event) => set("paymentSourceId", event.currentTarget.value)} />}
+    {draft.method !== "cash" && sourceMenu.data.length > 0 && <NativeSelect label="付款來源" value={draft.paymentSourceId}
+      data={sourceMenu.data} onChange={(event) => set("paymentSourceId", event.currentTarget.value)} />}
     <Textarea label="備註" autosize minRows={1} maxLength={500} value={draft.note} onChange={(event) => set("note", event.currentTarget.value)} />
 
     {error && <p className="form-error" role="alert">{error}</p>}

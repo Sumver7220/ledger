@@ -136,6 +136,11 @@ When("{string} 在旅行支出表單的 {string} 填入 {string}", async ({ worl
   await expenseForm(page).getByLabel(field, { exact: true }).fill(value);
 });
 
+When("{string} 在旅行支出表單的 \"誰付\" 選擇 {string}", async ({ world }: { world: FrontendWorld }, userName: string, name: string) => {
+  const page = await world.pageFor(userName);
+  await chooseSegment(expenseForm(page), "誰付", name);
+});
+
 When("{string} 在旅行支出表單填入：", async ({ world }: { world: FrontendWorld }, userName: string, table: DataTable) => {
   const page = await world.pageFor(userName);
   const form = expenseForm(page);
@@ -199,6 +204,12 @@ Then("旅行支出表單顯示 {string}", async ({ world }: { world: FrontendWor
 
 Then("旅行支出表單有按鈕 {string}", async ({ world }: { world: FrontendWorld }, name: string) => {
   await expect(expenseForm(await activePage(world)).getByRole("button", { name, exact: true })).toBeVisible();
+});
+
+Then("旅行支出表單的 \"付款來源\" 選項有 {string}，沒有 {string}", async ({ world }: { world: FrontendWorld }, present: string, absent: string) => {
+  const select = expenseForm(await activePage(world)).getByLabel("付款來源", { exact: true });
+  await expect(select.locator("option", { hasText: present })).toHaveCount(1);
+  await expect(select.locator("option", { hasText: absent })).toHaveCount(0);
 });
 
 Then("旅行支出表單的 {string} 固定為 {string}", async ({ world }: { world: FrontendWorld }, field: string, value: string) => {

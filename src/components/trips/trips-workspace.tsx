@@ -19,7 +19,7 @@ type TripListItem = Schemas["TripListItem"];
 
 function TripCard({ trip }: { trip: TripListItem }) {
   const status = trip.settledOn ? `已結清 ${monthDay(trip.settledOn)}`
-    : trip.viewerRole === "companion" ? `${trip.owner.name} 記帳`
+    : trip.viewerRole === "companion" ? `和 ${trip.owner.name}`
     : trip.companion.membership === "joined" ? `和 ${trip.companion.name}`
     : trip.companion.membership === "invited" ? `等待 ${trip.companion.name} 回覆` : `和 ${trip.companion.name}`;
   return <Link className="panel trip-card" href={`/trips/${trip.tripId}`}>
