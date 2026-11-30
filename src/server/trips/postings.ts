@@ -38,7 +38,7 @@ async function categoryFor(tx: Tx, tripId: string, ledgerId: string, tripCategor
   return mapping.categoryId;
 }
 
-/** 付錢的人那本帳本的付款來源與付款方式。 */
+/** 付錢的人那本帳本的付款來源與付款方式。同行的人付款且沒指定（或指定的不在其帳本）時用其記帳預設付款來源。 */
 async function paymentFor(tx: Tx, context: TripPostingContext, side: TripSide, expense: ExpenseRow) {
   if (side.party === "owner") {
     const sourceId = expense.method === "cash" ? context.cashPaymentSourceId : expense.paymentSourceId;
@@ -46,6 +46,10 @@ async function paymentFor(tx: Tx, context: TripPostingContext, side: TripSide, e
     const source = await tx.paymentSource.findFirst({ where: { id: sourceId, ledgerId: side.ledgerId } });
     if (!source) throw new DomainError("PAYMENT_SOURCE_UNAVAILABLE");
     return { paymentSourceId: source.id, paymentMethod: suggestedPaymentMethod(source.sourceType) as Prisma.TransactionCreateInput["paymentMethod"] };
+  }
+  if (expense.method !== "cash" && expense.paymentSourceId) {
+    const chosen = await tx.paymentSource.findFirst({ where: { id: expense.paymentSourceId, ledgerId: side.ledgerId } });
+    if (chosen) return { paymentSourceId: chosen.id, paymentMethod: suggestedPaymentMethod(chosen.sourceType) as Prisma.TransactionCreateInput["paymentMethod"] };
   }
   const ledger = await tx.ledger.findUniqueOrThrow({ where: { id: side.ledgerId }, include: { defaultPaymentSource: true } });
   if (!ledger.defaultPaymentSource) throw new DomainError("DEFAULTS_UNAVAILABLE");

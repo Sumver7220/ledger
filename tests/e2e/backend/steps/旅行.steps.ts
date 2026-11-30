@@ -92,8 +92,23 @@ async function expenseBody(world: LedgerWorld, ref: TripRef, fields: ExpenseFiel
   if (fields["商家"]) body.merchant = fields["商家"];
   if (payer === "owner" && method !== "cash") {
     body.paymentSourceId = await ensurePaymentSource(owner.ledgerId, fields["付款來源"] ?? "主要信用卡");
+  } else if (payer === "companion" && method !== "cash" && fields["付款來源"]) {
+    body.paymentSourceId = await sourceByName(world, ref, fields["付款來源"]);
   }
   return body;
+}
+
+/** 同行的人付款時的付款來源：先找同行的人帳本，沒有時找建立者帳本（用來測選錯人的卡）。 */
+async function sourceByName(world: LedgerWorld, ref: TripRef, name: string) {
+  const companion = world.users[ref.companion] ? await world.user(ref.companion) : null;
+  const owner = await world.user(ref.owner);
+  for (const ledgerId of [companion?.ledgerId, owner.ledgerId]) {
+    if (!ledgerId) continue;
+    const [found] = await query<{ payment_source_id: string }>(`SELECT payment_source_id FROM payment_sources WHERE ledger_id = $1 AND name = $2 ORDER BY created_at LIMIT 1`, [ledgerId, name]);
+    if (found) return found.payment_source_id;
+  }
+  assert.ok(companion, `找不到付款來源「${name}」`);
+  return ensurePaymentSource(companion.ledgerId, name);
 }
 
 const rowFields = (row: Record<string, string>): ExpenseFields =>
@@ -128,6 +143,8 @@ async function putExpense(world: LedgerWorld, userName: string, tripName: string
   const user = await world.user(userName);
   const expense = await findExpense(world, tripName, title);
   const fields = { ...(await fieldsOfExpense(world, ref, expense)), ...changes };
+  // 換付款的人時，原本那個人的卡不再適用（同表單換人時清掉付款來源）。
+  if (changes["誰付"] && !("付款來源" in changes)) fields["付款來源"] = undefined;
   return apiRequest("PUT", `/trips/${ref.id}/expenses/${expense.expenseId}`, {
     cookie: user.cookie,
     ifMatch: version ?? expense.version,
@@ -237,6 +254,29 @@ Given("旅行 {string} 有換匯：{date} 付台幣 {amount} 換到外幣 {amoun
   const owner = await this.user(ref.owner);
   const response = await apiRequest("POST", `/trips/${ref.id}/exchanges`, { cookie: owner.cookie, body: { exchangedOn: date, twdAmount: twd, foreignAmount: String(foreign) } });
   assert.equal(response.status, 201, `記換匯失敗（${response.status}）：${JSON.stringify(response.body)}`);
+});
+
+When("{string} 在旅行 {string} 記下換匯：{date} 付台幣 {amount} 換到外幣 {amount}", async function (this: LedgerWorld, userName: string, tripName: string, date: string, twd: number, foreign: number) {
+  const user = await this.user(userName);
+  await snapshotUsers(this, [userName, ...(await tripUsers(this, tripName))]);
+  this.lastResponse = await apiRequest("POST", `/trips/${tripRef(this, tripName).id}/exchanges`, { cookie: user.cookie, body: { exchangedOn: date, twdAmount: twd, foreignAmount: String(foreign) } });
+});
+
+When("{string} 把旅行 {string} 的日期改為 {date} 到 {date}", async function (this: LedgerWorld, userName: string, tripName: string, start: string, end: string) {
+  const user = await this.user(userName);
+  const trip = await readTrip(this, tripName);
+  await snapshotUsers(this, [userName, ...(await tripUsers(this, tripName))]);
+  this.lastResponse = await apiRequest("PATCH", `/trips/${trip.tripId}`, { cookie: user.cookie, ifMatch: trip.version, body: { startDate: start, endDate: end } });
+});
+
+When("{string} 把旅行 {string} 的現金付款來源改為 {string}", async function (this: LedgerWorld, userName: string, tripName: string, sourceName: string) {
+  const ref = tripRef(this, tripName);
+  const user = await this.user(userName);
+  const owner = await this.user(ref.owner);
+  const trip = await readTrip(this, tripName);
+  const sourceId = await ensurePaymentSource(owner.ledgerId, sourceName);
+  await snapshotUsers(this, [userName, ...(await tripUsers(this, tripName))]);
+  this.lastResponse = await apiRequest("PATCH", `/trips/${trip.tripId}`, { cookie: user.cookie, ifMatch: trip.version, body: { cashPaymentSourceId: sourceId } });
 });
 
 Given("旅行 {string} 已有以下支出：", async function (this: LedgerWorld, tripName: string, table: DataTable) {
@@ -400,6 +440,7 @@ Then("旅行 {string} 的內容如下：", async function (this: LedgerWorld, tr
   const trip = await readTrip(this, tripName);
   for (const row of table.hashes()) {
     const actual = ({
+      名稱: trip.name,
       開始日期: trip.startDate,
       結束日期: trip.endDate,
       外幣: trip.currency,
@@ -409,6 +450,13 @@ Then("旅行 {string} 的內容如下：", async function (this: LedgerWorld, tr
     const expected = row["欄位"] === "邀請狀態" ? MEMBERSHIP[row["值"]] : row["值"];
     assert.equal(actual, expected, `旅行「${tripName}」的${row["欄位"]}不符：${JSON.stringify(trip)}`);
   }
+});
+
+Then("{string} 的旅行有 {string}", async function (this: LedgerWorld, userName: string, tripName: string) {
+  const user = await this.user(userName);
+  const response = await apiRequest("GET", "/trips", { cookie: user.cookie });
+  assert.equal(response.status, 200);
+  assert.ok(response.body.trips.some((trip: { tripId: string }) => trip.tripId === tripRef(this, tripName).id), `「${userName}」的旅行沒有「${tripName}」`);
 });
 
 Then("旅行 {string} 的邀請狀態為 {string}", async function (this: LedgerWorld, tripName: string, status: string) {
@@ -465,7 +513,7 @@ Then("看到的內容與 {string} 自己看到的旅行 {string} 相同", async 
   assert.equal(response?.status, 200, `查看旅行失敗：${JSON.stringify(response?.body)}`);
   const own = await readTrip(this, tripName, userName);
   const strip = (trip: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(trip).filter(([key]) => !["myCategoryMapping", "viewerRole", "cashPaymentSource"].includes(key)));
+    Object.fromEntries(Object.entries(trip).filter(([key]) => !["myCategoryMapping", "viewerRole"].includes(key)));
   assert.deepEqual(strip(response!.body), strip(own));
 });
 

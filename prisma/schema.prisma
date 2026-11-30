@@ -885,7 +885,7 @@ model TripExchange {
   @@map("trip_exchanges")
 }
 
-/// twd_amount：現金為依目前現金匯率換算的值，換匯變動時重算。payment_source_id 屬於建立者帳本。
+/// twd_amount：現金為依目前現金匯率換算的值，換匯變動時重算。payment_source_id 屬於付款的人的帳本（服務層檢查）。
 model TripExpense {
   id                 String            @id @default(uuid()) @map("trip_expense_id") @db.Uuid
   tripId             String            @map("trip_id") @db.Uuid
@@ -906,7 +906,7 @@ model TripExpense {
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  paymentSource PaymentSource? @relation(fields: [ownerLedgerId, paymentSourceId], references: [ledgerId, id], onDelete: NoAction, onUpdate: NoAction)
+  paymentSource PaymentSource? @relation(fields: [paymentSourceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   postings      TripPosting[]
 
   @@index([tripId, spentOn])

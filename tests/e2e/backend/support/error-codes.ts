@@ -18,6 +18,7 @@ const ERROR_CODE_BY_MESSAGE: Record<string, string> = {
   資料已被其他入口更新: "VERSION_CONFLICT",
   "旅行不存在": "TRIP_NOT_FOUND",
   "只有建立旅行的人可以修改": "TRIP_READ_ONLY",
+  "加入旅行後才能修改": "TRIP_NOT_JOINED",
   "請到旅行中修改": "TRIP_MANAGED",
   "旅行已結清，要修改請先取消結清": "TRIP_SETTLED",
   "旅行還沒結清": "TRIP_NOT_SETTLED",
