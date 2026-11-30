@@ -64,6 +64,7 @@ const errors: Record<ErrorCode, ErrorDefinition> = {
   TRANSACTION_ALREADY_RECONCILED: { status: 409, message: "此交易已對帳" },
   TRIP_NOT_FOUND: { status: 404, message: "旅行不存在" },
   TRIP_READ_ONLY: { status: 403, message: "只有建立旅行的人可以修改" },
+  TRIP_NOT_JOINED: { status: 403, message: "加入旅行後才能修改" },
   TRIP_MANAGED: { status: 409, message: "請到旅行中修改" },
   TRIP_SETTLED: { status: 409, message: "旅行已結清，要修改請先取消結清" },
   TRIP_NOT_SETTLED: { status: 409, message: "旅行還沒結清" },

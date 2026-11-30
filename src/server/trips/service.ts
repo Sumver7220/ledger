@@ -31,14 +31,23 @@ async function accessTrip(client: Tx | typeof prisma, viewer: TripViewer, tripId
   throw new DomainError("TRIP_NOT_FOUND");
 }
 
-/** 建立者專用的寫入：鎖住旅行、檢查身分、版本與結清狀態。 */
-async function ownerWrite(tx: Tx, viewer: TripViewer, tripId: string, options: { unsettled?: boolean; version?: number } = {}) {
+type WriteOptions = { unsettled?: boolean; version?: number };
+
+/** 成員（建立者與已加入的同行的人）的寫入：鎖住旅行、檢查身分、版本與結清狀態。 */
+async function memberWrite(tx: Tx, viewer: TripViewer, tripId: string, options: WriteOptions = {}) {
   await accessTrip(tx, viewer, tripId);
   await lockTrip(tx, tripId);
   const access = await accessTrip(tx, viewer, tripId);
-  if (access.role !== "owner") throw new DomainError("TRIP_READ_ONLY");
+  if (access.role === "companion" && access.trip.member?.status !== "joined") throw new DomainError("TRIP_NOT_JOINED");
   if (options.version !== undefined && access.trip.version !== options.version) throw new DomainError("VERSION_CONFLICT");
   if (options.unsettled && access.trip.settledOn) throw new DomainError("TRIP_SETTLED");
+  return access;
+}
+
+/** 建立者專用的寫入：邀請、現金付款來源與刪除旅行。 */
+async function ownerWrite(tx: Tx, viewer: TripViewer, tripId: string, options: WriteOptions = {}) {
+  const access = await memberWrite(tx, viewer, tripId, options);
+  if (access.role !== "owner") throw new DomainError("TRIP_READ_ONLY");
   return access.trip;
 }
 
@@ -116,13 +125,15 @@ export type EditTripInput = { name?: string; startDate?: string; endDate?: strin
 
 export async function editTrip(viewer: TripViewer, tripId: string, version: number, input: EditTripInput) {
   await prisma.$transaction(async (tx) => {
-    const trip = await ownerWrite(tx, viewer, tripId, { version });
+    const { trip, role } = await memberWrite(tx, viewer, tripId, { version });
     const startDate = input.startDate ?? isoDate(trip.startDate);
     const endDate = input.endDate ?? isoDate(trip.endDate);
     if (endDate < startDate) throw new DomainError("TRIP_DATES_INVALID");
     let cashPaymentSourceId = trip.cashPaymentSourceId;
     if (input.cashPaymentSourceId && input.cashPaymentSourceId !== trip.cashPaymentSourceId) {
-      const source = await tx.paymentSource.findFirst({ where: { id: input.cashPaymentSourceId, ledgerId: viewer.ledgerId, archivedAt: null } });
+      // 現金錢包掛在建立者的帳本，只有建立者可以換。
+      if (role !== "owner") throw new DomainError("TRIP_READ_ONLY");
+      const source = await tx.paymentSource.findFirst({ where: { id: input.cashPaymentSourceId, ledgerId: trip.ownerLedgerId, archivedAt: null } });
       if (!source) throw new DomainError("PAYMENT_SOURCE_UNAVAILABLE");
       cashPaymentSourceId = source.id;
     }
@@ -275,7 +286,7 @@ async function recalculateCash(tx: Tx, tripId: string) {
 }
 
 export async function recordExchange(tx: Tx, viewer: TripViewer, tripId: string, input: ExchangeInput) {
-  await ownerWrite(tx, viewer, tripId, { unsettled: true });
+  await memberWrite(tx, viewer, tripId, { unsettled: true });
   const exchange = await tx.tripExchange.create({ data: { tripId, exchangedOn: dateOnly(input.exchangedOn), twdAmount: input.twdAmount, foreignAmountCents: input.foreignAmountCents } });
   await recalculateCash(tx, tripId);
   await bumpTrip(tx, tripId);
@@ -291,7 +302,7 @@ async function findExchange(tx: Tx, tripId: string, exchangeId: string) {
 
 export async function editExchange(viewer: TripViewer, tripId: string, exchangeId: string, version: number, input: ExchangeInput) {
   await prisma.$transaction(async (tx) => {
-    await ownerWrite(tx, viewer, tripId, { unsettled: true });
+    await memberWrite(tx, viewer, tripId, { unsettled: true });
     const exchange = await findExchange(tx, tripId, exchangeId);
     if (exchange.version !== version) throw new DomainError("VERSION_CONFLICT");
     await tx.tripExchange.update({ where: { id: exchangeId }, data: { exchangedOn: dateOnly(input.exchangedOn), twdAmount: input.twdAmount, foreignAmountCents: input.foreignAmountCents, version: { increment: 1 } } });
@@ -302,7 +313,7 @@ export async function editExchange(viewer: TripViewer, tripId: string, exchangeI
 
 export async function deleteExchange(viewer: TripViewer, tripId: string, exchangeId: string, version: number) {
   await prisma.$transaction(async (tx) => {
-    await ownerWrite(tx, viewer, tripId, { unsettled: true });
+    await memberWrite(tx, viewer, tripId, { unsettled: true });
     const exchange = await findExchange(tx, tripId, exchangeId);
     if (exchange.version !== version) throw new DomainError("VERSION_CONFLICT");
     const others = await tx.tripExchange.count({ where: { tripId, id: { not: exchangeId } } });
@@ -330,7 +341,7 @@ export type ExpenseInput = {
 };
 
 /** 依付款方式算出入帳台幣並檢查欄位；回傳要寫進 trip_expenses 的內容。 */
-async function expenseData(tx: Tx, trip: { id: string; ownerLedgerId: string; cashPaymentSourceId: string | null }, input: ExpenseInput) {
+async function expenseData(tx: Tx, trip: { id: string; ownerLedgerId: string; cashPaymentSourceId: string | null; member: { ledgerId: string } | null }, input: ExpenseInput) {
   let twdAmount: number;
   let foreignAmountCents: number | null = null;
   if (input.method === "card") {
@@ -349,13 +360,18 @@ async function expenseData(tx: Tx, trip: { id: string; ownerLedgerId: string; ca
     twdAmount = twd;
     foreignAmountCents = input.foreignAmountCents;
   }
+  // 付款來源屬於付錢那個人的帳本，不論是誰記的。同行的人付款且沒指定時為 null，入帳時用其記帳預設付款來源。
   let paymentSourceId: string | null = null;
-  if (input.payer === "owner" && input.method !== "cash") {
-    const ledger = await tx.ledger.findUniqueOrThrow({ where: { id: trip.ownerLedgerId } });
-    const sourceId = input.paymentSourceId ?? ledger.defaultPaymentSourceId;
-    const source = sourceId ? await tx.paymentSource.findFirst({ where: { id: sourceId, ledgerId: trip.ownerLedgerId, archivedAt: null } }) : null;
-    if (!source) throw new DomainError("PAYMENT_SOURCE_UNAVAILABLE");
-    paymentSourceId = source.id;
+  if (input.method !== "cash") {
+    const payerLedgerId = input.payer === "owner" ? trip.ownerLedgerId : trip.member?.ledgerId ?? null;
+    // 同行的人沒加入（或已退出）時沒有帳本可記，付款來源一律不記。
+    let sourceId = payerLedgerId ? input.paymentSourceId ?? null : null;
+    if (!sourceId && input.payer === "owner") sourceId = (await tx.ledger.findUniqueOrThrow({ where: { id: trip.ownerLedgerId } })).defaultPaymentSourceId;
+    if (sourceId || input.payer === "owner") {
+      const source = sourceId && payerLedgerId ? await tx.paymentSource.findFirst({ where: { id: sourceId, ledgerId: payerLedgerId, archivedAt: null } }) : null;
+      if (!source) throw new DomainError("PAYMENT_SOURCE_UNAVAILABLE");
+      paymentSourceId = source.id;
+    }
   }
   return {
     spentOn: dateOnly(input.spentOn),
@@ -373,7 +389,7 @@ async function expenseData(tx: Tx, trip: { id: string; ownerLedgerId: string; ca
 }
 
 export async function recordExpense(tx: Tx, viewer: TripViewer, tripId: string, input: ExpenseInput) {
-  const trip = await ownerWrite(tx, viewer, tripId, { unsettled: true });
+  const { trip } = await memberWrite(tx, viewer, tripId, { unsettled: true });
   const data = await expenseData(tx, trip, input);
   const expense = await tx.tripExpense.create({ data: { tripId, ownerLedgerId: trip.ownerLedgerId, ...data } });
   if (takeWriteFault()) throw new DomainError("SERVICE_UNAVAILABLE");
@@ -391,7 +407,7 @@ async function findExpense(tx: Tx, tripId: string, expenseId: string) {
 
 export async function editExpense(viewer: TripViewer, tripId: string, expenseId: string, version: number, input: ExpenseInput) {
   await prisma.$transaction(async (tx) => {
-    const trip = await ownerWrite(tx, viewer, tripId, { unsettled: true });
+    const { trip } = await memberWrite(tx, viewer, tripId, { unsettled: true });
     const expense = await findExpense(tx, tripId, expenseId);
     if (expense.version !== version) throw new DomainError("VERSION_CONFLICT");
     const data = await expenseData(tx, trip, input);
@@ -404,7 +420,7 @@ export async function editExpense(viewer: TripViewer, tripId: string, expenseId:
 
 export async function deleteExpense(viewer: TripViewer, tripId: string, expenseId: string, version: number) {
   await prisma.$transaction(async (tx) => {
-    await ownerWrite(tx, viewer, tripId, { unsettled: true });
+    await memberWrite(tx, viewer, tripId, { unsettled: true });
     const expense = await findExpense(tx, tripId, expenseId);
     if (expense.version !== version) throw new DomainError("VERSION_CONFLICT");
     const postings = await tx.tripPosting.findMany({ where: { tripExpenseId: expenseId } });
@@ -429,7 +445,7 @@ async function settleOpenDebts(tx: Tx, tripId: string, settledOn: Date, ledgerId
 }
 
 export async function settleTrip(tx: Tx, viewer: TripViewer, tripId: string, settledOn: string) {
-  const trip = await ownerWrite(tx, viewer, tripId);
+  const { trip } = await memberWrite(tx, viewer, tripId);
   if (trip.settledOn) throw new DomainError("TRIP_SETTLED");
   if (takeWriteFault()) throw new DomainError("SERVICE_UNAVAILABLE");
   await settleOpenDebts(tx, tripId, dateOnly(settledOn));
@@ -438,7 +454,7 @@ export async function settleTrip(tx: Tx, viewer: TripViewer, tripId: string, set
 
 export async function unsettleTrip(viewer: TripViewer, tripId: string) {
   await prisma.$transaction(async (tx) => {
-    const trip = await ownerWrite(tx, viewer, tripId);
+    const { trip } = await memberWrite(tx, viewer, tripId);
     if (!trip.settledOn) throw new DomainError("TRIP_NOT_SETTLED");
     const rows = await tx.tripSettlement.findMany({ where: { tripId }, include: { settlement: true } });
     await tx.settlement.deleteMany({ where: { id: { in: rows.map((row) => row.settlementId) } } });
@@ -494,13 +510,18 @@ export async function listTrips(viewer: TripViewer) {
 
 export async function getTripView(viewer: TripViewer, tripId: string, client: Tx | typeof prisma = prisma) {
   const { trip, role } = await accessTrip(client, viewer, tripId);
-  const [item, exchanges, expenses, mappings, cashSource, debts] = await Promise.all([
+  const joined = trip.member?.status === "joined";
+  const isMember = role === "owner" || joined;
+  const sourcesOf = (ledgerId: string) => client.paymentSource.findMany({ where: { ledgerId, archivedAt: null }, orderBy: { createdAt: "asc" } });
+  const [item, exchanges, expenses, mappings, cashSource, debts, ownerSources, companionSources] = await Promise.all([
     listItem(client, trip, role),
     client.tripExchange.findMany({ where: { tripId }, orderBy: [{ exchangedOn: "asc" }, { createdAt: "asc" }] }),
     client.tripExpense.findMany({ where: { tripId }, include: { paymentSource: true }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] }),
     client.tripCategoryMapping.findMany({ where: { tripId, ledgerId: viewer.ledgerId }, include: { category: { include: { parent: { select: { name: true } } } } } }),
-    trip.cashPaymentSourceId && role === "owner" ? client.paymentSource.findUnique({ where: { id: trip.cashPaymentSourceId } }) : null,
+    trip.cashPaymentSourceId ? client.paymentSource.findUnique({ where: { id: trip.cashPaymentSourceId } }) : null,
     tripDebts(client as Tx, tripId, [trip.ownerLedgerId]),
+    isMember ? sourcesOf(trip.ownerLedgerId) : [],
+    isMember && joined && trip.member ? sourcesOf(trip.member.ledgerId) : [],
   ]);
   const stats = tripStatistics(expenses.map((expense) => ({
     spentOn: isoDate(expense.spentOn),
@@ -520,6 +541,8 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
   return {
     ...item,
     cashPaymentSource: sourceRef(cashSource),
+    // 記一筆時依付款的人列出那個人帳本的付款來源；等待回覆時不給。
+    paymentSourceOptions: isMember ? { owner: ownerSources.map((source) => sourceRef(source)!), companion: companionSources.map((source) => sourceRef(source)!) } : null,
     myCategoryMapping: TRIP_CATEGORIES.flatMap((tripCategory) => {
       const mapping = mappings.find((row) => row.tripCategory === tripCategory);
       return mapping ? [{ tripCategory, category: { categoryId: mapping.category.id, name: mapping.category.name, kind: mapping.category.kind, archived: mapping.category.archivedAt !== null, parentName: mapping.category.parent?.name ?? null } }] : [];
@@ -542,9 +565,7 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
       payer: expense.payer,
       split: expense.split,
       shares: tripShares(expense.twdAmount, expense.payer, expense.split),
-      paymentSource: expense.payer === "owner"
-        ? sourceRef(expense.method === "cash" ? (role === "owner" ? cashSource : null) : expense.paymentSource)
-        : null,
+      paymentSource: sourceRef(expense.method === "cash" ? cashSource : expense.paymentSource),
       merchant: expense.merchant,
       note: expense.note,
       version: expense.version,

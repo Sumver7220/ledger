@@ -69,7 +69,8 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
     const expense = trip.expenses.find((item) => item.expenseId === editExpenseId);
     const timer = window.setTimeout(() => {
       setOpenedEdit(true);
-      if (expense && trip.viewerRole === "owner" && !trip.settledOn) setSheet({ kind: "expense", expense });
+      const member = trip.viewerRole === "owner" || trip.companion.membership === "joined";
+      if (expense && member && !trip.settledOn) setSheet({ kind: "expense", expense });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [trip, editExpenseId, openedEdit]);
@@ -84,15 +85,17 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
   </main>;
 
   const isOwner = trip.viewerRole === "owner";
+  const membership = trip.companion.membership;
+  // 加入後兩人權限一樣；等待回覆時只能看。
+  const isMember = isOwner || membership === "joined";
   const settled = Boolean(trip.settledOn);
-  const editable = isOwner && !settled;
+  const editable = isMember && !settled;
   const { summary } = trip;
   const balance = summary.balance;
   const balanceText = balance.amount > 0 && balance.from && balance.to ? `${partyName(trip, balance.from)} 要給 ${partyName(trip, balance.to)}` : "兩邊互不相欠";
   const shareTotal = summary.shares.owner + summary.shares.companion;
   const maxCategory = Math.max(1, ...summary.byCategory.map((item) => item.twd));
   const maxDay = Math.max(1, ...summary.byDay.map((item) => item.twd));
-  const membership = trip.companion.membership;
 
   const applyTrip = (next: Trip, message = "") => { setTrip(next); setSheet(null); setNotice(message); setActionError(""); window.dispatchEvent(new Event("ledger:updated")); };
 
@@ -123,7 +126,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         <Link className="debt-back-link" href="/trips"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />旅行</Link>
         <h1>{trip.name}</h1>
         <p className="trip-heading-meta">
-          {monthDay(trip.startDate)} – {monthDay(trip.endDate)} · {trip.currency} · {isOwner ? `和 ${trip.companion.name}` : `${trip.owner.name} 記帳`}
+          {monthDay(trip.startDate)} – {monthDay(trip.endDate)} · {trip.currency} · {isOwner ? `和 ${trip.companion.name}` : `和 ${trip.owner.name}`}
           {!settled && isOwner && membership === "invited" ? ` · 等待 ${trip.companion.name} 加入` : ""}
         </p>
       </div>
@@ -133,7 +136,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         <Menu position="bottom-end">
           <Menu.Target><Button type="button" variant="default" aria-label="更多旅行操作"><Ellipsis size={18} strokeWidth={1.8} aria-hidden="true" /></Button></Menu.Target>
           <Menu.Dropdown>
-            {(isOwner || membership === "joined") && <Menu.Item onClick={() => { setMapping(null); setSheet({ kind: "mapping" }); }}>我的分類對應</Menu.Item>}
+            {isMember && <Menu.Item onClick={() => { setMapping(null); setSheet({ kind: "mapping" }); }}>我的分類對應</Menu.Item>}
             {isOwner && membership === "invited" && <Menu.Item onClick={() => void act(`/api/v1/trips/${trip.tripId}/invitation`, { method: "DELETE" }, "已收回邀請")}>收回邀請</Menu.Item>}
             {!isOwner && membership === "joined" && <Menu.Item color="brick" onClick={() => void act(`/api/v1/trips/${trip.tripId}/membership/leave`, { method: "POST" }, "", () => router.push("/trips"))}>退出旅行</Menu.Item>}
             {isOwner && <Menu.Item color="brick" onClick={() => setSheet({ kind: "delete" })}>刪除旅行</Menu.Item>}
@@ -190,8 +193,8 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         </div>
         <div className="trip-ticket-tear" aria-hidden="true" />
         <div className="trip-ticket-bottom">
-          {isOwner && !settled && <Button type="button" className="trip-settle-button" onClick={() => { setSettleOn(taipeiToday()); setActionError(""); setSheet({ kind: "settle" }); }}>結清</Button>}
-          {isOwner && settled && <Button type="button" variant="default" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, { method: "DELETE" }, "已取消結清，兩邊的往來回到未結清")}>取消結清</Button>}
+          {isMember && !settled && <Button type="button" className="trip-settle-button" onClick={() => { setSettleOn(taipeiToday()); setActionError(""); setSheet({ kind: "settle" }); }}>結清</Button>}
+          {isMember && settled && <Button type="button" variant="default" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, { method: "DELETE" }, "已取消結清，兩邊的往來回到未結清")}>取消結清</Button>}
           <small>{settled ? "兩邊帳本的往來已一起結清" : "兩邊帳本的往來會一起結清"}</small>
         </div>
       </section>
@@ -237,7 +240,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
     </div>
 
     <Modal opened={sheet?.kind === "expense"} onClose={() => setSheet(null)} title={sheet?.kind === "expense" && sheet.expense ? `修改「${sheet.expense.title}」` : "記一筆"}>
-      {sheet?.kind === "expense" && <TripExpenseForm key={sheet.expense?.expenseId ?? "new"} trip={trip} expense={sheet.expense} sources={sources} defaultSourceId={defaultSourceId}
+      {sheet?.kind === "expense" && <TripExpenseForm key={sheet.expense?.expenseId ?? "new"} trip={trip} expense={sheet.expense} defaultSourceId={defaultSourceId}
         onSaved={(next) => applyTrip(next, sheet.expense ? "已更新，兩邊帳本一起改好了" : "已記下")} onCancel={() => setSheet(null)}
         onRecordExchange={() => setSheet({ kind: "exchange", exchange: null })} />}
     </Modal>

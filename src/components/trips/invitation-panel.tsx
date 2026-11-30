@@ -86,7 +86,7 @@ export function InvitationPanel({ trip, onJoined, onDeclined }: { trip: Pick<Sch
   }
 
   return <div className="form-stack" aria-label="旅行邀請">
-    <p className="trip-invite-note">{trip.owner.name}記的支出會把你的那一份記進你的帳本，也會記下你們之間的往來款。之後 {trip.owner.name} 修改或刪除，你的帳本會跟著更新。</p>
+    <p className="trip-invite-note">你們兩個人都可以記，每一筆你的那一份會記進你的帳本，也會記下你們之間的往來款。之後任一人修改或刪除，兩邊帳本會一起更新。</p>
     <CounterpartyField items={items} failed={failed} label={`在你的帳本裡，${trip.owner.name} 是`} defaultValue={counterparty} onChange={setCounterparty} />
     {settings && shownMapping && <MappingFields categories={settings.categories} value={shownMapping} onChange={setMapping} />}
     {error && <p className="form-error" role="alert">{error}</p>}
