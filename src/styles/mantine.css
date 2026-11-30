@@ -24,6 +24,12 @@ html .mantine-Input-wrapper .mantine-Input-input:focus-within,
 html .mantine-Input-wrapper[data-error] .mantine-Input-input:focus,
 html .mantine-Input-wrapper[data-error] .mantine-Input-input:focus-within { --input-bd: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
 
+/* 觸控裝置的輸入框至少 16px：iOS Safari 遇到更小的字級，點下去會自動放大整個畫面。
+   PasswordInput 的內層 input 是 font-size: inherit，跟著這條走。 */
+@media (pointer: coarse) {
+  html .mantine-Input-input { font-size: 16px; }
+}
+
 /* 鍵盤焦點：Mantine 預設用 primary filled，Dark 下對比不足；統一為 2px 焦點色、外距 2px。 */
 html .mantine-focus-auto:focus-visible,
 html .mantine-focus-always:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }

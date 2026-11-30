@@ -14,8 +14,7 @@
 
 @media (max-width: 920px) {
   .auth-form .mantine-Button-root { min-height: var(--tap-min); }
-  .auth-form .mantine-Input-input { min-height: var(--tap-min); font-size: 16px; }
-  .auth-form .mantine-PasswordInput-innerInput { font-size: 16px; }
+  .auth-form .mantine-Input-input { min-height: var(--tap-min); }
   .auth-form .mantine-PasswordInput-visibilityToggle { position: relative; }
   .auth-form .mantine-PasswordInput-visibilityToggle::after { content: ""; position: absolute; inset: -11px; }
 }

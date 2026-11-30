@@ -64,7 +64,8 @@
    網址列收合），所以 body 不能自成捲動容器，否則 sticky 會黏在不會捲的 body 上而失效；
    橫向溢出交給 html 處理。 */
 @media (max-width: 920px) {
-  html { scroll-padding-top: 64px; }
+  /* 上下都留出固定列的高度，鍵盤切換或自動捲動時，焦點欄位不會停在頂列或底部導覽後面。 */
+  html { scroll-padding-top: 64px; scroll-padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 16px); }
   body { overflow: visible; }
   .topbar { position: sticky; z-index: 25; top: 0; }
   .partner-view-banner { top: 56px; }
