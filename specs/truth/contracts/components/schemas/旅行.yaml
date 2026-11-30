@@ -178,7 +178,7 @@ TripExpense:
       allOf:
         - $ref: ./shared.yaml#/PaymentSourceRef
       nullable: true
-      description: 建立者付款時為建立者帳本的付款來源（現金為旅行的現金付款來源）；同行的人付款時為 null（同行的人帳本用其預設付款來源，不對建立者公開）。
+      description: 付款的人帳本中的付款來源（現金為旅行的現金付款來源）；同行的人付款且沒有指定時為 null（入帳時用其記帳預設付款來源）。兩位成員看到的相同。
     note:
       type: string
       nullable: true
@@ -215,7 +215,7 @@ TripExpenseInput:
     paymentSourceId:
       type: string
       format: uuid
-      description: 建立者付款且不是現金時必填，建立者帳本中可用的付款來源。其他情況忽略。
+      description: 付款的人帳本中可用的付款來源，不論是誰記的。建立者付款且不是現金時省略則用建立者的記帳預設付款來源；同行的人付款時省略則為 null。現金時忽略。
     merchant:
       type: string
       maxLength: 120
@@ -391,6 +391,7 @@ Trip:
     - type: object
       required:
         - cashPaymentSource
+        - paymentSourceOptions
         - myCategoryMapping
         - exchanges
         - expenses
@@ -401,7 +402,23 @@ Trip:
           allOf:
             - $ref: ./shared.yaml#/PaymentSourceRef
           nullable: true
-          description: 只回給建立者；同行的人看到 null。
+          description: 建立者帳本中現金支出用的付款來源；兩位成員都看得到。
+        paymentSourceOptions:
+          type: object
+          nullable: true
+          description: 記一筆時「付款來源」可選的項目，依付款的人分開，各為該人帳本中未封存的付款來源。只回給成員（含建立者與已加入的同行的人）；等待回覆時為 null。同行的人還沒加入時 `companion` 為空陣列。
+          required:
+            - owner
+            - companion
+          properties:
+            owner:
+              type: array
+              items:
+                $ref: ./shared.yaml#/PaymentSourceRef
+            companion:
+              type: array
+              items:
+                $ref: ./shared.yaml#/PaymentSourceRef
         myCategoryMapping:
           type: array
           description: 查看者自己帳本的分類對應；邀請尚未接受時為空陣列。對應的分類可以是大類或子類別（`category.parentName` 為大類名稱）。

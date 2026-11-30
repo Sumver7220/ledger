@@ -417,6 +417,7 @@ ErrorCode:
     | FOREIGN_CURRENCY | 422 | 外幣消費請到網站手動記帳 |
     | TRIP_NOT_FOUND | 404 | 旅行不存在 |
     | TRIP_READ_ONLY | 403 | 只有建立旅行的人可以修改 |
+    | TRIP_NOT_JOINED | 403 | 加入旅行後才能修改 |
     | TRIP_MANAGED | 409 | 請到旅行中修改 |
     | TRIP_SETTLED | 409 | 旅行已結清，要修改請先取消結清 |
     | TRIP_NOT_SETTLED | 409 | 旅行還沒結清 |
@@ -536,6 +537,7 @@ ErrorCode:
     - FOREIGN_CURRENCY
     - TRIP_NOT_FOUND
     - TRIP_READ_ONLY
+    - TRIP_NOT_JOINED
     - TRIP_MANAGED
     - TRIP_SETTLED
     - TRIP_NOT_SETTLED
