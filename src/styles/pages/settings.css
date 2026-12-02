@@ -94,3 +94,13 @@
 /* 互相查看：輸入對方的邀請碼。 */
 .settings-inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: var(--space-3); }
 .settings-inline-form .mantine-TextInput-root { flex: 1 1 12em; max-width: 18em; }
+
+/* 關於與更新內容 */
+.settings-about { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.settings-about p { margin: 0; color: var(--color-muted-strong); font-size: 14px; }
+.changelog-release-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.changelog-release-title time { margin-left: auto; color: var(--color-muted); font-size: 13px; }
+.changelog-section { display: flex; flex-direction: column; gap: 4px; }
+.changelog-section h3 { margin: 0; color: var(--color-muted-strong); font-size: 13px; font-weight: 600; }
+.changelog-section ul { display: flex; margin: 0; padding-left: 24px; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.6; }
+.changelog-release-title .settings-default { margin-left: 0; }

@@ -1,5 +1,6 @@
 // 權威 DSL：specs/truth/features/frontend/設定/dsl.md
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { Given, Then, When } from "../support/fixtures";
 import { selectMantineOption } from "../support/mantine-controls";
@@ -204,4 +205,19 @@ Then('記帳預設值的清除按鈕名稱為 {string} 與 {string}', async ({ w
     const box = await button.boundingBox();
     assert.ok(box && box.width >= 24 && box.height >= 24, `「${name}」的點擊範圍應至少 24×24，實際 ${box?.width}×${box?.height}`);
   }
+});
+
+// 版本與更新內容：版本號以 package.json 為準，CHANGELOG.md 最上面一版要跟它一致。
+const appVersion = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
+
+Then('關於區塊顯示目前版本', async ({ world }: { world: FrontendWorld }) => {
+  await expect(panel(world.page, "關於")).toContainText(`版本 ${appVersion}`);
+});
+
+Then('更新內容最上面是目前版本', async ({ world }: { world: FrontendWorld }) => {
+  const page = world.page;
+  await expect(page).toHaveURL(/\/settings\/changelog$/);
+  const latest = page.locator(".changelog-release").first();
+  await expect(latest.getByRole("heading", { level: 2 })).toHaveText(`版本 ${appVersion}`);
+  await expect(latest).toContainText("目前版本");
 });

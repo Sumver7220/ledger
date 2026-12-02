@@ -65,3 +65,10 @@
 | `已連結的捷徑沒有任何一組` | 無 | 不支援 | 無 | `必查`：顯示「還沒有連結任何捷徑。」，沒有清單列。`權威狀態`：`GET /api/v1/shortcut-tokens` 的 `tokens` 是空的。 |
 | `"{使用者}" 原本的捷徑設定碼已不能記帳` | `使用者`：字串。 | 不支援 | 無 | `必查`：以記下的設定碼呼叫 `POST /api/v1/shortcut/entries` 回 401 `SHORTCUT_TOKEN_INVALID`。`不該發生`：帳上多出收支。 |
 | `捷徑區塊的「加入捷徑」連到網站設定的捷徑下載連結` | 無 | 不支援 | 無 | `必查`：「加入捷徑」連結的 href 是測試伺服器設定的捷徑下載連結。`權威狀態`：`GET /api/v1/shortcut-tokens` 的 `installUrl` 相同。 |
+
+## 版本與更新內容
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | Playwright BDD 實作語意 |
+| --- | --- | --- | --- | --- |
+| `關於區塊顯示目前版本` | 無 | 不支援 | 無 | `必查`：「關於」區塊顯示 `package.json` 的 version。 |
+| `更新內容最上面是目前版本` | 無 | 不支援 | 無 | `必查`：網址是 `/settings/changelog`，第一個版本區塊是 `package.json` 的 version，並標示「目前版本」。 |
