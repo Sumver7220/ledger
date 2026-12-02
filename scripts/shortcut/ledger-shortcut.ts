@@ -6,7 +6,7 @@ import type { PlistValue } from "./plist";
 //
 // 流程：讀設定碼（匯入問題）→ 以 `|` 拆成網址與金鑰 →
 //   有捷徑輸入（Apple Pay 刷卡自動化）：送出交易的金額、商家、卡片；
-//   沒有：依序選支出或收入、問金額、品項、商家、日期，讀選單選大類、子類別與付款方式（只有支出）後送出 →
+//   沒有：依序選支出或收入、問金額、商家、品項、日期，讀選單選大類、子類別與付款來源（只有支出）後送出 →
 //   顯示伺服器回覆的 message。
 //
 // 防重複記帳（F03）：每次執行產生一個事件識別，放在 Idempotency-Key。送出前先把識別與內容存成待送檔，
@@ -213,7 +213,7 @@ export function buildLedgerShortcut(): Dict {
   sendTracked(applePayFields);
   ifEnd(applePayPending);
 
-  // 否則手動記帳：先處理待送檔，再問收支 → 金額 → 品項 → 商家 → 日期 → 大類 → 子類別 → 付款方式（只有支出）。
+  // 否則手動記帳：先處理待送檔，再問收支 → 金額 → 商家 → 品項 → 日期 → 大類 → 子類別 → 付款來源（只有支出）。
   ifOtherwise(source);
   const manualPending = stableUuid("manual-pending");
   ifStart(manualPending, { WFCondition: CONDITION_HAS_ANY_VALUE }, actionOutput(pendingKey));
@@ -245,8 +245,8 @@ export function buildLedgerShortcut(): Dict {
   }
   add("is.workflow.actions.choosefrommenu", { GroupingIdentifier: kindMenu, WFControlFlowMode: 2 });
   setVariable("金額", ask("金額", "Number"));
-  setVariable("項目", ask("品項", "Text"));
   setVariable("商家", ask("商家（沒有可以留空）", "Text"));
+  setVariable("項目", ask("品項", "Text"));
   const date = ask("日期", "Date");
   setVariable("日期", add("is.workflow.actions.format.date", {
     WFDate: tokenString(actionOutput(date)), WFDateFormatStyle: "Custom", WFDateFormat: "yyyy-MM-dd",
@@ -264,10 +264,10 @@ export function buildLedgerShortcut(): Dict {
   setVariableFrom("分類", namedVariable("大類"));
   ifEnd(second);
 
-  // 只有支出問付款方式；收入不記付款方式。
+  // 只有支出問付款來源（哪張卡或哪個帳戶）；付款方式由伺服器依來源類型帶入。收入不記付款。
   const payment = stableUuid("payment");
   ifStart(payment, { WFCondition: CONDITION_IS, WFConditionalActionString: "expense" }, namedVariable("類型"));
-  setVariable("付款來源", chooseFromList(dictionaryValue(options, "paymentSources"), "付款方式"));
+  setVariable("付款來源", chooseFromList(dictionaryValue(options, "paymentSources"), "付款來源（哪張卡或帳戶）"));
   ifEnd(payment);
 
   sendTracked([
