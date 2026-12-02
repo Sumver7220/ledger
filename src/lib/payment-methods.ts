@@ -6,6 +6,14 @@ export const paymentMethods = [
   { value: "other", label: "其他" },
 ];
 
+/** 依帳本排的順序列出付款方式；還沒載入設定時用預設順序。 */
+export const paymentMethodOptions = (order: readonly string[] | undefined) =>
+  order?.length ? order.flatMap((value) => paymentMethods.filter((item) => item.value === value)) : paymentMethods;
+
+/** 兩個欄位常被搞混，表單上用同一組說明。 */
+export const paymentSourceHint = "哪張卡或哪個帳戶";
+export const paymentMethodHint = "怎麼付：現金、刷卡、轉帳…";
+
 export const paymentMethodLabel = (value: string | null | undefined) =>
   paymentMethods.find((item) => item.value === value)?.label ?? "未指定";
 

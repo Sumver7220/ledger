@@ -7,6 +7,7 @@ import { takeWriteFault } from "@/server/fault-injection";
 import { findPartnerUserId } from "@/server/partners";
 import { ensureLedgerForUser } from "@/server/ledger-context";
 import { loadPostingContext, syncExpensePostings, tripDebts } from "./postings";
+import { displayOrder } from "@/server/services/settings";
 
 type Tx = Prisma.TransactionClient;
 export type TripViewer = { userId: string; ledgerId: string };
@@ -512,7 +513,7 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
   const { trip, role } = await accessTrip(client, viewer, tripId);
   const joined = trip.member?.status === "joined";
   const isMember = role === "owner" || joined;
-  const sourcesOf = (ledgerId: string) => client.paymentSource.findMany({ where: { ledgerId, archivedAt: null }, orderBy: { createdAt: "asc" } });
+  const sourcesOf = (ledgerId: string) => client.paymentSource.findMany({ where: { ledgerId, archivedAt: null }, orderBy: [...displayOrder] });
   const [item, exchanges, expenses, mappings, cashSource, debts, ownerSources, companionSources] = await Promise.all([
     listItem(client, trip, role),
     client.tripExchange.findMany({ where: { tripId }, orderBy: [{ exchangedOn: "asc" }, { createdAt: "asc" }] }),

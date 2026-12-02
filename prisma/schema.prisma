@@ -313,6 +313,8 @@ model Ledger {
   defaultCategoryId      String?        @map("default_category_id") @db.Uuid
   defaultPaymentMethod   PaymentMethod? @map("default_payment_method")
   defaultPaymentSourceId String?        @map("default_payment_source_id") @db.Uuid
+  // 使用者排過的付款方式順序；空陣列表示沿用預設順序，沒列到的方式接在後面。
+  paymentMethodOrder     PaymentMethod[] @default([]) @map("payment_method_order")
   version                Int            @default(1)
   createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -342,6 +344,8 @@ model Category {
   kind       CategoryKind
   // 子類別只有一層：父分類本身不能再有父分類，且與子類別同為支出或收入。
   parentId   String?      @map("parent_category_id") @db.Uuid
+  // 使用者排的順序：大類之間、同一大類的子類別之間各自比較；同值時依名稱。
+  sortOrder  Int          @default(0) @map("sort_order")
   archivedAt DateTime?    @map("archived_at") @db.Timestamptz(6)
   version    Int          @default(1)
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -367,6 +371,7 @@ model PaymentSource {
   ledgerId   String            @map("ledger_id") @db.Uuid
   name       String            @db.VarChar(40)
   sourceType PaymentSourceType @map("source_type")
+  sortOrder  Int               @default(0) @map("sort_order")
   archivedAt DateTime?         @map("archived_at") @db.Timestamptz(6)
   version    Int               @default(1)
   createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)

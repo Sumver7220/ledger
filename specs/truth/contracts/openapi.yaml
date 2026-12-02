@@ -142,6 +142,8 @@ paths:
     $ref: ./groups/設定.yaml#/getSettings
   /ledger/defaults:
     $ref: ./groups/設定.yaml#/updateLedgerDefaults
+  /settings/order:
+    $ref: ./groups/設定.yaml#/saveDisplayOrder
   /categories:
     $ref: ./groups/設定.yaml#/createCategory
   /categories/{categoryId}:
@@ -497,6 +499,10 @@ components:
       $ref: ./components/schemas/設定.yaml#/LedgerDefaults
     Settings:
       $ref: ./components/schemas/設定.yaml#/Settings
+    DisplayOrderList:
+      $ref: ./components/schemas/設定.yaml#/DisplayOrderList
+    SaveDisplayOrderRequest:
+      $ref: ./components/schemas/設定.yaml#/SaveDisplayOrderRequest
     UpdateLedgerDefaultsRequest:
       $ref: ./components/schemas/設定.yaml#/UpdateLedgerDefaultsRequest
     CreateCategoryRequest:

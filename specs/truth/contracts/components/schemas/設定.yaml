@@ -86,6 +86,7 @@ Settings:
   required:
     - ledgerVersion
     - defaults
+    - paymentMethodOrder
     - categories
     - paymentSources
   properties:
@@ -93,16 +94,42 @@ Settings:
       $ref: ./shared.yaml#/Version
     defaults:
       $ref: '#/LedgerDefaults'
+    paymentMethodOrder:
+      type: array
+      description: 五種付款方式依使用者排的順序，每種剛好一次；沒排過時是預設順序。
+      items:
+        $ref: ./shared.yaml#/PaymentMethod
     categories:
       type: array
-      description: 收入與支出分類，含已封存者。
+      description: 收入與支出分類，含已封存者。依使用者排的順序（同一層之間比較），同值依名稱。
       items:
         $ref: '#/Category'
     paymentSources:
       type: array
-      description: 付款來源，含已封存者。
+      description: 付款來源，含已封存者。依使用者排的順序，同值依名稱。
       items:
         $ref: '#/PaymentSource'
+DisplayOrderList:
+  type: string
+  enum:
+    - expense_categories
+    - income_categories
+    - payment_sources
+    - payment_methods
+SaveDisplayOrderRequest:
+  type: object
+  description: 整份清單的新順序。分類送該類型所有使用中的分類（大類後面接它的子類別），只比較同一層的前後；付款方式送五種的值。
+  required:
+    - list
+    - ids
+  properties:
+    list:
+      $ref: '#/DisplayOrderList'
+    ids:
+      type: array
+      maxItems: 500
+      items:
+        type: string
 UpdateLedgerDefaultsRequest:
   type: object
   description: 整組取代預設值；欄位給 null 表示清除。

@@ -1,6 +1,7 @@
 import { prisma } from "@/server/db/prisma";
 import { monthRange } from "@/server/ledger-context";
 import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/domain/budget-metrics";
+import { displayOrder } from "@/server/services/settings";
 
 function previousMonth(month: string) {
   const [year, number] = month.split("-").map(Number);
@@ -22,7 +23,7 @@ export async function getBudgetStatus(ledgerId: string, month: string) {
       where: { ledgerId_month: { ledgerId, month: previousRange.start } },
       include: { categoryBudgets: true },
     }),
-    prisma.category.findMany({ where: { ledgerId, kind: "expense" }, orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { ledgerId, kind: "expense" }, orderBy: [...displayOrder] }),
     prisma.transaction.findMany({
       where: { ledgerId, transactionDate: { gte: range.start, lt: range.end }, kind: { in: ["income", "expense", "split_payment", "paid_by_other"] } },
       select: { kind: true, amount: true, categoryId: true },

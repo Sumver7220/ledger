@@ -14,7 +14,7 @@ import type { Schemas } from "@/contracts";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
 import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
-import { paymentMethodLabel, paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
+import { paymentMethodHint, paymentMethodLabel, paymentMethodOptions, paymentSourceHint, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categorySelectData } from "@/lib/categories";
 import { CategoryTiles } from "./category-tiles";
 
@@ -230,8 +230,8 @@ export function EntrySheet({
           {!isSimpleEntry && <h3>分類與付款</h3>}
           {isSimpleEntry && dateField}
           {entryType !== "收入" && <>
-            <Select name="paymentSourceId" label="付款來源" aria-label="付款來源" value={sourceValue} onChange={setSourceChoice} allowDeselect={false} placeholder="選擇付款來源" data={activeSources.map((source) => ({ value: source.paymentSourceId, label: source.name }))} />
-            <Select name="paymentMethod" label="付款方式" aria-label="付款方式" value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} allowDeselect={false} data={paymentMethods} />
+            <Select name="paymentSourceId" label="付款來源" aria-label="付款來源" description={paymentSourceHint} value={sourceValue} onChange={setSourceChoice} allowDeselect={false} placeholder="選擇付款來源" data={activeSources.map((source) => ({ value: source.paymentSourceId, label: source.name }))} />
+            <Select name="paymentMethod" label="付款方式" aria-label="付款方式" description={paymentMethodHint} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} allowDeselect={false} data={paymentMethodOptions(settings?.paymentMethodOrder)} />
           </>}
         </section>}
         {isSplit && <section className="entry-section"><h3>分攤</h3><AmountInput name="selfShare" label="自己分攤（元）" aria-label="自己分攤（元）" key={form.key("selfShare")} {...numberFieldProps(form, "selfShare")} />{shareRows.map((_, index) => <div className="split-share-row" key={form.key(`shares.${index}`)}><CounterpartyField key={form.key(`shares.${index}.counterparty`)} ariaLabel={`對象 ${index + 1}`} {...counterpartyProps(`shares.${index}.counterparty`)} /><AmountInput name="shareAmount" aria-label={`分攤金額 ${index + 1}`} placeholder="分攤金額" key={form.key(`shares.${index}.amount`)} {...numberFieldProps(form, `shares.${index}.amount`)} /></div>)}<Button type="button" variant="default" onClick={() => form.insertListItem("shares", emptyShare())}>新增對象</Button><p>{splitDifference >= 0 ? `還差 ${splitDifference}` : `超出 ${Math.abs(splitDifference)}`}</p></section>}

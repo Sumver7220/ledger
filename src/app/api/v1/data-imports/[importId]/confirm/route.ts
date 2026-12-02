@@ -6,6 +6,7 @@ import { importPrototype } from "@/server/prototype-imports";
 import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
 import { importDifferences } from "@/domain/import-diff";
 import type { Prisma } from "@/generated/prisma/client";
+import { orderedPaymentMethods } from "@/domain/display-order";
 
 // 拒絕時要讓交易回滾，也不能留下收據，所以用例外帶出回應。
 class ImportRejected extends Error {
@@ -18,6 +19,8 @@ type BackupRecord = Record<string, unknown>;
 
 /** 2026-11-25 前的備份只有單一 day_of_month，還原時轉成每月幾號的一天。 */
 function upgradeBackupRow(table: string, row: BackupRecord): BackupRecord {
+  // 2026-12 以前的備份沒有排序值；補 0 後同值依名稱排，順序和當時看到的一樣。
+  if ((table === "categories" || table === "payment_sources") && row.sort_order === undefined) return { ...row, sort_order: 0 };
   if (table !== "plans" || row.days_of_month !== undefined) return row;
   return { ...row, schedule: "monthly", days_of_month: row.day_of_month === undefined || row.day_of_month === null ? [] : [row.day_of_month] };
 }
@@ -106,6 +109,7 @@ try {
     defaultCategoryId: (ledgerData.default_category_id ?? ledgerData.defaultCategoryId ?? null) as string | null,
     defaultPaymentSourceId: (ledgerData.default_payment_source_id ?? ledgerData.defaultPaymentSourceId ?? null) as string | null,
     defaultPaymentMethod: (ledgerData.default_payment_method ?? ledgerData.defaultPaymentMethod ?? null) as "cash" | "credit_card" | "bank_transfer" | "other" | null,
+    paymentMethodOrder: orderedPaymentMethods(Array.isArray(ledgerData.paymentMethodOrder) ? ledgerData.paymentMethodOrder as string[] : []),
   } });
 
   const imported = await tx.transaction.aggregate({ where: { ledgerId: ledgerContext.ledger.id }, _count: { _all: true }, _sum: { amount: true } });

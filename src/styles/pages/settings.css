@@ -104,3 +104,25 @@
 .changelog-section h3 { margin: 0; color: var(--color-muted-strong); font-size: 13px; font-weight: 600; }
 .changelog-section ul { display: flex; margin: 0; padding-left: 24px; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.6; }
 .changelog-release-title .settings-default { margin-left: 0; }
+
+/* 調整順序 */
+.settings-title-row, .settings-group-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.settings-group-title .settings-reorder-button { margin-block: -8px; }
+.settings-method-order { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding-left: 24px; font-size: 14px; }
+.settings-method-order li { padding-right: 8px; }
+.reorder-body { display: flex; flex-direction: column; gap: 12px; }
+.reorder-list { display: flex; margin: 0; padding: 0; flex-direction: column; list-style: none; }
+.reorder-list[data-nested] { margin-left: 32px; }
+.reorder-item { position: relative; border-bottom: 1px solid var(--color-line); background: var(--color-paper); }
+.reorder-list[data-nested] .reorder-item:last-child { border-bottom: 0; }
+.reorder-item[data-dragging] { z-index: 1; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
+.reorder-row { display: flex; min-height: 48px; align-items: center; gap: 8px; }
+.reorder-row-single { padding-left: 44px; }
+.reorder-handle { display: inline-flex; width: 44px; height: 44px; flex: none; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--color-muted-strong); cursor: grab; touch-action: none; }
+.reorder-handle:active { cursor: grabbing; }
+.reorder-handle:focus-visible { outline: 2px solid var(--color-primary-strong); outline-offset: -2px; }
+.reorder-label { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.reorder-actions { margin-top: 4px; }
+@media (max-width: 920px) {
+  .settings-reorder-button { min-height: var(--tap-min); }
+}

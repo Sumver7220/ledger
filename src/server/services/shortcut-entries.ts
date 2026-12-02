@@ -4,6 +4,7 @@ import { prisma } from "@/server/db/prisma";
 import { now } from "@/server/clock";
 import { writeOnce } from "@/server/idempotent-write";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
+import { displayOrder } from "@/server/services/settings";
 import {
   entryMessage,
   matchCardToSource,
@@ -21,7 +22,7 @@ const byCreation = <T extends { id: string; createdAt: Date }>(items: T[]) =>
 
 /** 未封存分類的選單標籤，順序同設定頁：大類後面緊接它的子類別，子類別寫成「餐飲 › 早餐」。 */
 async function categoryChoices(ledgerId: string, kind: CategoryKind): Promise<Labelled<Category>[]> {
-  const all = await prisma.category.findMany({ where: { ledgerId, kind }, orderBy: { name: "asc" } });
+  const all = await prisma.category.findMany({ where: { ledgerId, kind }, orderBy: [...displayOrder] });
   const byId = new Map(all.map((category) => [category.id, category]));
   const active = all.filter((category) => !category.archivedAt);
   const path = (category: Category) => {
@@ -54,9 +55,9 @@ function categoryMenu(choices: Labelled<Category>[]) {
   return { groups, subcategories };
 }
 
-/** 未封存付款來源的選單標籤，依名稱排列。 */
+/** 未封存付款來源的選單標籤，依使用者排的順序。 */
 async function paymentSourceChoices(ledgerId: string): Promise<Labelled<PaymentSource>[]> {
-  const active = await prisma.paymentSource.findMany({ where: { ledgerId, archivedAt: null }, orderBy: { name: "asc" } });
+  const active = await prisma.paymentSource.findMany({ where: { ledgerId, archivedAt: null }, orderBy: [...displayOrder] });
   const labels = numberedLabels(byCreation(active).map((source) => ({ id: source.id, label: source.name })));
   return active.map((item) => ({ item, label: labels.get(item.id)! }));
 }

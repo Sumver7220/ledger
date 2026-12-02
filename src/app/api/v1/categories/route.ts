@@ -2,7 +2,7 @@ import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { prisma } from "@/server/db/prisma";
-import { toCategoryView } from "@/server/services/settings";
+import { nextCategorySortOrder, toCategoryView } from "@/server/services/settings";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(40),
@@ -19,6 +19,7 @@ export const POST = withLedger(async (request, context) => {
     const parent = await prisma.category.findFirst({ where: { id: parentCategoryId, ledgerId: context.ledger.id, kind, parentId: null, archivedAt: null } });
     if (!parent) return jsonError(422, "CATEGORY_PARENT_INVALID", "只能加在使用中、同類型的大類底下");
   }
-  const category = await prisma.category.create({ data: { ledgerId: context.ledger.id, name, kind, parentId: parentCategoryId ?? null } });
+  const sortOrder = await nextCategorySortOrder(context.ledger.id, kind, parentCategoryId ?? null);
+  const category = await prisma.category.create({ data: { ledgerId: context.ledger.id, name, kind, parentId: parentCategoryId ?? null, sortOrder } });
   return Response.json(toCategoryView(category), { status: 201 });
 });

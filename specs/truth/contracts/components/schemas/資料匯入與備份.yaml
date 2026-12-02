@@ -423,7 +423,7 @@ FullBackup:
       $ref: ./shared.yaml#/Timestamp
     ledger:
       type: object
-      description: 記帳預設值。
+      description: 記帳預設值與付款方式的排序（paymentMethodOrder）。
       additionalProperties: true
     categories:
       type: array

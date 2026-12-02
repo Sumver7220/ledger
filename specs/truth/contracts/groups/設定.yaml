@@ -56,10 +56,45 @@ updateLedgerDefaults:
       - DEFAULTS_UNAVAILABLE
       - VERSION_CONFLICT
     x-realtime-note: 此操作不需要即時通道同步；其他裝置於重新取得設定時讀到新值。
+saveDisplayOrder:
+  put:
+    summary: 調整顯示順序
+    description: |
+      SaveDisplayOrder。整份取代支出分類、收入分類、付款來源或付款方式的順序；新順序會用在所有列出它們的地方（含捷徑選單）。
+      送來的清單須剛好是目前每個使用中的項目各一次，否則 409 `ORDER_MISMATCH`（例如排序時另一個入口新增或封存了項目），原順序不變。
+      不帶版本：順序以最後一次儲存為準。
+    operationId: saveDisplayOrder
+    tags:
+      - 設定
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/設定.yaml#/SaveDisplayOrderRequest
+    responses:
+      '200':
+        description: 已儲存，回傳完整設定。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/設定.yaml#/Settings
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '422':
+        $ref: ../components/responses.yaml#/Unprocessable
+    x-error-codes:
+      - ORDER_MISMATCH
+      - VALIDATION_FAILED
+    x-realtime-note: 此操作不需要即時通道同步；其他裝置於重新取得設定時讀到新順序。
 createCategory:
   post:
     summary: 新增分類
-    description: CreateCategory。同名分類允許存在，以識別區分。帶 parentCategoryId 時建立為該大類的子類別（只有一層）。
+    description: CreateCategory。同名分類允許存在，以識別區分。新分類排在同一層的最後面。帶 parentCategoryId 時建立為該大類的子類別（只有一層）。
     operationId: createCategory
     tags:
       - 設定
