@@ -1,6 +1,6 @@
-import { SettingsWorkspace } from "@/components/settings-workspace";
+import { SettingsOverview } from "@/components/settings/settings-overview";
 import { currentVersion } from "@/server/changelog";
 
 export default function Page() {
-  return <SettingsWorkspace appVersion={currentVersion} />;
+  return <SettingsOverview appVersion={currentVersion} />;
 }

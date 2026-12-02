@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { DataTable } from "@cucumber/cucumber";
 import { expect, type Page } from "@playwright/test";
 import { Given, Then, When } from "../support/fixtures";
-import { PAGE_PATHS } from "../pages";
+import { PAGE_PATHS, SETTINGS_SUBPAGES } from "../pages";
 import { changedTables } from "../support/authority";
 import { apiRequestCount, lastApiResponse, settle } from "../support/wait";
 import type { FrontendWorld, Viewport } from "../support/world";
@@ -97,6 +97,16 @@ When("{string} 開啟 {string}", async ({ world }: { world: FrontendWorld }, use
 
   world.beforeSnapshot = await world.snapshot(userName);
   if (new URL(page.url()).pathname === path) {
+    await settle(page);
+    return;
+  }
+
+  // 設定子頁：先經導覽進設定總覽，再點那一列（列的名稱後面接著摘要，所以比對開頭）。
+  if (SETTINGS_SUBPAGES.has(pageName)) {
+    if (new URL(page.url()).pathname !== PAGE_PATHS["設定"]) await page.goto(PAGE_PATHS["設定"]!);
+    await settle(page);
+    await page.getByRole("link", { name: new RegExp(`^${pageName}`) }).click();
+    await page.waitForURL((url) => url.pathname === path);
     await settle(page);
     return;
   }

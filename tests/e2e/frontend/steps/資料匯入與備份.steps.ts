@@ -14,7 +14,6 @@ import { Given, Then, When } from "../support/fixtures";
 import { selectMantineMonth } from "../support/mantine-controls";
 import { PAGE_PATHS } from "../pages";
 import { DataImportPage } from "../pages/data-import.page";
-import { SettingsPage } from "../pages/settings.page";
 import { openPrototype, prototypeStorageHash, writePrototypeStorage } from "../support/prototype";
 import { settle } from "../support/wait";
 import type { FrontendWorld } from "../support/world";
@@ -268,7 +267,7 @@ Given(
   '{string} 正在 {string} 頁',
   async ({ world }: { world: FrontendWorld }, userName: string, pageName: string) => {
     const page = await world.pageFor(userName);
-    await new SettingsPage(page).goto();
+    await page.goto(PAGE_PATHS["資料與備份"]!);
     await settle(page);
 
     if (!["原型資料接續", "從完整備份還原"].includes(pageName)) {

@@ -131,7 +131,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
     clearError();
     await saveQueue.current;
     const response = await fetch(`/api/v1/data-imports/${job.importId}/cancel`, { method: "POST" }).catch(() => null);
-    if (response?.ok) { router.replace("/settings"); return; }
+    if (response?.ok) { router.replace("/settings/data"); return; }
     setBusy(false);
     setError(response ? "目前無法取消，請稍後再試。" : CONNECTION_FAILED);
   }
@@ -163,7 +163,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
   const errorBanner = error && <div className="notice-banner import-error" role="alert"><p>{error}</p></div>;
 
   return <main id="main-content" tabIndex={-1} className="page-wrap import-page">
-    <div className="page-heading"><div><Link className="debt-back-link" href="/settings"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />設定</Link><h1>{prototype ? "原型資料接續" : "從完整備份還原"}</h1><p>{prototype ? "把舊版頁面匯出的備份搬進正式版。確認前帳本不會改動，舊版裡的資料也不會被動到。" : "用設定頁「匯出完整備份」產生的檔案取代整本帳本。確認前帳本不會改動。"}</p></div></div>
+    <div className="page-heading"><div><Link className="debt-back-link" href="/settings/data"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />資料與備份</Link><h1>{prototype ? "原型資料接續" : "從完整備份還原"}</h1><p>{prototype ? "把舊版頁面匯出的備份搬進正式版。確認前帳本不會改動，舊版裡的資料也不會被動到。" : "用設定頁「匯出完整備份」產生的檔案取代整本帳本。確認前帳本不會改動。"}</p></div></div>
 
     {!job && <section className="panel import-panel page-fill" aria-label="選擇檔案">
       <FileInput label={prototype ? "選擇原型匯出的備份（JSON）" : "完整備份檔（JSON）"} placeholder="選擇 JSON 檔案" value={selectedFile} accept="application/json,.json" disabled={busy} onChange={(file) => {

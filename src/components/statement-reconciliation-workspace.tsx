@@ -424,7 +424,7 @@ function ImportHome() {
       <section className="panel statement-upload">
         <h2>匯入帳單</h2>
         {sources?.length === 0
-          ? <p className="statement-help">還沒有信用卡付款來源。請先到<Link className="text-link" href="/settings">設定</Link>新增一張信用卡。</p>
+          ? <p className="statement-help">還沒有信用卡付款來源。請先到<Link className="text-link" href="/settings/payment-sources">設定的付款來源</Link>新增一張信用卡。</p>
           : <form className="form-stack" noValidate onSubmit={form.onSubmit(upload, (errors) => { const first = ["paymentSourceId", "file", "date", "amount", "description"].find((path) => errors[path]); if (first) form.getInputNode(first)?.focus(); })}>
             <Select label="付款來源" aria-label="付款來源" allowDeselect={false} withAsterisk placeholder="選擇付款來源" data={(sources ?? []).map((source) => ({ value: source.paymentSourceId, label: source.name }))} key={form.key("paymentSourceId")} {...form.getInputProps("paymentSourceId")} />
             <FileInput className="statement-file-picker" label="帳單 CSV" placeholder="選擇 CSV 檔案" accept=".csv,text/csv" key={form.key("file")} {...fileProps} onChange={chooseFile} />
