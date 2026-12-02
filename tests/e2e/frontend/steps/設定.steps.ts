@@ -221,3 +221,47 @@ Then('更新內容最上面是目前版本', async ({ world }: { world: Frontend
   await expect(latest.getByRole("heading", { level: 2 })).toHaveText(`版本 ${appVersion}`);
   await expect(latest).toContainText("目前版本");
 });
+
+// 調整順序：dnd-kit 的把手支援鍵盤，用空白鍵拿起、方向鍵移動、空白鍵放下，比模擬滑鼠拖曳穩定。
+When('{string} 調整支出分類的順序，把 {string} 往上移 {int} 格並完成', async ({ world }: { world: FrontendWorld }, userName: string, category: string, steps: number) => {
+  world.currentUserName = userName;
+  const page = await world.pageFor(userName);
+  await page.getByRole("button", { name: "調整支出分類的順序", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "調整支出分類的順序" });
+  const handle = dialog.getByRole("button", { name: `拖曳調整「${category}」的位置`, exact: true });
+  const row = dialog.locator(".reorder-item").filter({ has: page.getByRole("button", { name: `拖曳調整「${category}」的位置`, exact: true }) });
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(row).toHaveAttribute("data-dragging", "true");
+  for (let index = 0; index < steps; index += 1) {
+    const before = await row.boundingBox();
+    await page.keyboard.press("ArrowUp");
+    // 等這一格真的移上去（dnd-kit 在下一個畫面才更新位置），再按下一次或放下。
+    await expect.poll(async () => (await row.boundingBox())?.y ?? 0).toBeLessThan((before?.y ?? 0) - 8);
+  }
+  await page.keyboard.press("Space");
+  await expect(row).not.toHaveAttribute("data-dragging", "true");
+  const saved = responded(page, "PUT", /\/settings\/order$/);
+  await dialog.getByRole("button", { name: "完成", exact: true }).click();
+  assert.equal((await saved).status(), 200, "儲存順序應成功");
+  await expect(dialog).toBeHidden();
+  await settle(page);
+});
+
+async function expectBefore(page: Page, first: string, second: string) {
+  const group = panel(page, "分類").locator(".settings-group").filter({ has: page.getByRole("heading", { name: "支出分類", exact: true }) });
+  await expect(group.locator(".settings-row strong").first()).toBeVisible();
+  const names = (await group.locator(".settings-row strong").allInnerTexts()).map((text) => text.replace(/預設$/, "").trim());
+  const [a, b] = [names.indexOf(first), names.indexOf(second)];
+  assert.ok(a >= 0 && b >= 0, `支出分類清單缺少「${first}」或「${second}」：${names.join("、")}`);
+  assert.ok(a < b, `「${first}」應排在「${second}」前面，實際：${names.join("、")}`);
+}
+
+Then('支出分類清單中 {string} 排在 {string} 前面', async ({ world }: { world: FrontendWorld }, first: string, second: string) => {
+  await expectBefore(world.page, first, second);
+});
+
+Then('重新整理後支出分類清單中 {string} 仍排在 {string} 前面', async ({ world }: { world: FrontendWorld }, first: string, second: string) => {
+  await world.page.reload();
+  await expectBefore(world.page, first, second);
+});

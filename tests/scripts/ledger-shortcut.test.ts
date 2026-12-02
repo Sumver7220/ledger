@@ -92,6 +92,16 @@ describe("日常記帳捷徑檔", () => {
     for (const [, kind] of KIND_CHOICES) expect(request).toContain(`        - ${kind}`);
   });
 
+  it("手動記帳依序問金額、商家、品項、日期，最後讓支出選付款來源", () => {
+    const prompts = actions.flatMap((action) => {
+      const p = params(action);
+      if (action.WFWorkflowActionIdentifier === "is.workflow.actions.ask") return [p.WFAskActionPrompt as string];
+      if (action.WFWorkflowActionIdentifier === "is.workflow.actions.choosefromlist") return [p.WFChooseFromListActionPrompt as string];
+      return [];
+    });
+    expect(prompts).toEqual(["金額", "商家（沒有可以留空）", "品項", "日期", "大類", "子類別", "付款來源（哪張卡或帳戶）"]);
+  });
+
   it("手動日期與 Apple Pay 刷卡日期都以 yyyy-MM-dd 送出", () => {
     const formats = actions.filter((action) => action.WFWorkflowActionIdentifier === "is.workflow.actions.format.date").map((action) => params(action).WFDateFormat);
     expect(formats).toEqual(["yyyyMMddHHmmssSSS", "yyyy-MM-dd", "yyyy-MM-dd"]);

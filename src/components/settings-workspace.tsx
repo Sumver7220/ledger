@@ -6,13 +6,15 @@ import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button, Modal, Select, TextInput } from "@mantine/core";
 import { isNotEmpty } from "@mantine/form";
 import type { Schemas } from "@/contracts";
-import { paymentMethods } from "@/lib/payment-methods";
+import { paymentMethodHint, paymentMethodOptions, paymentSourceHint } from "@/lib/payment-methods";
 import { InvitePanel } from "./invite-panel";
 import { PartnerPanel } from "./partner-panel";
 import { ShortcutPanel } from "./shortcut-panel";
 import { categorySelectData, orderedCategories } from "@/lib/categories";
 import { CategoryTile } from "@/components/category-tile";
 import { InfoTip } from "@/components/info-tip";
+import { ReorderModal, type ReorderItem } from "@/components/reorder-modal";
+import type { OrderList } from "@/domain/display-order";
 
 type PaymentSource = Schemas["PaymentSource"];
 type Category = Schemas["Category"];
@@ -23,6 +25,17 @@ const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次�
 const sourceTypes: Array<{ value: PaymentSource["sourceType"]; label: string }> = [
   { value: "credit_card", label: "信用卡" }, { value: "cash", label: "現金" }, { value: "bank_account", label: "銀行帳戶" }, { value: "e_wallet", label: "電子支付" }, { value: "other", label: "其他" },
 ];
+const reorderTitles: Record<OrderList, string> = {
+  expense_categories: "調整支出分類的順序",
+  income_categories: "調整收入分類的順序",
+  payment_sources: "調整付款來源的順序",
+  payment_methods: "調整付款方式的順序",
+};
+
+function ReorderButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return <Button type="button" variant="subtle" color="ledger" className="settings-reorder-button" aria-label={`調整${label}的順序`} onClick={onClick}>調整順序</Button>;
+}
+
 const sourceTypeLabel = (type: PaymentSource["sourceType"]) => sourceTypes.find((item) => item.value === type)?.label ?? "其他";
 
 async function send(url: string, method: string, body: object | undefined, version?: number): Promise<Outcome> {
@@ -174,8 +187,8 @@ function DefaultsForm({ settings, onSaved }: { settings: Settings; onSaved: () =
   return <form className="settings-defaults" aria-label="記帳預設值" onSubmit={form.onSubmit(submit)}>
     <div className="settings-defaults-fields">
       <Select label="支出分類" clearable clearButtonProps={{ "aria-label": "清除預設支出分類", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("categoryId")} {...form.getInputProps("categoryId")} data={categorySelectData(settings.categories, (item) => item.kind === "expense" && !item.archived)} />
-      <Select label="付款方式" clearable clearButtonProps={{ "aria-label": "清除預設付款方式", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("method")} {...form.getInputProps("method")} data={paymentMethods} />
-      <Select label="付款來源" clearable clearButtonProps={{ "aria-label": "清除預設付款來源", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("sourceId")} {...form.getInputProps("sourceId")} data={settings.paymentSources.filter((item) => !item.archived).map((item) => ({ value: item.paymentSourceId, label: item.name }))} />
+      <Select label="付款方式" description={paymentMethodHint} clearable clearButtonProps={{ "aria-label": "清除預設付款方式", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("method")} {...form.getInputProps("method")} data={paymentMethodOptions(settings.paymentMethodOrder)} />
+      <Select label="付款來源" description={paymentSourceHint} clearable clearButtonProps={{ "aria-label": "清除預設付款來源", "aria-hidden": false, tabIndex: 0, className: "settings-clear-button" }} allowDeselect={false} placeholder="不預設" key={form.key("sourceId")} {...form.getInputProps("sourceId")} data={settings.paymentSources.filter((item) => !item.archived).map((item) => ({ value: item.paymentSourceId, label: item.name }))} />
     </div>
     {error && <p role="alert" className="form-error">{error}</p>}
     <div className="settings-defaults-actions">
@@ -233,6 +246,22 @@ export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
     }
   }
 
+  const [reordering, setReordering] = useState<OrderList | null>(null);
+  const saveOrder = (list: OrderList, ids: string[]) => mutate(() => send("/api/v1/settings/order", "PUT", { list, ids }));
+
+  function reorderItems(list: OrderList): ReorderItem[] {
+    if (!settings) return [];
+    if (list === "payment_methods") return paymentMethodOptions(settings.paymentMethodOrder).map((item) => ({ id: item.value, label: item.label }));
+    if (list === "payment_sources") return settings.paymentSources.filter((item) => !item.archived).map((item) => ({ id: item.paymentSourceId, label: item.name }));
+    const kind = list === "expense_categories" ? "expense" : "income";
+    const active = orderedCategories(settings.categories.filter((item) => item.kind === kind), (item) => !item.archived).map(({ category }) => category);
+    const tile = (item: Category, parent?: Category) => <CategoryTile names={[item.name, parent?.name]} kind={kind} size="sm" />;
+    return active.filter((item) => !item.parentCategoryId).map((parent) => ({
+      id: parent.categoryId, label: parent.name, leading: tile(parent),
+      children: active.filter((child) => child.parentCategoryId === parent.categoryId).map((child) => ({ id: child.categoryId, label: child.name, leading: tile(child, parent) })),
+    }));
+  }
+
   const categoryGroup = (kind: Category["kind"], label: string, placeholder: string) => {
     const all = settings?.categories ?? [];
     const items = all.filter((item) => item.kind === kind);
@@ -241,7 +270,7 @@ export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
     const archived = orderedCategories(items, (item) => item.archived);
     const childCount = (categoryId: string) => items.filter((item) => !item.archived && item.parentCategoryId === categoryId).length;
     return <div className="settings-group">
-      <h3>{label}分類</h3>
+      <div className="settings-group-title"><h3>{label}分類</h3>{active.length > 1 && <ReorderButton label={`${label}分類`} onClick={() => setReordering(kind === "expense" ? "expense_categories" : "income_categories")} />}</div>
       <div className="settings-list">{active.map(({ category: item, label: path }) => {
         const children = item.parentCategoryId ? 0 : childCount(item.categoryId);
         return <div key={item.categoryId} className={item.parentCategoryId ? "settings-subcategory" : undefined}>
@@ -295,8 +324,8 @@ export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
       </section>
 
       <section className="panel settings-panel" aria-label="付款來源">
-        <h2>付款來源</h2>
-        <p className="settings-help">不需要輸入期初餘額。帳單對帳只能上傳到信用卡類型。</p>
+        <div className="settings-title-row"><h2>付款來源</h2>{settings.paymentSources.filter((item) => !item.archived).length > 1 && <ReorderButton label="付款來源" onClick={() => setReordering("payment_sources")} />}</div>
+        <p className="settings-help">哪張卡或哪個帳戶，例如「玉山信用卡」。不需要輸入期初餘額。帳單對帳只能上傳到信用卡類型。</p>
         {settings.paymentSources.some((item) => !item.archived)
           ? <div className="settings-list">{settings.paymentSources.filter((item) => !item.archived).map((item) => <NameRow
             key={item.paymentSourceId} name={item.name} meta={sourceTypeLabel(item.sourceType)}
@@ -317,6 +346,12 @@ export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
         />
       </section>
 
+      <section className="panel settings-panel" aria-label="付款方式">
+        <div className="settings-title-row"><h2>付款方式</h2><ReorderButton label="付款方式" onClick={() => setReordering("payment_methods")} /></div>
+        <p className="settings-help">怎麼付：現金、刷卡、轉帳等，固定這五種。記帳時會依付款來源自動帶入，也可以手動改。</p>
+        <ol className="settings-method-order">{paymentMethodOptions(settings.paymentMethodOrder).map((item) => <li key={item.value}>{item.label}</li>)}</ol>
+      </section>
+
       <section className="panel settings-panel" aria-label="資料">
         <h2>資料</h2>
         <p className="settings-help">備份檔包含整本帳本，請放在安全的地方。還原會取代目前所有資料，匯入前會先預覽。</p>
@@ -328,6 +363,14 @@ export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
         {exportError && <p role="alert" className="form-error">{exportError}</p>}
       </section>
     </>}
+
+    {reordering && <ReorderModal
+      title={reorderTitles[reordering]}
+      hint={reordering.endsWith("_categories") ? "按住左邊的把手上下拖曳。子類別只會在自己的大類底下移動，大類移動時子類別會跟著走。" : undefined}
+      items={reorderItems(reordering)}
+      onSave={(ids) => saveOrder(reordering, ids)}
+      onClose={() => setReordering(null)}
+    />}
 
     <ShortcutPanel />
     <PartnerPanel />

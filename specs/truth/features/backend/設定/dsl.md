@@ -60,3 +60,16 @@
 | `"{使用者}" 的支出分類 "{大類}" 底下有子類別 "{子類別}"` | `使用者`、`大類`、`子類別`：字串。 | 不支援 | 無 | `怎麼做`：確保大類存在（共用 fixture），再以 `POST /categories` 帶 `parentCategoryId` 建立子類別。`權威狀態落地`：`categories` 有該子類別，`parent_category_id` 為大類。 |
 | `"{使用者}" 在支出分類 "{分類}" 底下新增子類別 "{子類別}"` | `使用者`、`分類`、`子類別`：字串。 | 不支援 | 無 | `怎麼做`：操作前取快照，呼叫 `POST /categories`，類型支出、`parentCategoryId` 為該分類。`權威狀態落地`：成功時新增子類別；失敗時分類清單不變。`回寫`：`world.lastResponse`。 |
 | `支出分類 "{子類別}" 是 "{大類}" 的子類別` | `子類別`、`大類`：字串。 | 不支援 | 無 | `必查`：`再讀確認`：`GET /settings` 中該子類別的 `parentCategoryId` 為大類的識別。`權威狀態`：`categories.parent_category_id` 一致。 |
+
+## 顯示順序
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | Cucumber 實作語意 |
+| --- | --- | --- | --- | --- |
+| `"{使用者}" 把支出分類排成 "{清單}"` | `清單`：頓號分隔；子類別寫成「大類 › 子類別」，放在它的大類後面。 | 不支援 | 只能指稱使用中的支出分類；寫不存在的名稱時步驟失敗。 | `怎麼做`：先取操作前快照，再呼叫 `PUT /settings/order`，`list = expense_categories`、`ids` 依清單換成分類識別。`回寫`：`world.lastResponse`。 |
+| `"{使用者}" 把付款來源排成 "{清單}"` | 頓號分隔的付款來源名稱。 | 不支援 | 無 | `怎麼做`：先取快照，呼叫 `PUT /settings/order`，`list = payment_sources`，確認 200。 |
+| `"{使用者}" 把付款方式排成 "{清單}"` | 頓號分隔的付款方式名稱（現金、信用卡、LINE Pay、銀行轉帳、其他）。 | 不支援 | 無 | `怎麼做`：先取快照，呼叫 `PUT /settings/order`，`list = payment_methods`，`ids` 為對應的值，確認 200。 |
+| `"{使用者}" 設定中的支出分類依序為 "{清單}"` | 同「排成」的寫法。 | 不支援 | 只看使用中的支出分類。 | `再讀確認`：`GET /settings` 的支出分類依「大類後面接它的子類別」排好後，名稱依序相符。`權威狀態`：`categories.sort_order` 在同一層內依清單遞增。 |
+| `"{使用者}" 設定中的付款來源依序為 "{清單}"` | 頓號分隔。 | 不支援 | 只看使用中的付款來源。 | `再讀確認`：`GET /settings` 的 `paymentSources` 名稱依序相符。 |
+| `"{使用者}" 設定中的付款方式依序為 "{清單}"` | 頓號分隔。 | 不支援 | 無 | `再讀確認`：`GET /settings` 的 `paymentMethodOrder` 依序相符。`權威狀態`：`ledgers.payment_method_order` 相同。 |
+| `記帳選單的支出分類依序為 "{清單}"` | 同「排成」的寫法。 | 不支援 | 讀 `world.lastResponse`。 | `必查`：`categoryMenus.expense.groups` 依序，每個大類後面接它第二層除了自己以外的子類別。 |
+| `記帳選單的付款來源依序為 "{清單}"` | 頓號分隔。 | 不支援 | 讀 `world.lastResponse`。 | `必查`：`paymentSources` 依序相符。 |

@@ -55,6 +55,7 @@ const ERROR_CODE_BY_MESSAGE: Record<string, string> = {
   帳單列不存在: "IMPORT_ROW_NOT_FOUND",
   匯入作業不存在: "DATA_IMPORT_NOT_FOUND",
   預設值不可用: "DEFAULTS_UNAVAILABLE",
+  "清單已經變動，請重新載入後再排一次": "ORDER_MISMATCH",
   缺少分類名稱或類型: "CATEGORY_NAME_OR_KIND_REQUIRED",
   分類不存在或已封存: "CATEGORY_ALREADY_ARCHIVED",
   分類沒有封存: "CATEGORY_NOT_ARCHIVED",

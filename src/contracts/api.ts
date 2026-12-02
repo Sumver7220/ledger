@@ -1051,6 +1051,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 調整顯示順序
+         * @description SaveDisplayOrder。整份取代支出分類、收入分類、付款來源或付款方式的順序；新順序會用在所有列出它們的地方（含捷徑選單）。
+         *     送來的清單須剛好是目前每個使用中的項目各一次，否則 409 `ORDER_MISMATCH`（例如排序時另一個入口新增或封存了項目），原順序不變。
+         *     不帶版本：順序以最後一次儲存為準。
+         */
+        put: operations["saveDisplayOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -1062,7 +1084,7 @@ export interface paths {
         put?: never;
         /**
          * 新增分類
-         * @description CreateCategory。同名分類允許存在，以識別區分。帶 parentCategoryId 時建立為該大類的子類別（只有一層）。
+         * @description CreateCategory。同名分類允許存在，以識別區分。新分類排在同一層的最後面。帶 parentCategoryId 時建立為該大類的子類別（只有一層）。
          */
         post: operations["createCategory"];
         delete?: never;
@@ -1839,6 +1861,7 @@ export interface components {
          *     | CATEGORY_ALREADY_ARCHIVED | 409 | 分類不存在或已封存 |
          *     | CATEGORY_NOT_ARCHIVED | 409 | 分類沒有封存 |
          *     | CATEGORY_PARENT_INVALID | 422 | 只能加在使用中、同類型的大類底下 |
+         *     | ORDER_MISMATCH | 409 | 清單已經變動，請重新載入後再排一次 |
          *     | CATEGORY_PARENT_ARCHIVED | 409 | 所屬的大類已封存，請先恢復大類 |
          *     | PAYMENT_SOURCE_NOT_ARCHIVED | 409 | 付款來源沒有封存 |
          *     | CATEGORY_UNAVAILABLE | 422 | 分類不可用 |
@@ -1930,7 +1953,7 @@ export interface components {
          *     | FOREIGN_AMOUNT_INVALID | 422 | 外幣金額需大於 0，最多兩位小數 |
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY" | "TRIP_NOT_FOUND" | "TRIP_READ_ONLY" | "TRIP_NOT_JOINED" | "TRIP_MANAGED" | "TRIP_SETTLED" | "TRIP_NOT_SETTLED" | "TRIP_UNSETTLED" | "TRIP_DATES_INVALID" | "TRIP_INVITE_NOT_PARTNER" | "TRIP_ALREADY_INVITED" | "TRIP_INVITE_NOT_FOUND" | "TRIP_EXCHANGE_NOT_FOUND" | "TRIP_EXPENSE_NOT_FOUND" | "TRIP_EXCHANGE_REQUIRED" | "TRIP_EXCHANGE_IN_USE" | "TRIP_CASH_PAYER_INVALID" | "TRIP_CASH_SOURCE_REQUIRED" | "FOREIGN_AMOUNT_INVALID";
+        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "ORDER_MISMATCH" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY" | "TRIP_NOT_FOUND" | "TRIP_READ_ONLY" | "TRIP_NOT_JOINED" | "TRIP_MANAGED" | "TRIP_SETTLED" | "TRIP_NOT_SETTLED" | "TRIP_UNSETTLED" | "TRIP_DATES_INVALID" | "TRIP_INVITE_NOT_PARTNER" | "TRIP_ALREADY_INVITED" | "TRIP_INVITE_NOT_FOUND" | "TRIP_EXCHANGE_NOT_FOUND" | "TRIP_EXPENSE_NOT_FOUND" | "TRIP_EXCHANGE_REQUIRED" | "TRIP_EXCHANGE_IN_USE" | "TRIP_CASH_PAYER_INVALID" | "TRIP_CASH_SOURCE_REQUIRED" | "FOREIGN_AMOUNT_INVALID";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -3297,7 +3320,7 @@ export interface components {
              */
             schemaVersion: 2;
             exportedAt: components["schemas"]["Timestamp"];
-            /** @description 記帳預設值。 */
+            /** @description 記帳預設值與付款方式的排序（paymentMethodOrder）。 */
             ledger: {
                 [key: string]: unknown;
             };
@@ -3376,10 +3399,19 @@ export interface components {
         Settings: {
             ledgerVersion: components["schemas"]["Version"];
             defaults: components["schemas"]["LedgerDefaults"];
-            /** @description 收入與支出分類，含已封存者。 */
+            /** @description 五種付款方式依使用者排的順序，每種剛好一次；沒排過時是預設順序。 */
+            paymentMethodOrder: components["schemas"]["PaymentMethod"][];
+            /** @description 收入與支出分類，含已封存者。依使用者排的順序（同一層之間比較），同值依名稱。 */
             categories: components["schemas"]["Category"][];
-            /** @description 付款來源，含已封存者。 */
+            /** @description 付款來源，含已封存者。依使用者排的順序，同值依名稱。 */
             paymentSources: components["schemas"]["PaymentSource"][];
+        };
+        /** @enum {string} */
+        DisplayOrderList: "expense_categories" | "income_categories" | "payment_sources" | "payment_methods";
+        /** @description 整份清單的新順序。分類送該類型所有使用中的分類（大類後面接它的子類別），只比較同一層的前後；付款方式送五種的值。 */
+        SaveDisplayOrderRequest: {
+            list: components["schemas"]["DisplayOrderList"];
+            ids: string[];
         };
         /** @description 整組取代預設值；欄位給 null 表示清除。 */
         UpdateLedgerDefaultsRequest: {
@@ -5983,6 +6015,34 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    saveDisplayOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDisplayOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description 已儲存，回傳完整設定。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     createCategory: {

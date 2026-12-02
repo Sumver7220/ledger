@@ -6,7 +6,7 @@ export const GET = withLedger(async (request, context) => {
 
   const [ledger, ...tables] = await Promise.all([
     prisma.ledger.findUnique({ where: { id: context.ledger.id }, select: {
-      defaultCategoryId: true, defaultPaymentMethod: true, defaultPaymentSourceId: true,
+      defaultCategoryId: true, defaultPaymentMethod: true, defaultPaymentSourceId: true, paymentMethodOrder: true,
     } }),
     ...BACKUP_TABLES.map(([, table]) => prisma.$queryRawUnsafe<Record<string, unknown>[]>(
       `SELECT * FROM "${table}" WHERE ledger_id = $1::uuid ORDER BY 1`, context.ledger.id,
@@ -20,6 +20,7 @@ export const GET = withLedger(async (request, context) => {
       defaultCategoryId: ledger?.defaultCategoryId ?? null,
       defaultPaymentMethod: ledger?.defaultPaymentMethod ?? null,
       defaultPaymentSourceId: ledger?.defaultPaymentSourceId ?? null,
+      paymentMethodOrder: ledger?.paymentMethodOrder ?? [],
     },
   };
   BACKUP_TABLES.forEach(([key], index) => { backup[key] = tables[index]; });

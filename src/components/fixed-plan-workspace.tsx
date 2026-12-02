@@ -21,7 +21,7 @@ import { distributeInstallmentAmount } from "@/domain/installment-financials";
 import { ntd, plainAmount, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { formatLedgerMonth } from "@/lib/ledger-month";
-import { paymentMethods, suggestedPaymentMethod } from "@/lib/payment-methods";
+import { paymentMethodHint, paymentMethodOptions, paymentSourceHint, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
 import { CategoryTiles } from "@/components/category-tiles";
@@ -299,10 +299,11 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
   </article>;
 }
 
-function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
+function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCreated }: {
   kind: "fixed" | "installment";
   categories: Category[];
   sources: PaymentSource[];
+  methodOrder: string[];
   onCancel: () => void;
   onCreated: (message: string) => Promise<void>;
 }) {
@@ -421,8 +422,8 @@ function CreatePlanForm({ kind, categories, sources, onCancel, onCreated }: {
         : <AmountInput name="plannedAmount" label="每期預計金額" key={form.key("plannedAmount")} {...numberFieldProps(form, "plannedAmount")} />}
       {amounts && <p className="plan-create-note">每期 {ntd(amounts[0]!)}{amounts.at(-1) !== amounts[0] ? `，尾差放在最後一期 ${ntd(amounts.at(-1)!)}` : ""}</p>}
       <CategoryTiles name="categoryId" categories={categories} value={categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} error={form.errors.categoryId as string | undefined} />
-      <Select name="paymentSourceId" label="付款來源" withAsterisk placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} key={form.key("sourceId")} {...form.getInputProps("sourceId")} />
-      <Select name="paymentMethod" label="付款方式" allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethods} />
+      <Select name="paymentSourceId" label="付款來源" description={paymentSourceHint} withAsterisk placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} key={form.key("sourceId")} {...form.getInputProps("sourceId")} />
+      <Select name="paymentMethod" label="付款方式" description={paymentMethodHint} allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethodOptions(methodOrder)} />
       {!installment && <SegmentedControl className="plan-create-wide" aria-label="扣款方式" data={[{ value: "monthly", label: "每月幾號" }, { value: "dates", label: "指定日期" }]} key={form.key("schedule")} {...form.getInputProps("schedule")} />}
       {schedule === "monthly"
         ? <>
@@ -466,6 +467,7 @@ export function FixedPlanWorkspace() {
   const [board, setBoard] = useState<Board | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sources, setSources] = useState<PaymentSource[]>([]);
+  const [methodOrder, setMethodOrder] = useState<string[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [posted, setPosted] = useState<PostedPeriod[]>([]);
@@ -490,6 +492,7 @@ export function FixedPlanWorkspace() {
       if (loadId !== latestLoad.current) return;
       setCategories(settings.categories.filter((item) => item.kind === "expense" && !item.archived));
       setSources(settings.paymentSources.filter((item) => !item.archived));
+      setMethodOrder(settings.paymentMethodOrder);
     }
   }, [month, router]);
 
@@ -523,7 +526,7 @@ export function FixedPlanWorkspace() {
     {loadFailed && <div className="notice-banner" role="alert"><p>目前無法載入固定與分期。</p><Button type="button" variant="default" onClick={() => { setLoadFailed(false); void load(); }}>重新載入</Button></div>}
     {notice && <p className="form-success plan-notice" role="status">{notice}</p>}
 
-    {creating && <CreatePlanForm key={creating} kind={creating} categories={categories} sources={sources} onCancel={() => setCreating(null)} onCreated={async (message) => { setCreating(null); await refreshAfter(message); }} />}
+    {creating && <CreatePlanForm key={creating} kind={creating} categories={categories} sources={sources} methodOrder={methodOrder} onCancel={() => setCreating(null)} onCreated={async (message) => { setCreating(null); await refreshAfter(message); }} />}
 
     {!creating && !current && !loadFailed && <p role="status" className="plan-loading">載入固定與分期中…</p>}
 
