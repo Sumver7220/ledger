@@ -481,7 +481,7 @@ export function FixedPlanWorkspace() {
       fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null),
     ]);
     if (loadId !== latestLoad.current) return;
-    if (plansResponse?.status === 401) { router.replace("/sign-in"); return; }
+    if (plansResponse?.status === 401) { router.replace("/sign-in?expired=1"); return; }
     const plans = plansResponse?.ok ? await plansResponse.json().catch(() => null) as Board | null : null;
     if (loadId !== latestLoad.current) return;
     if (!plans) { setLoadFailed(true); return; }

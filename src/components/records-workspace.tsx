@@ -203,7 +203,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
     try {
       const recordsResponse = await fetch(`/api/v1/records?${key}`, { cache: "no-store", signal: controller.signal });
       if (loadId !== latestLoad.current || controller.signal.aborted) return;
-      if (recordsResponse.status === 401) { router.replace("/sign-in"); return; }
+      if (recordsResponse.status === 401) { router.replace("/sign-in?expired=1"); return; }
       const records = await recordsResponse.json();
       if (loadId !== latestLoad.current || controller.signal.aborted) return;
       if (!recordsResponse.ok) { setFailure({ key, message: records.error?.message ?? "讀取紀錄失敗" }); return; }

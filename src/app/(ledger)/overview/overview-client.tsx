@@ -96,7 +96,7 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
   useEffect(() => {
     let active = true;
     const load = () => void fetch(`/api/v1/overview?month=${encodeURIComponent(month)}`, { cache: "no-store" }).then(async (response) => {
-        if (response.status === 401) { router.replace("/sign-in"); return; }
+        if (response.status === 401) { router.replace("/sign-in?expired=1"); return; }
         if (!response.ok) throw new Error(response.statusText);
         const result = await response.json();
         if (active) { setOverview(result); setLoadError(""); }
