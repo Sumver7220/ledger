@@ -185,7 +185,7 @@ function DefaultsForm({ settings, onSaved }: { settings: Settings; onSaved: () =
   </form>;
 }
 
-export function SettingsWorkspace() {
+export function SettingsWorkspace({ appVersion }: { appVersion: string }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -332,5 +332,10 @@ export function SettingsWorkspace() {
     <ShortcutPanel />
     <PartnerPanel />
     <InvitePanel />
+
+    <section className="panel settings-panel settings-about" aria-label="關於">
+      <p>日常記帳 版本 {appVersion}</p>
+      <Link className="settings-data-link" href="/settings/changelog">更新內容</Link>
+    </section>
   </main>;
 }
