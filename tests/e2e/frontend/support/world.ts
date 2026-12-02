@@ -76,6 +76,7 @@ export class FrontendWorld {
     });
     const [cookieName, ...rest] = user.cookie.split("=");
     await context.addCookies([{ name: cookieName, value: rest.join("="), url: this.baseUrl }]);
+    await this.syncBrowserClock(context);
     const page = await context.newPage();
     trackApi(page);
     page.on("download", (download) => this.downloads.push(download));
@@ -97,12 +98,22 @@ export class FrontendWorld {
     });
     const [cookieName, ...rest] = user.cookie.split("=");
     await context.addCookies([{ name: cookieName, value: rest.join("="), url: this.baseUrl }]);
+    await this.syncBrowserClock(context);
     const page = await context.newPage();
     trackApi(page);
     page.on("download", (download) => this.downloads.push(download));
     this.contexts.second = context;
     this.pages.second = page;
     return page;
+  }
+
+  /** 瀏覽器的「今天」跟測試伺服器的時鐘對齊（預設 2026-11-25），月份與預設日期才不會隨真實日期漂移。
+      只固定 Date，計時器照常跑。 */
+  private async syncBrowserClock(context: BrowserContext): Promise<void> {
+    const response = await testEndpointAt(this.baseUrl, "GET", "clock");
+    if (!response.ok) throw new Error(`讀取測試時鐘失敗（${response.status}）`);
+    const { now } = (await response.json()) as { now: string };
+    await context.clock.setFixedTime(new Date(now));
   }
 
   /** 目前使用者的 page（必須已開啟）。 */

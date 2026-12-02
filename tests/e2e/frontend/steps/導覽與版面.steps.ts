@@ -934,7 +934,8 @@ Then("記帳表單曾提示 {string}", async ({ world }: { world: FrontendWorld 
 });
 
 Then("帳上只有一筆 {string}", async ({ world }: { world: FrontendWorld }, title: string) => {
-  const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date()).slice(0, 7);
+  // 「本月」以瀏覽器的時間為準：測試把瀏覽器時鐘固定在伺服器的測試日期。
+  const month = await world.page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date()).slice(0, 7));
   const records = await world.api<{ items?: Array<{ transaction?: { title?: string } }> }>("GET", "/records", { query: { month } }, world.currentUserName!);
   assert.equal(records.status, 200, "讀取紀錄失敗");
   assert.equal((records.body.items ?? []).filter((item) => item.transaction?.title === title).length, 1, `「${title}」應恰有一筆`);

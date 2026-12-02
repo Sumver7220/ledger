@@ -1491,7 +1491,8 @@ When('{string} 點選主導覽的 {string}', async ({ world }: { world: Frontend
 
 Then('所有紀錄回到本月，沒有搜尋與其他條件', async ({ world }: { world: FrontendWorld }) => {
   const page = world.page;
-  const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date()).slice(0, 7);
+  // 「本月」以瀏覽器的時間為準：測試把瀏覽器時鐘固定在伺服器的測試日期。
+  const month = await page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date()).slice(0, 7));
   // 等一段時間再讀，避免只看到切換中的短暫狀態；網址與欄位在同一次讀取中確認。
   await page.waitForTimeout(1500);
   await expect.poll(async () => page.evaluate(() => ({

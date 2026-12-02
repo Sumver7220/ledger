@@ -1309,7 +1309,7 @@ When(
     await settle(page);
     await expect(page.getByRole('heading', { name: '所有紀錄', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: '紀錄列表', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '月份' })).toHaveText(`${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`);
+    await expect(page.getByRole('button', { name: '月份', exact: true })).toHaveText(`${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`);
   },
 );
 

@@ -1,6 +1,11 @@
 const money = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
 
-export const taipeiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
+// 測試伺服器的時鐘是固定的（src/server/clock.ts）。伺服器端渲染時要用同一個時間，
+// 否則畫面上的「本月」會和瀏覽器（測試也固定了時間）對不上，React 會丟掉整個畫面重畫。
+// 正式環境不登記，伺服器與瀏覽器都用真實時間。
+const serverClock = () => typeof window === "undefined" ? (globalThis as { __ledgerServerNow?: () => Date }).__ledgerServerNow : undefined;
+
+export const taipeiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(serverClock()?.() ?? new Date());
 
 export const plainAmount = (value: number) => money.format(Math.abs(value));
 
