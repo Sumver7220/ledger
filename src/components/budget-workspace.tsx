@@ -176,7 +176,7 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
         fetch("/api/v1/settings", { cache: "no-store" }),
       ]);
       if (loadId !== latestLoad.current) return;
-      if (budgetResponse.status === 401) { router.replace("/sign-in"); return; }
+      if (budgetResponse.status === 401) { router.replace("/sign-in?expired=1"); return; }
       const result = await budgetResponse.json();
       if (!budgetResponse.ok) { setError(result.error?.message ?? "目前無法載入預算。"); return; }
       setStatus(result);
