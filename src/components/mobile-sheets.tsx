@@ -17,6 +17,7 @@ import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from
 import { paymentMethodHint, paymentMethodLabel, paymentMethodOptions, paymentSourceHint, suggestedPaymentMethod } from "@/lib/payment-methods";
 import { categorySelectData } from "@/lib/categories";
 import { CategoryTiles } from "./category-tiles";
+import { taipeiToday } from "@/lib/format";
 
 type EntrySettings = Schemas["Settings"];
 export type SavedEntry = { title: string; amount: number };
@@ -119,7 +120,7 @@ export function EntrySheet({
   const [settings, setSettings] = useState<EntrySettings | null>(null);
   const [error, setError] = useState("");
   const counterparties = useCounterparties();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
+  const today = taipeiToday();
   const [transactionDate, setTransactionDate] = useState(initialDate?.date ?? today);
   const [appliedDateId, setAppliedDateId] = useState(initialDate?.id);
   if (initialDate && initialDate.id !== appliedDateId) {

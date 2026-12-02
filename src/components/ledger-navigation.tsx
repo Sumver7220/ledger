@@ -13,6 +13,7 @@ import { ColorSchemeMenu } from "@/components/color-scheme-menu";
 import { requestRecordsRestart } from "@/lib/records-restart";
 import { requestAnalysisRestart } from "@/lib/analysis-restart";
 import { PartnerViewLink, usePartnerView } from "@/components/partner-view";
+import { taipeiToday } from "@/lib/format";
 
 // 每次帶日期打開記帳表單都換一個編號，同一天再開也會重新帶入。
 let entryDateRequest = 0;
@@ -33,7 +34,7 @@ export function LedgerNavigation({ name }: { name: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   // 從月曆空日期打開時帶入的日期（002 FR-014）；id 讓同一天再開一次也會重新帶入。
   const [entryDate, setEntryDate] = useState<{ date: string; id: number } | null>(null);
-  const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date()).slice(0, 7);
+  const month = taipeiToday().slice(0, 7);
   // 登入過期時，所有頁面的請求都會回 401。各頁只會顯示載入失敗，重試也不會成功，所以集中在這裡導回登入頁。
   useEffect(() => {
     const originalFetch = window.fetch;

@@ -1,4 +1,5 @@
 import type { Schemas } from "@/contracts";
+import { taipeiToday } from "./format";
 
 type EntryChannel = Schemas["EntryChannel"];
 
@@ -40,7 +41,7 @@ const taipeiParts = (iso: string) => Object.fromEntries(new Intl.DateTimeFormat(
  * 記下時間（createdAt）以台北時間寫成「11/25 10:00」；不是今年（同以台北判定）的加上年份「2025/11/25 10:00」。
  * `todayYear` 是台北的今年，預設取瀏覽器目前時間。
  */
-export function formatRecordedAt(iso: string, todayYear = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric" }).format(new Date())): string {
+export function formatRecordedAt(iso: string, todayYear = taipeiToday().slice(0, 4)): string {
   const parts = taipeiParts(iso);
   const label = `${Number(parts.month)}/${Number(parts.day)} ${parts.hour}:${parts.minute}`;
   return parts.year === todayYear ? label : `${parts.year}/${label}`;
