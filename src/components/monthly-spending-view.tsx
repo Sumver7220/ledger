@@ -7,7 +7,7 @@ import { Button, Collapse, Menu, RingProgress, SegmentedControl, Skeleton, Stack
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight } from "lucide-react";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import type { Schemas } from "@/contracts";
-import { plainAmount, signedAmount } from "@/lib/format";
+import { money, signedMoney } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
 import { analysisHref, type MonthAnalysis, type SpendingBy, type SpendingSort } from "@/lib/analysis-url";
 import { sortSpendingGroups, VISIBLE_ROWS } from "@/lib/spending-sort";
@@ -120,7 +120,7 @@ export function comparisonLabel(comparison: Comparison) {
   if (note) return note;
   const target = `${monthWord(comparison.previous.month)}${comparison.basis === "full_month" ? "" : "同期"}`;
   if (comparison.difference === 0) return `和 ${target}相同`;
-  return `比 ${target}${comparison.difference > 0 ? "多" : "少"} ${plainAmount(comparison.difference)}`;
+  return `比 ${target}${comparison.difference > 0 ? "多" : "少"} ${money(comparison.difference)}`;
 }
 const trendOf = (comparison: Comparison) => (previousStateNote(comparison) || comparison.difference === 0 ? "flat" : comparison.difference > 0 ? "up" : "down");
 
@@ -131,8 +131,8 @@ function Change({ value }: { value: number | null }) {
   if (value === null) return <span className="analysis-change" />;
   if (value === 0) return <span className="analysis-change">持平</span>;
   return <span className="analysis-change" data-trend={value > 0 ? "up" : "down"}>
-    <span aria-hidden="true">{value > 0 ? "↑" : "↓"}{plainAmount(value)}</span>
-    <VisuallyHidden>比上期{value > 0 ? "多" : "少"} {plainAmount(value)}</VisuallyHidden>
+    <span aria-hidden="true">{value > 0 ? "↑" : "↓"}{money(value)}</span>
+    <VisuallyHidden>比上期{value > 0 ? "多" : "少"} {money(value)}</VisuallyHidden>
   </span>;
 }
 
@@ -182,7 +182,7 @@ function SpendingSummary({ data, returnTo, compact }: { data: Spending; returnTo
       <InfoTip label="支出的說明">{EXPENSE_BASIS}{data.includesFutureDated ? `。含今天 ${dayWord(data.asOf)} 之後的已記帳資料` : ""}。</InfoTip>
       <ChevronRight className="analysis-hero-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
     </div>
-    <strong className="analysis-hero-value">{signedAmount(totals.expense)}</strong>
+    <strong className="analysis-hero-value">{signedMoney(totals.expense)}</strong>
     {totals.expense < 0 && <p className="analysis-hero-warning">退款超過當月消費</p>}
     {compact && data.comparison && <ComparisonTag comparison={data.comparison} />}
     {empty
@@ -208,8 +208,8 @@ function ComparisonCard({ comparison, month }: { comparison: Comparison; month: 
       <span className="analysis-compare-tag" data-trend={trendOf(comparison)}>{comparisonLabel(comparison)}</span>
     </div>
     <dl className="analysis-compare-bars">
-      <div><dt>{fullMonth ? monthWord(month) : periodWord(current.from, current.to)}</dt><dd><span className="analysis-bar"><span style={{ width: width(current.totals.expense) }} /></span><strong>{signedAmount(current.totals.expense)}</strong></dd></div>
-      <div data-previous><dt>{fullMonth ? monthWord(previous.month) : periodWord(previous.from, previous.to)}</dt><dd><span className="analysis-bar"><span style={{ width: width(previous.totals.expense) }} /></span><strong>{signedAmount(previous.totals.expense)}</strong></dd></div>
+      <div><dt>{fullMonth ? monthWord(month) : periodWord(current.from, current.to)}</dt><dd><span className="analysis-bar"><span style={{ width: width(current.totals.expense) }} /></span><strong>{signedMoney(current.totals.expense)}</strong></dd></div>
+      <div data-previous><dt>{fullMonth ? monthWord(previous.month) : periodWord(previous.from, previous.to)}</dt><dd><span className="analysis-bar"><span style={{ width: width(previous.totals.expense) }} /></span><strong>{signedMoney(previous.totals.expense)}</strong></dd></div>
     </dl>
   </section>;
 }
@@ -224,20 +224,20 @@ function SpendingRow({ group, data, shareAvailable, barMax, returnTo, byCategory
   const barPercent = share ?? (barMax > 0 ? Math.round((Math.max(group.month.expense, 0) / barMax) * 100) : 0);
   const children = group.children ?? [];
   const change = data.comparison && group.difference !== null
-    ? group.difference === 0 ? "，與上期持平" : `，比上期${group.difference > 0 ? "多" : "少"} ${plainAmount(group.difference)}`
+    ? group.difference === 0 ? "，與上期持平" : `，比上期${group.difference > 0 ? "多" : "少"} ${money(group.difference)}`
     : "";
   return <li className="analysis-row">
-    <Link className="analysis-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter, returnTo)} aria-label={`${group.label}，${signedAmount(group.month.expense)}，占比 ${shareText}${change}`}>
+    <Link className="analysis-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter, returnTo)} aria-label={`${group.label}，${signedMoney(group.month.expense)}，占比 ${shareText}${change}`}>
       {byCategory && <CategoryTile names={[group.label]} size="sm" />}
       <span className="analysis-row-name">{group.label}</span>
       <span className="analysis-bar" aria-hidden="true"><span data-tone={byCategory ? categoryIcon([group.label]).tone : undefined} style={{ width: `${Math.min(100, Math.max(0, barPercent))}%` }} /></span>
       <span className="analysis-row-share">{shareText}</span>
-      <strong className="analysis-row-amount">{signedAmount(group.month.expense)}</strong>
+      <strong className="analysis-row-amount">{signedMoney(group.month.expense)}</strong>
       {data.comparison && <Change value={group.difference} />}
     </Link>
     {children.length > 0 && <button type="button" className="analysis-row-toggle" aria-expanded={open} aria-controls={childrenId} aria-label={`展開${group.label}的子類別`} onClick={() => setOpen(!open)}><ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>}
     {children.length > 0 && <Collapse expanded={open} id={childrenId} className="analysis-children-wrap"><ul className="analysis-children">{children.map((child) => <li key={child.key}>
-      <Link href={recordsHref({ kind: "month", month: data.month }, child.filter, returnTo)}><span>{child.label}</span><strong>{signedAmount(child.month.expense)}</strong></Link>
+      <Link href={recordsHref({ kind: "month", month: data.month }, child.filter, returnTo)}><span>{child.label}</span><strong>{signedMoney(child.month.expense)}</strong></Link>
     </li>)}</ul></Collapse>}
   </li>;
 }

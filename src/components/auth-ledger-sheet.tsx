@@ -18,7 +18,7 @@ export function AuthLedgerSheet() {
         <li className="auth-ledger-total"><span /><span>小計</span><span>6,930</span></li>
       </ol>
       <div className="auth-ledger-budget">
-        <div><span>預算剩餘</span><strong>NT$ 18,070</strong></div>
+        <div><span>預算剩餘</span><strong>$18,070</strong></div>
         <div className="auth-ledger-meter"><span style={{ width: "28%" }} /><i style={{ left: "53%" }} /></div>
       </div>
     </div>

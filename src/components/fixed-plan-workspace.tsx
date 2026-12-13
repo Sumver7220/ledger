@@ -18,7 +18,7 @@ import type { Schemas } from "@/contracts";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { distributeInstallmentAmount } from "@/domain/installment-financials";
-import { ntd, plainAmount, shortDate, taipeiToday } from "@/lib/format";
+import { money, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethodHint, paymentMethodOptions, paymentSourceHint, suggestedPaymentMethod } from "@/lib/payment-methods";
@@ -86,7 +86,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
       <strong>{period.planName}</strong>
       <small>{period.planKind === "installment" ? `分期第 ${period.sequence} 期` : "固定支出"}・{shortDate(period.dueDate)}・待處理{late > 0 && <span className="plan-overdue">・已逾期 {late} 天</span>}</small>
     </div>
-    <strong className="plan-row-amount">{ntd(period.plannedAmount)}</strong>
+    <strong className="plan-row-amount">{money(period.plannedAmount)}</strong>
     {!readOnly && !panel && <div className="plan-period-actions">
       <Button type="button" variant="light" color="ledger" onClick={() => { setError(""); setPanel("post"); }}>記下本次</Button>
       <Button type="button" variant="subtle" color="gray" onClick={() => void openLink()}>連結既有支出</Button>
@@ -94,7 +94,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
     </div>}
     {panel === "post" && <PeriodPostForm<{ period?: PostedPeriod }> period={period} onCancel={() => setPanel(null)} onPosted={(message, result) => void onChanged(message, result.period)} />}
     {panel === "link" && <div className="period-link-picker">
-      <Select label="選擇要連結的支出" searchable value={selected} onChange={setSelected} placeholder="選擇支出" nothingFoundMessage="找不到符合的支出" data={candidates.map((item) => ({ value: item.transactionId, label: `${shortDate(item.transactionDate)}・${item.title}・${ntd(item.amount)}` }))} />
+      <Select label="選擇要連結的支出" searchable value={selected} onChange={setSelected} placeholder="選擇支出" nothingFoundMessage="找不到符合的支出" data={candidates.map((item) => ({ value: item.transactionId, label: `${shortDate(item.transactionDate)}・${item.title}・${money(item.amount)}` }))} />
       {candidates.length === 0 && <small>目前沒有可連結的支出。</small>}
       <div className="plan-form-actions">
         <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
@@ -118,12 +118,12 @@ function CommitmentSummary({ commitment, monthWord }: { commitment: Commitment; 
   const paidPercent = commitment.total > 0 ? Math.round((commitment.paid / commitment.total) * 100) : 0;
   return <section className="panel plan-commitment" aria-label="每月固定要付">
     <div className="plan-commitment-label"><span className="budget-figure-label">每月固定要付</span><InfoTip label="每月固定要付怎麼算">這個月所有固定支出與分期的金額，記下了沒有都算。略過的期、暫停中的計畫不算。記下後才算進已花。</InfoTip></div>
-    <strong className="plan-figure-value">{plainAmount(commitment.total)}</strong>
-    <p className="plan-commitment-split">固定 {plainAmount(commitment.fixed)}・分期 {plainAmount(commitment.installment)}</p>
-    <div className="plan-commitment-bar" role="progressbar" aria-label={`${monthWord}已付比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={paidPercent} aria-valuetext={`已付 ${plainAmount(commitment.paid)}，還要付 ${plainAmount(commitment.remaining)}`}><i style={{ width: `${paidPercent}%` }} /></div>
+    <strong className="plan-figure-value">{money(commitment.total)}</strong>
+    <p className="plan-commitment-split">固定 {money(commitment.fixed)}・分期 {money(commitment.installment)}</p>
+    <div className="plan-commitment-bar" role="progressbar" aria-label={`${monthWord}已付比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={paidPercent} aria-valuetext={`已付 ${money(commitment.paid)}，還要付 ${money(commitment.remaining)}`}><i style={{ width: `${paidPercent}%` }} /></div>
     <div className="plan-commitment-legend">
-      <span><i className="plan-dot-paid" aria-hidden="true" />已付 <strong>{plainAmount(commitment.paid)}</strong></span>
-      <span><i className="plan-dot-remaining" aria-hidden="true" />還要付 <strong>{plainAmount(commitment.remaining)}</strong></span>
+      <span><i className="plan-dot-paid" aria-hidden="true" />已付 <strong>{money(commitment.paid)}</strong></span>
+      <span><i className="plan-dot-remaining" aria-hidden="true" />還要付 <strong>{money(commitment.remaining)}</strong></span>
     </div>
     {commitment.pausedPlanCount > 0 && <p className="plan-commitment-note">另有 {commitment.pausedPlanCount} 個暫停中</p>}
   </section>;
@@ -137,14 +137,14 @@ function CommitmentForecast({ forecast, month }: { forecast: ForecastMonth[]; mo
     <ul className="plan-forecast-list" aria-label="接下來 6 個月">
       {forecast.map((item) => {
         const freed = item.finishedInstallments.reduce((sum, plan) => sum + plan.amount, 0);
-        const tags = item.finishedInstallments.map((plan) => `${plan.planName}付完，少 ${plainAmount(plan.amount)}`);
-        return <li key={item.month} className={item.month === month ? "is-current" : undefined} aria-label={[`${formatLedgerMonth(item.month)} ${plainAmount(item.total)}`, ...tags].join("，")}>
+        const tags = item.finishedInstallments.map((plan) => `${plan.planName}付完，少 ${money(plan.amount)}`);
+        return <li key={item.month} className={item.month === month ? "is-current" : undefined} aria-label={[`${formatLedgerMonth(item.month)} ${money(item.total)}`, ...tags].join("，")}>
           <span className="plan-forecast-month" aria-hidden="true">{Number(item.month.slice(5))} 月</span>
           <span className="plan-forecast-track" aria-hidden="true">
             <i style={{ width: `${(item.total / max) * 100}%` }} />
             {freed > 0 && <b style={{ width: `${(freed / max) * 100}%` }} />}
           </span>
-          <strong className="plan-forecast-amount" aria-hidden="true">{plainAmount(item.total)}</strong>
+          <strong className="plan-forecast-amount" aria-hidden="true">{money(item.total)}</strong>
           {tags.map((tag) => <span key={tag} className="plan-forecast-tag" aria-hidden="true">{tag}</span>)}
         </li>;
       })}
@@ -213,7 +213,7 @@ function PlanDatesForm({ plan, busy, onSave, onCancel }: {
     <Input.Wrapper className="plan-schedule-field" label="扣款日期" error={error || undefined}>
       {periods && <DatePicker type="multiple" value={value} onChange={(dates) => { setError(""); setSelected(dates); }} defaultDate={value.filter((date) => !processed.has(date)).sort()[0] ?? taipeiToday()} getDayProps={(date) => processed.has(date) ? { disabled: true, "data-processed": true, "data-date": date } : { "data-date": date }} ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} />}
     </Input.Wrapper>
-    <p className="plan-create-note">已記下或略過的日期不能取消。{value.length} 次{plan.plannedAmount ? `，共 ${plainAmount(value.length * plan.plannedAmount)}` : ""}</p>
+    <p className="plan-create-note">已記下或略過的日期不能取消。{value.length} 次{plan.plannedAmount ? `，共 ${money(value.length * plan.plannedAmount)}` : ""}</p>
     <div className="plan-form-actions">
       <Button type="button" variant="default" onClick={onCancel}>取消</Button>
       <Button type="submit" loading={busy} disabled={!periods}>儲存</Button>
@@ -265,11 +265,11 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
         : <>每月 {daysText(plan.daysOfMonth ?? [])}・{formatLedgerMonth(plan.startMonth)}{plan.endMonth ? `至 ${formatLedgerMonth(plan.endMonth)}` : "起"}</>}</small>
       {installment && progress && <>
         <div className="plan-progress" aria-hidden="true"><i style={{ width: `${(progress.processedPeriods / Math.max(plan.totalPeriods ?? 1, 1)) * 100}%` }} /></div>
-        <small>已處理 {progress.processedPeriods}／{plan.totalPeriods}、剩餘 {progress.remainingPeriods} 期、預計剩餘 {ntd(progress.expectedRemainingAmount)}</small>
+        <small>已處理 {progress.processedPeriods}／{plan.totalPeriods}、剩餘 {progress.remainingPeriods} 期、預計剩餘 {money(progress.expectedRemainingAmount)}</small>
       </>}
     </div>
     <div className="plan-row-side">
-      <strong className="plan-row-amount">{installment ? ntd(plan.totalAmount ?? 0) : `${ntd(plan.plannedAmount ?? 0)} / ${plan.schedule === "monthly" && (plan.daysOfMonth?.length ?? 1) <= 1 ? "月" : "次"}`}</strong>
+      <strong className="plan-row-amount">{installment ? money(plan.totalAmount ?? 0) : `${money(plan.plannedAmount ?? 0)} / ${plan.schedule === "monthly" && (plan.daysOfMonth?.length ?? 1) <= 1 ? "月" : "次"}`}</strong>
       {!readOnly && <Menu position="bottom-end" withinPortal>
         <Menu.Target><ActionIcon variant="subtle" color="gray" size={36} aria-label={`管理「${plan.name}」`}><Ellipsis size={18} strokeWidth={1.8} aria-hidden="true" /></ActionIcon></Menu.Target>
         <Menu.Dropdown>
@@ -420,7 +420,7 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
       {installment
         ? <><AmountInput label="分期總額" key={form.key("totalAmount")} {...numberFieldProps(form, "totalAmount")} /><AmountInput label="總期數" key={form.key("totalPeriods")} {...numberFieldProps(form, "totalPeriods")} /></>
         : <AmountInput name="plannedAmount" label="每期預計金額" key={form.key("plannedAmount")} {...numberFieldProps(form, "plannedAmount")} />}
-      {amounts && <p className="plan-create-note">每期 {ntd(amounts[0]!)}{amounts.at(-1) !== amounts[0] ? `，尾差放在最後一期 ${ntd(amounts.at(-1)!)}` : ""}</p>}
+      {amounts && <p className="plan-create-note">每期 {money(amounts[0]!)}{amounts.at(-1) !== amounts[0] ? `，尾差放在最後一期 ${money(amounts.at(-1)!)}` : ""}</p>}
       <CategoryTiles name="categoryId" categories={categories} value={categoryId} onChange={(value) => form.setFieldValue("categoryId", value)} error={form.errors.categoryId as string | undefined} />
       <Select name="paymentSourceId" label="付款來源" description={paymentSourceHint} withAsterisk placeholder={sources.length ? "選擇付款來源" : "請先到設定新增"} data={sources.map((item) => ({ value: item.paymentSourceId, label: item.name }))} key={form.key("sourceId")} {...form.getInputProps("sourceId")} />
       <Select name="paymentMethod" label="付款方式" description={paymentMethodHint} allowDeselect={false} value={methodValue} onChange={(value) => { if (value) setMethodChoice(value); }} data={paymentMethodOptions(methodOrder)} />
@@ -436,7 +436,7 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
         </>
         : <Input.Wrapper className="plan-schedule-field" label="扣款日期" withAsterisk error={form.errors.dates as string | undefined}>
           <DatePicker type="multiple" aria-label="扣款日期" value={dates} onChange={(value) => form.setFieldValue("dates", value)} getDayProps={(date) => ({ "data-date": date })} ariaLabels={{ nextMonth: "下一個月", previousMonth: "上一個月" }} />
-          {dates.length > 0 && <p className="plan-create-note">{dates.length} 次{plannedCheck.ok ? `，共 ${plainAmount(dates.length * plannedCheck.value)}` : ""}</p>}
+          {dates.length > 0 && <p className="plan-create-note">{dates.length} 次{plannedCheck.ok ? `，共 ${money(dates.length * plannedCheck.value)}` : ""}</p>}
         </Input.Wrapper>}
       {installment && <>
         <AmountInput label="已付期數" key={form.key("processed")} {...processedProps} />
@@ -546,7 +546,7 @@ export function FixedPlanWorkspace() {
             {pending.map((period) => <PeriodRow key={period.periodId} period={period} onChanged={async (message, result) => { if (result) setPosted((items) => [...items, result]); await refreshAfter(message); }} />)}
             {handledHere.map((period) => <article className="plan-period-row" data-period-month={period.periodMonth} key={period.periodId}>
               <div className="plan-row-main"><strong>{period.planName}</strong><small>{shortDate(period.dueDate)}・{period.status === "skipped" ? "已略過" : period.postingMethod === "carried_over" ? "已標記處理" : "已入帳"}</small></div>
-              <strong className="plan-row-amount">{ntd(period.transactionAmount ?? period.plannedAmount)}</strong>
+              <strong className="plan-row-amount">{money(period.transactionAmount ?? period.plannedAmount)}</strong>
               {period.transactionId && <Link className="text-link plan-period-link" href={detailHref(period.transactionId, "/scheduled")}>查看支出</Link>}
             </article>)}
           </div>}

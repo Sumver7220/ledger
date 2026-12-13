@@ -14,7 +14,7 @@ import { AmountInput } from "@/components/amount-input";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { paymentMethods } from "@/lib/payment-methods";
-import { ntd, shortDate, taipeiToday } from "@/lib/format";
+import { money, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { counterpartyLabel } from "@/lib/debt-labels";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation-guard";
@@ -496,7 +496,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     }
     forgetDraft();
     setDeleteImpact(null);
-    window.dispatchEvent(new CustomEvent("ledger:notice", { detail: { message: `已刪除「${transaction.title}」${transaction.kind === "income" ? "+" : "−"}${ntd(transaction.amount)}` } }));
+    window.dispatchEvent(new CustomEvent("ledger:notice", { detail: { message: `已刪除「${transaction.title}」${transaction.kind === "income" ? "+" : "−"}${money(transaction.amount)}` } }));
     window.dispatchEvent(new Event("ledger:updated"));
     // 取代已刪明細這筆歷史紀錄，上一頁不會回到「找不到」。
     router.replace(returnTarget, { scroll: !returnsToRecords });
@@ -593,17 +593,17 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
       </div>}
       <dl className="transaction-meta"><dt>日期</dt><dd>{shortDate(transaction.transactionDate)}</dd>{transaction.merchant && <><dt>商家</dt><dd>{transaction.merchant}</dd></>}<dt>分類</dt><dd>{transaction.category ? categoryPath(transaction.category) : "未分類"}</dd>{transaction.kind !== "income" && <><dt>付款方式</dt><dd>{paymentMethods.find((item) => item.value === transaction.paymentMethod)?.label ?? "未指定"}</dd><dt>付款來源</dt><dd>{transaction.paymentSource?.name ?? "未指定"}</dd></>}{transaction.note && <><dt>備註</dt><dd>{transaction.note}</dd></>}<dt>來源</dt><dd>{channelLabel(transaction.channel)}</dd><dt>記下時間</dt><dd><time dateTime={transaction.createdAt}>{formatRecordedAt(transaction.createdAt)}</time></dd></dl>
       {transaction.kind !== "split_payment" && <section className={`transaction-amount${draft ? " editing" : ""}`} aria-label="收支明細">
-        <p className={transaction.kind === "income" ? "income" : "expense"}>{transaction.kind === "income" ? "+" : "−"}{ntd(transaction.amount)}</p>
+        <p className={transaction.kind === "income" ? "income" : "expense"}>{transaction.kind === "income" ? "+" : "−"}{money(transaction.amount)}</p>
         {draft ? <DetailsEditor transaction={transaction} draft={draft} settings={settings} busy={busy} errorNode={transactionError}
           onChange={(update) => setDraft((current) => current && update(current))} onSave={() => void saveDetails()} onCancel={discardChanges} /> : !locked && <Button type="button" variant="default" onClick={() => startEditing(transaction)}>修改</Button>}
         {notice && <p className="form-success" role="status">{notice}</p>}
       </section>}
       {transaction.kind === "split_payment" && <section className="transaction-amount" aria-label="分攤明細">
-        <p className="transaction-split-total">付款合計 {ntd(transaction.paymentTotal ?? 0)}・自己分攤 {ntd(transaction.amount)}</p>
+        <p className="transaction-split-total">付款合計 {money(transaction.paymentTotal ?? 0)}・自己分攤 {money(transaction.amount)}</p>
         <ul>{transaction.shares.map((share) => <li key={share.debtId}>
           {/* 往來款不開放給互相查看的對象，只顯示文字。 */}
-          {readOnly ? <span><strong>{counterpartyLabel(share.counterparty)}</strong> <span>分攤 {ntd(share.amount)}・已還 {ntd(share.settledAmount)}・尚餘 {ntd(share.remainingAmount)}</span></span> : <GuardedLink href={`/balances/${share.debtId}`}>
-            <strong>{counterpartyLabel(share.counterparty)}</strong> <span>分攤 {ntd(share.amount)}・已還 {ntd(share.settledAmount)}・尚餘 {ntd(share.remainingAmount)}</span>
+          {readOnly ? <span><strong>{counterpartyLabel(share.counterparty)}</strong> <span>分攤 {money(share.amount)}・已還 {money(share.settledAmount)}・尚餘 {money(share.remainingAmount)}</span></span> : <GuardedLink href={`/balances/${share.debtId}`}>
+            <strong>{counterpartyLabel(share.counterparty)}</strong> <span>分攤 {money(share.amount)}・已還 {money(share.settledAmount)}・尚餘 {money(share.remainingAmount)}</span>
           </GuardedLink>}
         </li>)}</ul>
         {editingShares ? <SharesEditor transaction={transaction} formId={sharesFormId} selfShare={selfShare} shareAmounts={shareAmounts} busy={busy}
@@ -618,17 +618,17 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
       </section>}
       {(transaction.kind === "expense" || transaction.kind === "split_payment") && <section className="transaction-refunds" id="refunds" aria-label="退款紀錄">
         <h2>退款紀錄</h2>
-        <p>已退款 {ntd(transaction.refundedTotal)}・可退 {ntd(transaction.refundableAmount)}</p>
+        <p>已退款 {money(transaction.refundedTotal)}・可退 {money(transaction.refundableAmount)}</p>
         {transaction.refunds.length > 0 && <ul className="refund-list">{transaction.refunds.map((refund) => <li key={refund.refundId}>
           <div className="refund-line">
-            <span>{shortDate(refund.refundDate)}・{ntd(refund.amount)}{transaction.kind === "split_payment" && <small>自己 {ntd(refund.selfAmount)}{refund.allocations.map((allocation) => `、${allocation.counterparty} ${ntd(allocation.amount)}`).join("")}</small>}</span>
+            <span>{shortDate(refund.refundDate)}・{money(refund.amount)}{transaction.kind === "split_payment" && <small>自己 {money(refund.selfAmount)}{refund.allocations.map((allocation) => `、${allocation.counterparty} ${money(allocation.amount)}`).join("")}</small>}</span>
             {!locked && deletingRefundId !== refund.refundId && !(editingRefund && refundTarget?.refundId === refund.refundId) && <div className="refund-actions">
               <Button type="button" variant="subtle" color="ledger" size="xs" aria-label={`修改 ${shortDate(refund.refundDate)} 的退款`} onClick={() => openRefundForm(refund)}>修改</Button>
               <Button type="button" variant="subtle" color="brick" size="xs" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} aria-label={`刪除 ${shortDate(refund.refundDate)} 的退款`} onClick={() => { setEditingRefund(false); setRefundError(""); setRefundNotice(""); setDeletingRefundId(refund.refundId); }}>刪除</Button>
             </div>}
           </div>
           {deletingRefundId === refund.refundId && <div className="refund-confirm" role="group" aria-label="確認刪除退款">
-            <p>刪除後，{Number(refund.refundDate.slice(5, 7))} 月的支出會加回 {ntd(refund.amount)}。</p>
+            <p>刪除後，{Number(refund.refundDate.slice(5, 7))} 月的支出會加回 {money(refund.amount)}。</p>
             <div className="transaction-edit-actions"><Button type="button" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} loading={busy} onClick={() => void deleteRefund(refund.refundId)}>確認刪除</Button><Button type="button" variant="default" disabled={busy} onClick={() => setDeletingRefundId(null)}>取消</Button></div>
           </div>}
         </li>)}</ul>}

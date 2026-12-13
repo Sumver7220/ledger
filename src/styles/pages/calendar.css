@@ -23,9 +23,10 @@ button.calendar-day:hover { background: var(--color-bg); }
 .calendar-day[aria-pressed="true"], .calendar-day[aria-pressed="true"]:hover { background: var(--color-primary-soft); }
 .calendar-day[aria-pressed="true"] .calendar-day-number { color: var(--color-primary-strong); font-weight: 600; }
 .calendar-day-detail { min-width: 0; }
-.calendar-day-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 4px 0 8px; border-bottom: 1px solid var(--color-line); }
+.calendar-day-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 0 8px; border-bottom: 1px solid var(--color-line); }
 .calendar-day-head h2 { margin: 0; font-size: 16px; }
-.calendar-day-head span { color: var(--color-muted-strong); font-size: 14px; font-variant-numeric: tabular-nums; }
+.calendar-day-head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.calendar-day-head-side > span { color: var(--color-muted-strong); font-size: 14px; font-variant-numeric: tabular-nums; }
 .calendar-empty { padding: 24px 12px; }
 @media (max-width: 920px) {
   .calendar-day { height: 58px; padding: 4px 2px; }

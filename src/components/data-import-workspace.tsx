@@ -7,7 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { Button, Checkbox, FileInput, Modal, NumberInput } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
-import { ntd, signedNtd } from "@/lib/format";
+import { money, signedMoney } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
 type ImportKind = Schemas["DataImportKind"];
@@ -181,7 +181,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
       {job.alreadyImported && <div className="notice-banner" role="status"><p>這份資料先前已經匯入過，不能再匯入一次，以免收支重複。</p></div>}
       <dl className="import-summary">
         <div><dt>收支</dt><dd>{job.preview.transactions.count} 筆</dd></div>
-        <div><dt>合計</dt><dd>{ntd(sourceTotal)}</dd></div>
+        <div><dt>合計</dt><dd>{money(sourceTotal)}</dd></div>
         <div><dt>固定支出</dt><dd>{plans.filter((plan) => plan.kind === "fixed").length} 項</dd></div>
         <div><dt>分期</dt><dd>{plans.filter((plan) => plan.kind === "installment").length} 項</dd></div>
         <div><dt>預算</dt><dd>{job.preview.budget ? "1 組" : "0 組"}</dd></div>
@@ -215,8 +215,8 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
       {replace && <div className="notice-banner" role="status"><p>{replace.message}</p></div>}
       <dl className="import-summary">
         <div><dt>備份收支</dt><dd>{job.preview.transactions.count} 筆</dd></div>
-        <div><dt>消費合計（未扣退款）</dt><dd>{ntd(job.preview.transactions.expenseTotal)}</dd></div>
-        <div><dt>收入合計</dt><dd>{ntd(job.preview.transactions.incomeTotal)}</dd></div>
+        <div><dt>消費合計（未扣退款）</dt><dd>{money(job.preview.transactions.expenseTotal)}</dd></div>
+        <div><dt>收入合計</dt><dd>{money(job.preview.transactions.incomeTotal)}</dd></div>
         <div><dt>將取代的往來</dt><dd>{replace?.debts ?? 0} 筆</dd></div>
         <div><dt>將取代的計畫</dt><dd>{replace?.plans ?? 0} 個</dd></div>
         <div><dt>將取代的預算</dt><dd>{replace?.budgets ?? 0} 個月</dd></div>
@@ -245,7 +245,7 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
           <thead><tr><th scope="col">{prototype ? "項目" : "核對項目"}</th><th scope="col">{sourceLabel}</th><th scope="col">{importedLabel}</th><th scope="col">差異</th></tr></thead>
           <tbody>
             <tr><td>收支筆數</td><td>{report.source.transactionCount.toLocaleString("zh-TW")}</td><td>{report.imported.transactionCount.toLocaleString("zh-TW")}</td><td>{(report.imported.transactionCount - report.source.transactionCount).toLocaleString("zh-TW")}</td></tr>
-            <tr><td>{prototype ? "收支金額" : "金額加總（支出＋收入，只用於核對）"}</td><td>{ntd(report.source.transactionTotal)}</td><td>{ntd(report.imported.transactionTotal)}</td><td>{signedNtd(report.imported.transactionTotal - report.source.transactionTotal)}</td></tr>
+            <tr><td>{prototype ? "收支金額" : "金額加總（支出＋收入，只用於核對）"}</td><td>{money(report.source.transactionTotal)}</td><td>{money(report.imported.transactionTotal)}</td><td>{signedMoney(report.imported.transactionTotal - report.source.transactionTotal)}</td></tr>
           </tbody>
         </table>
       </div>

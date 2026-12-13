@@ -8,7 +8,7 @@ import { Button, FileInput, Select, Skeleton, Stack } from "@mantine/core";
 import { isNotEmpty } from "@mantine/form";
 import { useLedgerForm } from "@/lib/use-ledger-form";
 import type { Schemas } from "@/contracts";
-import { ntd, shortDate, signedNtd } from "@/lib/format";
+import { money, shortDate, signedMoney } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { CategoryTiles } from "@/components/category-tiles";
 import { detailHref } from "@/lib/detail-return";
@@ -32,15 +32,15 @@ const needsAction = (status: string) => ["suspected_match", "pending", "refund_p
 const canUndo = (status: string) => ["linked", "backfilled", "ignored", "refund_resolved"].includes(status);
 // 會刪掉資料的復原先就地確認；連結與忽略只是改回狀態，直接復原。
 function undoWarning(row: StatementRow) {
-  const amount = ntd(Math.abs(row.amount ?? 0));
+  const amount = money(Math.abs(row.amount ?? 0));
   if (row.status === "backfilled") return `復原會刪除補記的支出 ${amount}，這一列回到待處理。`;
   if (row.status === "refund_resolved") return `復原會刪除這筆退款 ${amount}，原消費保留，可退金額會加回。`;
   return "";
 }
 const dateGap = (a: string, b: string | null) => (b ? Math.abs(Date.parse(a) - Date.parse(b)) : 0);
 const rangeLabel = (from: string | null | undefined, to: string | null | undefined) => (from && to ? `${shortDate(from)}至 ${shortDate(to)}` : "無有效日期");
-const amountText = (row: StatementRow, mapping: StatementMapping) => (row.amount === null ? row.rawCells[mapping.amount] : signedNtd(row.amount));
-const candidateText = (candidate: StatementRow["candidates"][number]) => `${candidate.title}${candidate.kind === "split_payment" ? `（付款合計 ${ntd(candidate.paymentTotal ?? candidate.amount)}）` : ""}・${shortDate(candidate.transactionDate)}`;
+const amountText = (row: StatementRow, mapping: StatementMapping) => (row.amount === null ? row.rawCells[mapping.amount] : signedMoney(row.amount));
+const candidateText = (candidate: StatementRow["candidates"][number]) => `${candidate.title}${candidate.kind === "split_payment" ? `（付款合計 ${money(candidate.paymentTotal ?? candidate.amount)}）` : ""}・${shortDate(candidate.transactionDate)}`;
 
 // 狀態本身寫在右邊，這裡只補充需要說明的部分。
 function verdictOf(row: StatementRow) {
@@ -107,7 +107,7 @@ function StatementRowItem({ batch, row, mapping, categories, defaultCategoryId, 
       ? transactions.filter((item) => item.reconciliationStatus !== "reconciled" && (item.kind === "expense" ? item.amount === rowAmount : item.kind === "split_payment" && item.paymentTotal === rowAmount))
       : transactions.filter((item) => item.kind === "expense" && item.refundableAmount >= rowAmount);
     eligible.sort((a, b) => dateGap(a.transactionDate, rowDate) - dateGap(b.transactionDate, rowDate));
-    setOptions(eligible.map((item) => ({ value: item.transactionId, label: `${shortDate(item.transactionDate)}・${item.title}・${ntd(item.kind === "split_payment" ? item.paymentTotal ?? item.amount : item.amount)}${kind === "refund" ? `（可退 ${ntd(item.refundableAmount)}）` : ""}` })));
+    setOptions(eligible.map((item) => ({ value: item.transactionId, label: `${shortDate(item.transactionDate)}・${item.title}・${money(item.kind === "split_payment" ? item.paymentTotal ?? item.amount : item.amount)}${kind === "refund" ? `（可退 ${money(item.refundableAmount)}）` : ""}` })));
     setPanel(kind);
   }
 
@@ -279,7 +279,7 @@ function BatchView({ batchId }: { batchId: string }) {
               <tbody>{previewRows.map((row) => <tr key={row.rowId}>
                 <td>{row.transactionDate ? shortDate(row.transactionDate) : <span className="statement-bad-cell">{row.rawCells[mapping.date] || "—"}</span>}</td>
                 <td>{row.description || "—"}</td>
-                <td>{row.amount === null ? <span className="statement-bad-cell">{row.rawCells[mapping.amount] || "—"}</span> : signedNtd(row.amount)}</td>
+                <td>{row.amount === null ? <span className="statement-bad-cell">{row.rawCells[mapping.amount] || "—"}</span> : signedMoney(row.amount)}</td>
               </tr>)}</tbody>
             </table>
           </div>

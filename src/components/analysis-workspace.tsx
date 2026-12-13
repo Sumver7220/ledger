@@ -10,7 +10,7 @@ import { MonthPickerInput } from "@mantine/dates";
 import { useMediaQuery } from "@mantine/hooks";
 import { CalendarDays, ChevronDown, Plus } from "lucide-react";
 import type { Schemas } from "@/contracts";
-import { plainAmount, signedAmount, taipeiToday } from "@/lib/format";
+import { money, plusMoney, signedMoney, taipeiToday } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import { categoryIcon } from "@/lib/category-icons";
@@ -38,7 +38,7 @@ const shiftMonth = (month: string, delta: number) => {
 const monthCount = (from: string, to: string) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5)) + 1;
 const lastDay = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
 /** 結餘帶正負號，不只靠顏色。 */
-const netText = (value: number) => (value > 0 ? `+${plainAmount(value)}` : signedAmount(value));
+const netText = plusMoney;
 
 /** 趨勢的頁面標題（A02）：同一年寫「2026 年 9 月至 10 月」，跨年兩邊都寫年份。 */
 function rangeLabel(from: string, to: string) {
@@ -64,13 +64,13 @@ function MonthlyChart({ months, asOf, average }: { months: MonthRow[]; asOf?: st
     </div>
     <div className="analysis-chart-plot">
       {scale.ticks.map((value) => <div className={`analysis-chart-grid${value === 0 ? " analysis-chart-zero" : ""}`} key={value} style={{ bottom: `${scale.position(value)}%` }}><span>{monthlyChartTickLabel(value)}</span></div>)}
-      <div className="analysis-chart-average" role="img" aria-label={`平均 ${plainAmount(average)}`} style={{ bottom: `${scale.position(average)}%` }}><span aria-hidden="true">平均</span></div>
+      <div className="analysis-chart-average" role="img" aria-label={`平均 ${money(average)}`} style={{ bottom: `${scale.position(average)}%` }}><span aria-hidden="true">平均</span></div>
       <div className="analysis-chart-columns" style={columns} role="group" aria-label="每月支出長條圖，數字也列在各月明細">
         {months.map((month, index) => {
           const unfinished = Boolean(thisMonth && month.month >= thisMonth);
           return <div
             key={month.month} className="analysis-chart-column" tabIndex={0} data-unfinished={unfinished || undefined}
-            aria-label={`${formatLedgerMonth(month.month)}：支出 ${signedAmount(month.expense)}${showIncome ? `，收入 ${plainAmount(month.income)}` : ""}${unfinished ? "，月份未結束" : ""}`}
+            aria-label={`${formatLedgerMonth(month.month)}：支出 ${signedMoney(month.expense)}${showIncome ? `，收入 ${money(month.income)}` : ""}${unfinished ? "，月份未結束" : ""}`}
             onPointerEnter={() => setActive(month.month)} onPointerLeave={() => setActive(null)}
             onFocus={() => setActive(month.month)} onBlur={() => setActive(null)} onClick={() => setActive(month.month)}
           >
@@ -78,8 +78,8 @@ function MonthlyChart({ months, asOf, average }: { months: MonthRow[]; asOf?: st
             {showIncome && <i className="analysis-bar-income" style={scale.bar(month.income)} />}
             {active === month.month && <div className={`analysis-tooltip${index < months.length / 3 ? " align-start" : index >= (months.length * 2) / 3 ? " align-end" : ""}`} aria-hidden="true">
               <span>{formatLedgerMonth(month.month)}{unfinished ? "（未結束）" : ""}</span>
-              <p><i className="analysis-key-expense" /><strong>{signedAmount(month.expense)}</strong> 支出</p>
-              {showIncome && <p><i className="analysis-key-income" /><strong>{plainAmount(month.income)}</strong> 收入</p>}
+              <p><i className="analysis-key-expense" /><strong>{signedMoney(month.expense)}</strong> 支出</p>
+              {showIncome && <p><i className="analysis-key-income" /><strong>{money(month.income)}</strong> 收入</p>}
             </div>}
           </div>;
         })}
@@ -106,7 +106,7 @@ function SubcategoryList({ parent, hrefFor }: { parent: BreakdownItem; hrefFor: 
       const label = direct ? `${parent.label}（未細分）` : child.label;
       return <li key={child.key ?? "none"}>
         {href ? <Link className="text-link" href={href}>{label}</Link> : <span>{label}</span>}
-        <strong>{signedAmount(child.expense)}</strong>
+        <strong>{signedMoney(child.expense)}</strong>
       </li>;
     })}</ul></Collapse>
   </div>;
@@ -131,7 +131,7 @@ function BreakdownList({ items, kind, range }: { items: BreakdownItem[]; kind: B
       <span className="analysis-row-name">{label}</span>
       <span className="analysis-bar" aria-hidden="true"><span data-tone={kind === "category" ? categoryIcon([label]).tone : undefined} style={{ width: `${share}%` }} /></span>
       <span className="analysis-row-share">{share}%</span>
-      <strong className="analysis-row-amount">{signedAmount(item.expense)}</strong>
+      <strong className="analysis-row-amount">{signedMoney(item.expense)}</strong>
     </>;
     return <li key={item.key ?? "none"} className="analysis-row" data-kind="trend">
       {href ? <Link className="analysis-row-main" href={href} aria-label={label}>{body}</Link> : <div className="analysis-row-main">{body}</div>}
@@ -150,8 +150,8 @@ function MonthlyDetails({ months, compact }: { months: MonthRow[]; compact: bool
       <Table.Thead><Table.Tr><Table.Th scope="col">月份</Table.Th><Table.Th scope="col">支出</Table.Th><Table.Th scope="col">收入</Table.Th><Table.Th scope="col">結餘</Table.Th></Table.Tr></Table.Thead>
       <Table.Tbody>{months.map((month) => <Table.Tr key={month.month}>
         <Table.Td>{sameYear ? monthWord(month.month) : formatLedgerMonth(month.month)}</Table.Td>
-        <Table.Td>{signedAmount(month.expense)}</Table.Td>
-        <Table.Td>{plainAmount(month.income)}</Table.Td>
+        <Table.Td>{signedMoney(month.expense)}</Table.Td>
+        <Table.Td>{money(month.income)}</Table.Td>
         <Table.Td className={month.net < 0 ? "analysis-negative" : undefined}>{netText(month.net)}</Table.Td>
       </Table.Tr>)}</Table.Tbody>
     </Table>
@@ -251,10 +251,10 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
           <section className="panel analysis-trend page-fill" aria-label="趨勢摘要">
             <div className="analysis-trend-figures">
               <div className="analysis-hero-label"><span>支出</span><InfoTip label="支出的說明">{EXPENSE_BASIS}。</InfoTip></div>
-              <strong className="analysis-hero-value">{signedAmount(current.totals.expense)}</strong>
+              <strong className="analysis-hero-value">{signedMoney(current.totals.expense)}</strong>
               <dl className="analysis-trend-stats">
-                <div><dt>每月平均</dt><dd>{signedAmount(average)}</dd></div>
-                <div><dt>收入</dt><dd className="income">{plainAmount(current.totals.income)}</dd></div>
+                <div><dt>每月平均</dt><dd>{signedMoney(average)}</dd></div>
+                <div><dt>收入</dt><dd className="income">{money(current.totals.income)}</dd></div>
                 <div><dt>結餘</dt><dd>{netText(current.totals.net)}</dd></div>
               </dl>
             </div>

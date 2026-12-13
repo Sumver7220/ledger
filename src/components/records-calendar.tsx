@@ -3,9 +3,11 @@
 import { useReadOnly } from "@/components/partner-view";
 import { RecordsDayList } from "@/components/records-day-list";
 import { RecordRow, recordKey } from "@/components/record-row";
+import { useState } from "react";
 import { Button } from "@mantine/core";
+import { Plus } from "lucide-react";
 import { LedgerEmpty } from "@/components/ledger-empty";
-import { calendarAmount, ntd, plainAmount } from "@/lib/format";
+import { calendarAmount, money, plainAmount } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import type { Schemas } from "@/contracts";
 
@@ -54,9 +56,13 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
   const selectedTotals = totalsByDate.get(selected);
   const dayItems = completeItems?.filter((item) => (item.transaction?.transactionDate ?? item.refund?.refundDate ?? item.debt?.occurredOn) === selected);
   const headParts: string[] = [];
-  if (selectedTotals && selectedTotals.expense > 0) headParts.push(`支出 ${plainAmount(selectedTotals.expense)}`);
-  if (selectedTotals && selectedTotals.expense < 0) headParts.push(`退款 ${plainAmount(selectedTotals.expense)}`);
-  if (selectedTotals && selectedTotals.income > 0) headParts.push(`收入 ${plainAmount(selectedTotals.income)}`);
+  if (selectedTotals && selectedTotals.expense > 0) headParts.push(`支出 ${money(selectedTotals.expense)}`);
+  if (selectedTotals && selectedTotals.expense < 0) headParts.push(`退款 ${money(selectedTotals.expense)}`);
+  if (selectedTotals && selectedTotals.income > 0) headParts.push(`收入 ${money(selectedTotals.income)}`);
+  // 大月份的當天明細另外分頁載入，筆數由 RecordsDayList 回報；記下是哪一天、哪組條件的筆數，換日期時不會沿用舊的。
+  const listKey = `${filterKey}|${selected}`;
+  const [listCount, setListCount] = useState<{ key: string; count: number } | null>(null);
+  const hasRecords = dayItems ? dayItems.length > 0 : listCount?.key === listKey && listCount.count > 0;
 
   return <div className="records-calendar">
     <div className="calendar-month" role="group" aria-label={`${formatLedgerMonth(month)}月曆`}>
@@ -71,8 +77,8 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
           const totals = totalsByDate.get(date);
           return <button key={date} type="button" className="calendar-day" aria-label={dayLabel(monthNumber, day, totals)} aria-pressed={date === selected} aria-current={date === today ? "date" : undefined} onClick={() => onSelect(date)}>
             <span className="calendar-day-number">{day}</span>
-            {totals && totals.expense !== 0 && <span className={`calendar-amount ${totals.expense > 0 ? "expense" : "income"}`} title={`${totals.expense > 0 ? "支出" : "退款多於支出"} ${ntd(totals.expense)}`}>{totals.expense > 0 ? "−" : "+"}{calendarAmount(totals.expense)}</span>}
-            {totals && totals.income > 0 && <span className="calendar-amount income secondary" title={`收入 ${ntd(totals.income)}`}>+{calendarAmount(totals.income)}</span>}
+            {totals && totals.expense !== 0 && <span className={`calendar-amount ${totals.expense > 0 ? "expense" : "income"}`} title={`${totals.expense > 0 ? "支出" : "退款多於支出"} ${money(totals.expense)}`}>{totals.expense > 0 ? "−" : "+"}{calendarAmount(totals.expense)}</span>}
+            {totals && totals.income > 0 && <span className="calendar-amount income secondary" title={`收入 ${money(totals.income)}`}>+{calendarAmount(totals.income)}</span>}
           </button>;
         })}
         {Array.from({ length: trailing }, (_, index) => <span key={`after-${index}`} className="calendar-day outside" aria-hidden="true">
@@ -82,11 +88,12 @@ export function RecordsCalendar({ month, today, days, completeItems, filterKey, 
       <p className="calendar-format-note">點選日期可看完整金額。</p>
     </div>
     <section className="calendar-day-detail" aria-label="當天紀錄" aria-live="polite">
-      <div className="calendar-day-head"><h2>{dayTitle(selected)}</h2>{headParts.length > 0 && <span>{headParts.join("・")}</span>}</div>
+      {/* 有紀錄的日期也能直接在這天記一筆（2026-12-13）；沒有紀錄時空狀態已有「記一筆」，不重複。 */}
+      <div className="calendar-day-head"><h2>{dayTitle(selected)}</h2><div className="calendar-day-head-side">{headParts.length > 0 && <span>{headParts.join("・")}</span>}{!readOnly && hasRecords && <Button type="button" variant="subtle" size="compact-sm" leftSection={<Plus size={14} strokeWidth={2} aria-hidden="true" />} onClick={() => onAddEntry(selected)}>在這天記一筆</Button>}</div></div>
       {dayItems ? dayItems.length
         ? <div className="record-list">{dayItems.map((item) => <RecordRow key={recordKey(item)} item={item} />)}</div>
         : <LedgerEmpty className="calendar-empty" order={3} title="這天沒有紀錄" actions={!readOnly && <Button variant="light" onClick={() => onAddEntry(selected)}>記一筆</Button>} />
-        : <RecordsDayList key={`${filterKey}|${selected}`} filterKey={filterKey} selected={selected} onAddEntry={onAddEntry} />}
+        : <RecordsDayList key={listKey} filterKey={filterKey} selected={selected} onAddEntry={onAddEntry} onLoaded={(count) => setListCount({ key: listKey, count })} />}
     </section>
   </div>;
 }

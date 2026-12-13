@@ -16,7 +16,7 @@ const invalidCases = [
   { raw: "0", message: "金額需為大於 0 的整數元" },
   { raw: "1.5", message: "金額需為大於 0 的整數元" },
   { raw: "-5", message: "金額不可為負數" },
-  { raw: "2000000001", message: "金額不可超過 NT$ 2,000,000,000" },
+  { raw: "2000000001", message: "金額不可超過 $2,000,000,000" },
 ] as const;
 const submitModes = ["click", "enter", "blur"] as const;
 type SubmitMode = typeof submitModes[number];

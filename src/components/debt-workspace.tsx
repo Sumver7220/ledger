@@ -6,7 +6,7 @@ import { Button, SegmentedControl } from "@mantine/core";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
 import { counterpartyLabel, debtKindLabel, debtStatusLabel, settleVerb } from "@/lib/debt-labels";
-import { ntd, shortDate } from "@/lib/format";
+import { money, shortDate } from "@/lib/format";
 import { SettlementForm } from "@/components/debt-settlement-form";
 
 type DebtItem = Schemas["DebtBoardItem"];
@@ -29,11 +29,11 @@ function DebtRow({ item, today, settling, onOpen, onClose, onSettled }: {
     <div className="debt-row-main">
       <strong><Link className="debt-row-link" href={`/balances/${item.debtId}`}>{counterpartyLabel(item.counterparty)}</Link></strong>
       <small>{debtKindLabel(item)}・{shortDate(item.occurredOn)}{item.dueOn && item.remainingAmount > 0 ? `・到期 ${shortDate(item.dueOn)}` : ""}</small>
-      <small>原始 {ntd(item.originalAmount)}・已結清 {ntd(item.settledAmount)}{item.refundOffsetAmount > 0 ? `・退款抵減 ${ntd(item.refundOffsetAmount)}` : ""}</small>
+      <small>原始 {money(item.originalAmount)}・已結清 {money(item.settledAmount)}{item.refundOffsetAmount > 0 ? `・退款抵減 ${money(item.refundOffsetAmount)}` : ""}</small>
       {item.description && <small className="debt-row-note">{item.description}</small>}
     </div>
     <div className="debt-row-amount">
-      <strong>{ntd(item.remainingAmount)}</strong>
+      <strong>{money(item.remainingAmount)}</strong>
       <small className={item.overdue ? "overdue" : undefined}>{item.remainingAmount > 0 ? "剩餘・" : ""}{debtStatusLabel(item, today)}</small>
     </div>
     <div className="debt-row-action">
@@ -93,7 +93,7 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
     onClose={() => setSettlingDebtId(null)}
     onSettled={async (detail, amount) => {
       setSettlingDebtId(null);
-      setNotice(`已記下${settleVerb(item.side)} ${ntd(amount)}，${counterpartyLabel(item.counterparty)}還剩 ${ntd(detail.remainingAmount)}。`);
+      setNotice(`已記下${settleVerb(item.side)} ${money(amount)}，${counterpartyLabel(item.counterparty)}還剩 ${money(detail.remainingAmount)}。`);
       await refresh();
     }}
   />;
@@ -108,8 +108,8 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
 
     {(board || !loadFailed) && <><section className="panel debt-summary" aria-label="往來合計">
       <div className="budget-figures">
-        <div className="budget-figure"><span className="budget-figure-label">待收回</span><strong className="debt-summary-value">{board ? ntd(board.receivable.total) : "—"}</strong>{board && <p>{board.receivable.items.filter((item) => item.remainingAmount > 0).length} 筆未結清</p>}</div>
-        <div className="budget-figure"><span className="budget-figure-label">待歸還</span><strong className="debt-summary-value">{board ? ntd(board.payable.total) : "—"}</strong>{board && <p>{board.payable.items.filter((item) => item.remainingAmount > 0).length} 筆未結清</p>}</div>
+        <div className="budget-figure"><span className="budget-figure-label">待收回</span><strong className="debt-summary-value">{board ? money(board.receivable.total) : "—"}</strong>{board && <p>{board.receivable.items.filter((item) => item.remainingAmount > 0).length} 筆未結清</p>}</div>
+        <div className="budget-figure"><span className="budget-figure-label">待歸還</span><strong className="debt-summary-value">{board ? money(board.payable.total) : "—"}</strong>{board && <p>{board.payable.items.filter((item) => item.remainingAmount > 0).length} 筆未結清</p>}</div>
       </div>
       <p className="debt-summary-note"><span>截至目前</span>・借款與還款不計入收入或支出。</p>
     </section>
