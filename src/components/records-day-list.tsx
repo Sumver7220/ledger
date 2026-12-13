@@ -9,9 +9,13 @@ import { RecordRow, recordKey } from "@/components/record-row";
 import { RecordsPager } from "@/components/records-pager";
 
 // 日合計由月份摘要提供；這裡只載入選中日期的分頁，避免把整月明細塞進月曆。
-export function RecordsDayList({ filterKey, selected, onAddEntry }: {
+export function RecordsDayList({ filterKey, selected, onAddEntry, onLoaded }: {
   filterKey: string; selected: string; onAddEntry: (date: string) => void;
+  /** 載入完成時回報當天筆數（月曆用來決定要不要顯示「在這天記一筆」）。 */
+  onLoaded?: (count: number) => void;
 }) {
+  const loadedRef = useRef(onLoaded);
+  useEffect(() => { loadedRef.current = onLoaded; });
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<Schemas["RecordsPage"] | null>(null);
@@ -41,7 +45,7 @@ export function RecordsDayList({ filterKey, selected, onAddEntry }: {
         if (!response.ok) throw new Error();
         const result = await response.json() as Schemas["RecordsPage"];
         if (controller.signal.aborted) return;
-        setData(result); setDataKey(key);
+        setData(result); setDataKey(key); loadedRef.current?.(result.count);
         if (shouldScroll.current) { ref.current?.scrollIntoView({ block: "start" }); shouldScroll.current = false; }
       } catch {
         if (!controller.signal.aborted || timedOut) setError(timedOut ? "讀取當天紀錄逾時，請重試。" : "目前無法載入當天紀錄，請重試。");

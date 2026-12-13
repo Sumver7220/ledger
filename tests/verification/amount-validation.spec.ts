@@ -16,7 +16,7 @@ const invalidCases = [
   { raw: "0", message: "金額需為大於 0 的整數元" },
   { raw: "1.5", message: "金額需為大於 0 的整數元" },
   { raw: "-5", message: "金額不可為負數" },
-  { raw: "2000000001", message: "金額不可超過 NT$ 2,000,000,000" },
+  { raw: "2000000001", message: "金額不可超過 $2,000,000,000" },
 ] as const;
 const submitModes = ["click", "enter", "blur"] as const;
 type SubmitMode = typeof submitModes[number];
@@ -88,7 +88,7 @@ test("new entry stores legal amounts exactly as typed with every submit method",
     await amount.fill(item.raw);
     await submit(page, amount, save, item.mode);
     const stored = "stored" in item ? item.stored : Number(item.raw);
-    await expect(page.getByText(`已儲存「${name}」NT$ ${stored.toLocaleString("zh-TW")}`)).toBeVisible();
+    await expect(page.getByText(`已儲存「${name}」$${stored.toLocaleString("zh-TW")}`)).toBeVisible();
     const saved = await prisma.transaction.findFirstOrThrow({ where: { ledgerId, title: name } });
     expect(saved.amount).toBe(stored);
   }
@@ -144,7 +144,7 @@ test("editing a transaction rejects invalid amounts without PATCH and saves lega
     await submit(page, field, page.getByRole("button", { name: "儲存" }), mode);
     await expect(page.getByRole("status").filter({ hasText: "已儲存" })).toBeVisible();
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: created.id } })).amount).toBe(Number(raw));
-    await expect(page.locator(".transaction-amount > p").first()).toHaveText(`−NT$ ${Number(raw).toLocaleString("zh-TW")}`);
+    await expect(page.locator(".transaction-amount > p").first()).toHaveText(`−$${Number(raw).toLocaleString("zh-TW")}`);
   }
 });
 
@@ -170,7 +170,7 @@ test.skip("split entry keeps self share 0 legal but rejects a 0 share", async ({
   expect(posts).toEqual([]);
   await share.fill("300");
   await sheet.getByRole("button", { name: "儲存" }).click();
-  await expect(page.getByText("已儲存「分攤驗證」NT$ 300")).toBeVisible();
+  await expect(page.getByText("已儲存「分攤驗證」$300")).toBeVisible();
   const saved = await prisma.transaction.findFirstOrThrow({ where: { ledgerId, title: "分攤驗證" } });
   expect(saved.amount).toBe(0);
 });

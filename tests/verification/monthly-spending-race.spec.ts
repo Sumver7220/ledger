@@ -34,7 +34,7 @@ test.afterAll(async () => { await prisma.$disconnect(); });
 
 const summary = (page: Page) => page.getByRole("region", { name: "單月摘要", exact: true }).locator(".analysis-figure-value");
 const loadError = (page: Page) => page.getByRole("alert").filter({ hasText: "目前無法載入分析資料" });
-const shown = (amount: number) => `NT$ ${amount.toLocaleString("zh-TW")}`;
+const shown = (amount: number) => `$${amount.toLocaleString("zh-TW")}`;
 
 async function addExpense(amount: number, date = "2026-11-10") {
   await prisma.transaction.create({ data: {

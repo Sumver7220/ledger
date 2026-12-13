@@ -8,7 +8,7 @@ import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
-import { ntd, taipeiToday } from "@/lib/format";
+import { money, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
 export function SettlementForm({ debtId, verb, remaining, onSaved, onCancel }: {
@@ -47,7 +47,7 @@ export function SettlementForm({ debtId, verb, remaining, onSaved, onCancel }: {
     </div>
     {error && <p role="alert" className="form-error">{error}</p>}
     <div className="settlement-form-actions">
-      <Button type="button" variant="subtle" color="ledger" onClick={() => { form.setFieldValue("amount", remaining); form.clearFieldError("amount"); }}>全部 {ntd(remaining)}</Button>
+      <Button type="button" variant="subtle" color="ledger" onClick={() => { form.setFieldValue("amount", remaining); form.clearFieldError("amount"); }}>全部 {money(remaining)}</Button>
       <span>
         <Button type="button" variant="default" onClick={onCancel}>取消</Button>
         <Button type="submit" loading={form.submitting}>儲存</Button>

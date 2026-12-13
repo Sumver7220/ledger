@@ -26,7 +26,7 @@ export function checkAmount(raw: unknown, { min = 1 }: { min?: 0 | 1 } = {}): Am
   // 小數與低於下限沿用後端／捷徑及前端規格（記帳表單.feature）的同一句文案。
   const rangeMessage = min === 1 ? "金額需為大於 0 的整數元" : "金額需為 0 以上的整數元";
   if (!Number.isInteger(value)) return { ok: false, message: rangeMessage };
-  if (value > MAX_AMOUNT) return { ok: false, message: `金額不可超過 NT$ ${MAX_AMOUNT.toLocaleString("en-US")}` };
+  if (value > MAX_AMOUNT) return { ok: false, message: `金額不可超過 $${MAX_AMOUNT.toLocaleString("en-US")}` };
   if (value < min) return { ok: false, message: rangeMessage };
   return { ok: true, value };
 }

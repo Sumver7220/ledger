@@ -13,7 +13,7 @@ import { ColorSchemeMenu } from "@/components/color-scheme-menu";
 import { requestRecordsRestart } from "@/lib/records-restart";
 import { requestAnalysisRestart } from "@/lib/analysis-restart";
 import { PartnerViewLink, usePartnerView } from "@/components/partner-view";
-import { taipeiToday } from "@/lib/format";
+import { money, taipeiToday } from "@/lib/format";
 
 // 每次帶日期打開記帳表單都換一個編號，同一天再開也會重新帶入。
 let entryDateRequest = 0;
@@ -135,9 +135,10 @@ export function LedgerNavigation({ name }: { name: string }) {
       onDismiss={(hasInput) => { setSheet(null); setDraftKept(hasInput); }}
       onCancel={() => { setSheet(null); setDraftKept(false); }}
       onSaved={(entry) => { setSheet(null); setDraftKept(false); setNotice(null); setSaved(entry); router.refresh(); }}
+      onSavedAndNext={() => { setNotice(null); setSaved(null); router.refresh(); }}
     />}
     {saved && <div className="save-toast" role="status">
-      <span>已儲存「{saved.title}」NT$ {saved.amount.toLocaleString("zh-TW")}</span>
+      <span>已儲存「{saved.title}」{money(saved.amount)}</span>
       <button type="button" onClick={() => { setSaved(null); setSheet("entry"); }}>再記一筆</button>
     </div>}
     {!saved && notice && <div className="save-toast" role="status">

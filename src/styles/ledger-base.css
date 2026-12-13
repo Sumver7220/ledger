@@ -355,6 +355,10 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .entry-defaults-action { flex: 0 0 auto; color: var(--color-primary-strong); font-weight: 600; }
 .entry-sheet .mantine-Input-input::placeholder { color: var(--color-muted); opacity: 1; }
 .entry-sheet-actions .mantine-Button-root[type="submit"] { flex: 1; }
+/* 「存並記下一筆」和「儲存」平分剩下的寬度；窄螢幕也不斷行（2026-12-13）。 */
+.entry-sheet-actions .entry-save-next { flex: 1; }
+.entry-sheet-actions .mantine-Button-root { white-space: nowrap; }
+.entry-saved-notice { padding-top: 8px; }
 
 /* 瀏覽器預設的焦點與選取色也跟著產品走。 */
 a:focus-visible, button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 8px; }

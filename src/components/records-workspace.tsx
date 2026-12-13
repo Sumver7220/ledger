@@ -8,7 +8,7 @@ import { Button, Pill, SegmentedControl, Select, Skeleton, Stack, TextInput } fr
 import { LedgerEmpty } from "@/components/ledger-empty";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { MonthSwitcher } from "@/components/month-switcher";
-import { plainAmount, shortDate, taipeiToday as today } from "@/lib/format";
+import { money, shortDate, taipeiToday as today } from "@/lib/format";
 import type { Schemas } from "@/contracts";
 import { DetailReturnContext, RecordRow, recordKey } from "@/components/record-row";
 import { RecordsCalendar, dayTitle } from "@/components/records-calendar";
@@ -50,9 +50,9 @@ type DailyTotals = Schemas["DailyTotals"];
 function DayTotal({ totals }: { totals: DailyTotals | undefined }) {
   if (!totals || (totals.expense === 0 && totals.income === 0)) return null;
   return <span className="record-day-total">
-    {totals.expense > 0 && <span className="expense">{plainAmount(totals.expense)}</span>}
-    {totals.expense < 0 && <span className="income">退款 {plainAmount(totals.expense)}</span>}
-    {totals.income > 0 && <span className="income">+{plainAmount(totals.income)}</span>}
+    {totals.expense > 0 && <span className="expense">{money(totals.expense)}</span>}
+    {totals.expense < 0 && <span className="income">退款 {money(totals.expense)}</span>}
+    {totals.income > 0 && <span className="income">+{money(totals.income)}</span>}
   </span>;
 }
 
@@ -377,7 +377,7 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
       </div>
       {channel && <p className="records-filter-note">退款依原交易來源歸類</p>}
       <div className="records-summary">
-        <div aria-live="polite">{summary ? <><strong>支出 {summary.totals.expense < 0 ? "+" : ""}{plainAmount(summary.totals.expense)}｜收入 {plainAmount(summary.totals.income)}</strong> <span>{recordCountText(summary, recordType)}</span>{updating && <span>・正在更新…</span>}</> : <strong>{error ? "目前無法取得合計" : "正在更新合計…"}</strong>}</div>
+        <div aria-live="polite">{summary ? <><strong>支出 {summary.totals.expense < 0 ? "+" : ""}{money(summary.totals.expense)}｜收入 {money(summary.totals.income)}</strong> <span>{recordCountText(summary, recordType)}</span>{updating && <span>・正在更新…</span>}</> : <strong>{error ? "目前無法取得合計" : "正在更新合計…"}</strong>}</div>
         <SegmentedControl className="view-toggle" aria-label="檢視方式" value={view} onChange={(next) => switchView(next as typeof view)} data={[{ value: "list", label: "列表" }, { value: "calendar", label: "月曆" }]} />
       </div>
       {settingsError && <div className="notice-banner records-error" role="alert"><p>{settingsError}</p><Button variant="default" onClick={() => void loadSettings()}>重試篩選選項</Button></div>}

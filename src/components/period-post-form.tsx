@@ -8,7 +8,7 @@ import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
-import { ntd } from "@/lib/format";
+import { money } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
 type Period = Pick<Schemas["PlanPeriodItem"], "planId" | "planName" | "planKind" | "sequence" | "dueDate" | "plannedAmount">;
@@ -44,7 +44,7 @@ export function PeriodPostForm<Result>({ period, onCancel, onPosted }: {
     const result = await response.json().catch(() => null) as (Result & { error?: { message?: string } }) | null;
     if (!response.ok) { setError(result?.error?.message ?? "入帳失敗，請重試"); return; }
     postKey.clear();
-    onPosted(`已記下「${period.planName}」${ntd(actualAmount)}`, result as Result);
+    onPosted(`已記下「${period.planName}」${money(actualAmount)}`, result as Result);
   }
 
   return <form className="action-row-form" noValidate onSubmit={form.onSubmit(confirm, () => form.getInputNode("amount")?.focus())} aria-label={`記下${period.planName}本次`}>

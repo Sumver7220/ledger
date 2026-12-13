@@ -297,7 +297,7 @@ Then(
 );
 
 function money(amount: number): string {
-  return `NT$ ${amount.toLocaleString("zh-TW")}`;
+  return `$${amount.toLocaleString("zh-TW")}`;
 }
 
 // T370：從往來款列表開啟指定借出往來的結清面板。

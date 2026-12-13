@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button, Skeleton, Stack } from "@mantine/core";
-import { ntd, signedAmount, signedNtd } from "@/lib/format";
+import { money, signedMoney } from "@/lib/format";
 import { analysisHref } from "@/lib/analysis-url";
 import { sortSpendingGroups } from "@/lib/spending-sort";
 import { recordsHref, useMonthlySpending } from "@/components/monthly-spending-view";
@@ -40,8 +40,8 @@ export function OverviewSpending({ month, monthWord }: { month: string; monthWor
 
   const top = sortSpendingGroups((data.groups.category ?? []).filter((group) => group.inSelectedMonth), "amount").slice(0, TOP_CATEGORIES);
   const note = totals.expenseCount === 0
-    ? `${monthWord}只有退款，淨額 ${signedNtd(totals.expense)}（退款 ${totals.refundCount} 筆）`
-    : totals.expense === 0 ? `${monthWord}消費與退款相抵，淨額 ${ntd(0)}` : null;
+    ? `${monthWord}只有退款，淨額 ${signedMoney(totals.expense)}（退款 ${totals.refundCount} 筆）`
+    : totals.expense === 0 ? `${monthWord}消費與退款相抵，淨額 ${money(0)}` : null;
 
   return <section className="panel overview-spending" aria-label="花在哪裡">
     {heading}
@@ -51,9 +51,9 @@ export function OverviewSpending({ month, monthWord }: { month: string; monthWor
         : <ul className="spending-list" aria-label={`${monthWord}前三個分類`}>{top.map((group) => <li className="spending-row" key={group.key}>
           <CategoryTile names={[group.label]} />
           <Link className="spending-row-main" href={recordsHref({ kind: "month", month: data.month }, group.filter)}
-            aria-label={`${group.label}，${signedNtd(group.month.expense)}，消費 ${group.month.expenseCount} 筆${group.month.refundCount > 0 ? `、退款 ${group.month.refundCount} 筆` : ""}`}>
+            aria-label={`${group.label}，${signedMoney(group.month.expense)}，消費 ${group.month.expenseCount} 筆${group.month.refundCount > 0 ? `、退款 ${group.month.refundCount} 筆` : ""}`}>
             <span className="spending-row-name">{group.label}</span>
-            <span className="spending-row-figures"><strong>{signedAmount(group.month.expense)}</strong><small>{group.month.expenseCount} 筆</small></span>
+            <span className="spending-row-figures"><strong>{signedMoney(group.month.expense)}</strong><small>{group.month.expenseCount} 筆</small></span>
           </Link>
           <span className="spending-share" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (group.month.expense / totals.expense) * 100))}%` }} /></span>
         </li>)}</ul>}

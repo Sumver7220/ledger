@@ -9,7 +9,8 @@ type Commitment = { month: string; total: number; fixed: number; installment: nu
 type ForecastMonth = { month: string; total: number; finishedInstallments: Array<{ planName: string; amount: number }> };
 type Board = { plans: Array<{ planId: string; name: string; version: number }>; commitment: Commitment; forecast: ForecastMonth[] };
 
-const plain = (value: number) => new Intl.NumberFormat("zh-TW").format(value);
+// 畫面上的金額帶 $（2026-12-13）。
+const plain = (value: number) => `$${new Intl.NumberFormat("zh-TW").format(value)}`;
 
 async function board(world: FrontendWorld) {
   const response = await world.api<Board>("GET", "/plans", {});

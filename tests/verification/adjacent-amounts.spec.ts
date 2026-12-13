@@ -20,7 +20,7 @@ const positive: Case[] = [
   { raw: "0", message: "金額需為大於 0 的整數元" },
   { raw: "1.5", message: "金額需為大於 0 的整數元" },
   { raw: "-5", message: "金額不可為負數" },
-  { raw: "2000000001", message: "金額不可超過 NT$ 2,000,000,000" },
+  { raw: "2000000001", message: "金額不可超過 $2,000,000,000" },
 ];
 const nonNegative: Case[] = [
   { raw: "", message: "請輸入金額" },
@@ -189,7 +189,7 @@ test("posting a period and adjusting a plan amount keep invalid input and store 
   await expectRejected(actual, row.getByRole("button", { name: "確認入帳" }), positive, posts, "period post");
   await actual.fill("1");
   await row.getByRole("button", { name: "確認入帳" }).click();
-  await expect(page.getByText("已記下「固定驗證」NT$ 1")).toBeVisible();
+  await expect(page.getByText("已記下「固定驗證」$1")).toBeVisible();
   const period = await prisma.planPeriod.findFirstOrThrow({ where: { planId: plan.id, sequence: 1 }, include: { transaction: true } });
   expect(period.transaction?.amount).toBe(1);
 
@@ -275,7 +275,7 @@ test("budget keeps 0 and blank legal but no longer turns -5 into 5 or 1.5 into 1
   const total = page.getByRole("textbox", { name: "總支出預算" });
   const income = page.getByRole("textbox", { name: "預計收入" });
   const save = page.getByRole("button", { name: "儲存預算" });
-  await expectRejected(total, save, [{ raw: "-5", message: "金額不可為負數" }, { raw: "1.5", message: "金額需為 0 以上的整數元" }, { raw: "2000000001", message: "金額不可超過 NT$ 2,000,000,000" }], puts, "budget total");
+  await expectRejected(total, save, [{ raw: "-5", message: "金額不可為負數" }, { raw: "1.5", message: "金額需為 0 以上的整數元" }, { raw: "2000000001", message: "金額不可超過 $2,000,000,000" }], puts, "budget total");
   await total.fill("0");
   await expectRejected(income, save, [{ raw: "-5", message: "金額不可為負數" }, { raw: "1.5", message: "金額需為 0 以上的整數元" }], puts, "budget income");
   await income.fill("");

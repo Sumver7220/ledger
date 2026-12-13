@@ -10,7 +10,7 @@ import { AmountInput } from "@/components/amount-input";
 import { checkOptionalAmount } from "@/lib/amount-input";
 import { numberFieldProps, ruleValidator } from "@/components/form-number-field";
 import { MonthSwitcher } from "@/components/month-switcher";
-import { ntd, plainAmount, signedNtd, taipeiToday } from "@/lib/format";
+import { money, signedMoney, taipeiToday } from "@/lib/format";
 import type { Schemas } from "@/contracts";
 import { CategoryTile } from "@/components/category-tile";
 import { InfoTip } from "@/components/info-tip";
@@ -31,16 +31,16 @@ function BudgetCategoryRow({ item }: { item: BudgetCategory }) {
       <strong>{item.category.name}</strong>
       {item.budgetAmount === null
         ? <span className="budget-unset-label">未設定</span>
-        : <span>預算 {ntd(item.budgetAmount)}・{item.budgetAmount === 0 ? "本月不花" : `${item.usageRatio}%`}</span>}
+        : <span>預算 {money(item.budgetAmount)}・{item.budgetAmount === 0 ? "本月不花" : `${item.usageRatio}%`}</span>}
     </div>
-    <span className="budget-used-label">已使用 {signedNtd(item.used)}</span>
+    <span className="budget-used-label">已使用 {signedMoney(item.used)}</span>
     {item.budgetAmount !== null && <>
       <div className="budget-progress">
         <i className={item.overspentAmount ? "over" : ""} style={{ width: `${item.progressPercent}%` }} />
       </div>
       <small className={item.overspentAmount ? "expense" : ""}>
-        {item.overspentAmount ? `超支 ${ntd(item.overspentAmount)}` : `剩餘 ${ntd(item.remaining ?? 0)}`}
-        {item.refunds ? <span className="budget-refund-note">退款 {ntd(item.refunds)}</span> : null}
+        {item.overspentAmount ? `超支 ${money(item.overspentAmount)}` : `剩餘 ${money(item.remaining ?? 0)}`}
+        {item.refunds ? <span className="budget-refund-note">退款 {money(item.refunds)}</span> : null}
       </small>
     </>}
     {item.netNegative && <p className="form-error">退款超過當月消費</p>}
@@ -71,8 +71,8 @@ function BudgetIncomePanel({ expectedIncome, actualIncome }: { expectedIncome: n
   return <article className="panel">
     <h2>收入</h2>
     <div className="budget-income-grid">
-      <div><span>預計收入</span><strong>{expectedIncome === null ? "未設定" : ntd(expectedIncome)}</strong></div>
-      <div><span>實際收入</span><strong>{ntd(actualIncome)}</strong></div>
+      <div><span>預計收入</span><strong>{expectedIncome === null ? "未設定" : money(expectedIncome)}</strong></div>
+      <div><span>實際收入</span><strong>{money(actualIncome)}</strong></div>
     </div>
   </article>;
 }
@@ -82,7 +82,7 @@ function UpcomingInstallmentsPanel({ periods }: { periods: BudgetStatus["upcomin
   return <article className="panel">
     <h2>預計支出</h2>
     <ul className="budget-upcoming">{periods.map((period, index) => <li key={`${period.planName}-${period.sequence}-${index}`}>
-      <span>{period.planName} 第 {period.sequence} 期</span><strong>{ntd(period.plannedAmount)}</strong>
+      <span>{period.planName} 第 {period.sequence} 期</span><strong>{money(period.plannedAmount)}</strong>
     </li>)}</ul>
   </article>;
 }
@@ -228,25 +228,25 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
         onError={setError}
         onSaved={(result) => {
           setStatus(result); setEditing(false);
-          setNotice(result.categorySumExceedsTotal ? `已儲存。分類預算合計 ${plainAmount(result.categoryBudgetSum)} 大於總支出預算 ${plainAmount(result.total.budgetAmount ?? 0)}。` : "預算已儲存");
+          setNotice(result.categorySumExceedsTotal ? `已儲存。分類預算合計 ${money(result.categoryBudgetSum)} 大於總支出預算 ${money(result.total.budgetAmount ?? 0)}。` : "預算已儲存");
         }} />
     </section> : !current.configured ? <section className="panel budget-empty page-fill">
       <LedgerEmpty order={2} title={`${monthLabel(month)}還沒有預算`} description={!readOnly && "可以從空白開始，或複製上月設定後再調整。"} actions={!readOnly && <><Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>空白開始</Button><Button disabled={!current.previousMonthCopyable} loading={busy} onClick={() => void copyPrevious()}>{busy ? "複製中…" : "複製上月"}</Button></>} note={!readOnly && !current.previousMonthCopyable && "上月沒有可複製的預算。"} />
-      <div className="budget-empty-summary"><span>已使用 <strong>{signedNtd(current.total.used)}</strong></span><span>實際收入 <strong>{ntd(current.actualIncome)}</strong></span></div>
+      <div className="budget-empty-summary"><span>已使用 <strong>{signedMoney(current.total.used)}</strong></span><span>實際收入 <strong>{money(current.actualIncome)}</strong></span></div>
     </section> : <>
-      {current.categorySumExceedsTotal && <div className="budget-callout">分類預算合計 {plainAmount(current.categoryBudgetSum)} 大於總支出預算 {plainAmount(total?.budgetAmount ?? 0)}。</div>}
+      {current.categorySumExceedsTotal && <div className="budget-callout">分類預算合計 {money(current.categoryBudgetSum)} 大於總支出預算 {money(total?.budgetAmount ?? 0)}。</div>}
       <section className="card-row budget-grid page-fill">
         <div className="card-stack budget-stack">
           <article className="panel budget-total-panel"><div className="section-title"><h2>總支出預算</h2>{!readOnly && <Button variant="light" onClick={() => { setEditing(true); setNotice(""); }}>編輯預算</Button>}</div>
             {total?.budgetAmount === null ? <div className="budget-unset">未設定總預算</div> : <>
               <div className="budget-figures">
-                <div className="budget-figure budget-used-figure"><span className="budget-figure-label">已使用</span><span className="budget-expense-value">{signedNtd(total?.used ?? 0)}</span></div>
-                <div className="budget-figure budget-remaining"><span className="budget-figure-label">{remaining < 0 ? "超支" : "剩餘"}</span><span className={`budget-remaining-value${remaining < 0 ? " expense" : ""}`}>{ntd(remaining)}</span></div>
+                <div className="budget-figure budget-used-figure"><span className="budget-figure-label">已使用</span><span className="budget-expense-value">{signedMoney(total?.used ?? 0)}</span></div>
+                <div className="budget-figure budget-remaining"><span className="budget-figure-label">{remaining < 0 ? "超支" : "剩餘"}</span><span className={`budget-remaining-value${remaining < 0 ? " expense" : ""}`}>{money(remaining)}</span></div>
               </div>
               <div className="budget-progress"><i className={remaining < 0 ? "over" : ""} style={{ width: `${total?.progressPercent ?? 0}%` }} /></div>
-              <div className="budget-progress-meta"><span>預算 {ntd(total?.budgetAmount ?? 0)}</span><span>{total?.budgetAmount === 0 ? "本月不花" : `${total?.usageRatio}%`}</span></div>
+              <div className="budget-progress-meta"><span>預算 {money(total?.budgetAmount ?? 0)}</span><span>{total?.budgetAmount === 0 ? "本月不花" : `${total?.usageRatio}%`}</span></div>
             </>}
-            {total?.netNegative && <p className="form-error">退款超過當月消費，淨額 −{ntd(total.used)}。</p>}
+            {total?.netNegative && <p className="form-error">退款超過當月消費，淨額 −{money(total.used)}。</p>}
           </article>
           <BudgetCategoryPanel categories={current.categories} />
         </div>

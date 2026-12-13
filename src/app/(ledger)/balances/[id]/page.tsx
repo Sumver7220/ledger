@@ -13,7 +13,7 @@ import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { SettlementForm } from "@/components/debt-settlement-form";
 import { counterpartyLabel, debtKindLabel, debtStatusLabel, settleVerb } from "@/lib/debt-labels";
-import { ntd, shortDate, taipeiToday } from "@/lib/format";
+import { money, shortDate, taipeiToday } from "@/lib/format";
 import { detailHref } from "@/lib/detail-return";
 
 type Debt = Schemas["DebtDetail"];
@@ -94,7 +94,7 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
   return <li>
     <div className="settlement-history-row">
       <span>{shortDate(settlement.settledOn)} {verb}</span>
-      <strong>{ntd(settlement.amount)}</strong>
+      <strong>{money(settlement.amount)}</strong>
       {!editing && <div className="settlement-history-actions">
         <Button type="button" size="xs" variant="default" aria-label={`修改 ${label}`} onClick={() => { setError(""); setEditing(true); }}>修改</Button>
         <Button type="button" size="xs" variant="subtle" color="brick" leftSection={<Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />} aria-label={`刪除 ${label}`} onClick={() => { setError(""); setConfirmingDelete(true); }}>刪除</Button>
@@ -103,7 +103,7 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
     {editing && <SettlementEditForm settlement={settlement} verb={verb} busy={busy} error={error} onSave={save} onCancel={() => setEditing(false)} />}
     {!editing && error && <p role="alert" className="form-error">{error}</p>}
     <Modal opened={confirmingDelete} onClose={() => setConfirmingDelete(false)} title="刪除這筆結清？">
-      <p className="debt-modal-text">{label} {ntd(settlement.amount)} 會被刪除，這筆金額會加回剩餘。</p>
+      <p className="debt-modal-text">{label} {money(settlement.amount)} 會被刪除，這筆金額會加回剩餘。</p>
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="debt-modal-actions">
         <Button type="button" variant="default" onClick={() => setConfirmingDelete(false)}>取消</Button>
@@ -237,11 +237,11 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       {debt.sourceTransactionId && debt.description && <p className="debt-source">此往來由「{debt.description}」產生</p>}
       {!debt.sourceTransactionId && debt.description && <p className="debt-source">{debt.description}</p>}
       <div className="debt-figures">
-        <div className="debt-figure debt-figure-main"><span>剩餘</span><strong>{ntd(debt.remainingAmount)}</strong><small className={debt.overdue ? "overdue" : undefined}>{debtStatusLabel(debt, today)}</small></div>
+        <div className="debt-figure debt-figure-main"><span>剩餘</span><strong>{money(debt.remainingAmount)}</strong><small className={debt.overdue ? "overdue" : undefined}>{debtStatusLabel(debt, today)}</small></div>
         <div className="debt-figure-rest">
-          <div className="debt-figure"><span>原始金額</span><strong>{ntd(debt.originalAmount)}</strong></div>
-          <div className="debt-figure"><span>已結清</span><strong>{ntd(debt.settledAmount)}</strong></div>
-          <div className="debt-figure"><span>退款抵減</span><strong>{ntd(debt.refundOffsetAmount)}</strong></div>
+          <div className="debt-figure"><span>原始金額</span><strong>{money(debt.originalAmount)}</strong></div>
+          <div className="debt-figure"><span>已結清</span><strong>{money(debt.settledAmount)}</strong></div>
+          <div className="debt-figure"><span>退款抵減</span><strong>{money(debt.refundOffsetAmount)}</strong></div>
         </div>
       </div>
 
@@ -249,7 +249,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       {actionError && <p role="alert" className="form-error">{actionError}</p>}
 
       {settling
-        ? <SettlementForm debtId={debt.debtId} verb={verb} remaining={debt.remainingAmount} onCancel={() => setSettling(false)} onSaved={(detail, amount) => { setDebt(detail); setSettling(false); setNotice(`已記下${verb} ${ntd(amount)}。`); }} />
+        ? <SettlementForm debtId={debt.debtId} verb={verb} remaining={debt.remainingAmount} onCancel={() => setSettling(false)} onSaved={(detail, amount) => { setDebt(detail); setSettling(false); setNotice(`已記下${verb} ${money(amount)}。`); }} />
         : editing
           ? <DebtEditForm debt={debt} onCancel={() => setEditing(false)} onStale={load} onSaved={(detail) => { setEditing(false); updated(detail); }} />
           : <div className="debt-detail-actions">
@@ -269,7 +269,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         : <ul className="settlement-history">{debt.settlements.map((settlement) => <SettlementRow key={settlement.settlementId} debt={debt} settlement={settlement} verb={verb} onChanged={updated} onStale={load} />)}</ul>}
       {debt.refundOffsets.length > 0 && <>
         <h2 className="debt-offsets-title">退款抵減</h2>
-        <ul className="settlement-history debt-offsets">{debt.refundOffsets.map((offset) => <li key={offset.refundId}><div className="settlement-history-row"><span><Link className="text-link" href={detailHref(offset.transactionId, `/balances/${debt.debtId}`)}>{shortDate(offset.refundDate)} 退款</Link></span><strong>{ntd(offset.amount)}</strong></div></li>)}</ul>
+        <ul className="settlement-history debt-offsets">{debt.refundOffsets.map((offset) => <li key={offset.refundId}><div className="settlement-history-row"><span><Link className="text-link" href={detailHref(offset.transactionId, `/balances/${debt.debtId}`)}>{shortDate(offset.refundDate)} 退款</Link></span><strong>{money(offset.amount)}</strong></div></li>)}</ul>
       </>}
     </section>
 
