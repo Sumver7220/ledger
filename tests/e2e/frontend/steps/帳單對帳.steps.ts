@@ -752,7 +752,7 @@ When('{string} 把 {string} 這一列的原消費選為 {string}', async ({ worl
 Then('{string} 這一列顯示 {string}，金額是 −{amount}', async ({ world }: { world: FrontendWorld }, description: string, status: string, amount: number) => {
   const row = rowOf(world, description);
   await expect(row.getByText(status, { exact: true })).toBeVisible();
-  await expect(row.locator(".side span")).toHaveText(`−NT$ ${amount.toLocaleString("zh-TW")}`);
+  await expect(row.locator(".side span")).toHaveText(`−$${amount.toLocaleString("zh-TW")}`);
 });
 
 When('{string} 回到帳單對帳', async ({ world }: { world: FrontendWorld }, userName: string) => {
@@ -787,8 +787,8 @@ Then('匯入紀錄沒有帳單，帳上也沒有這份預覽', async ({ world }:
 
 Then('預覽列出前幾列的內容', async ({ world }: { world: FrontendWorld }) => {
   const table = world.page.getByRole("region", { name: "帳單前幾列" }).getByRole("table");
-  await expect(table.getByRole("row").filter({ hasText: "某餐廳" })).toContainText("NT$ 600");
-  await expect(table.getByRole("row").filter({ hasText: "服飾店" })).toContainText("−NT$ 300");
+  await expect(table.getByRole("row").filter({ hasText: "某餐廳" })).toContainText("$600");
+  await expect(table.getByRole("row").filter({ hasText: "服飾店" })).toContainText("−$300");
 });
 
 Given('這份帳單的欄位名稱是銀行自訂的', async ({ world }: { world: FrontendWorld }) => {
@@ -810,7 +810,7 @@ When('{string} 上傳後手動對應日期 {string}、金額 {string}、摘要 {
 
 Then('預覽顯示 {string} 金額 {amount}', async ({ world }: { world: FrontendWorld }, description: string, amount: number) => {
   const table = world.page.getByRole("region", { name: "帳單前幾列" }).getByRole("table");
-  await expect(table.getByRole("row").filter({ hasText: description })).toContainText(`NT$ ${amount.toLocaleString("zh-TW")}`);
+  await expect(table.getByRole("row").filter({ hasText: description })).toContainText(`$${amount.toLocaleString("zh-TW")}`);
 });
 
 When('{string} 點選確認匯入，遇到連線失敗後再按一次', async ({ world }: { world: FrontendWorld }, userName: string) => {

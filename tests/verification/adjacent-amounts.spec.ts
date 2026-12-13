@@ -189,7 +189,7 @@ test("posting a period and adjusting a plan amount keep invalid input and store 
   await expectRejected(actual, row.getByRole("button", { name: "確認入帳" }), positive, posts, "period post");
   await actual.fill("1");
   await row.getByRole("button", { name: "確認入帳" }).click();
-  await expect(page.getByText("已記下「固定驗證」NT$ 1")).toBeVisible();
+  await expect(page.getByText("已記下「固定驗證」$1")).toBeVisible();
   const period = await prisma.planPeriod.findFirstOrThrow({ where: { planId: plan.id, sequence: 1 }, include: { transaction: true } });
   expect(period.transaction?.amount).toBe(1);
 

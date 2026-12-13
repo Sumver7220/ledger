@@ -607,7 +607,7 @@ Then("列表每一列都顯示金額、項目或對象與狀態，並排在所�
   const page = world.page;
   const layout = new NarrowLayoutPage(page);
   const path = new URL(page.url()).pathname;
-  const formatAmount = (amount: number) => `NT$ ${amount.toLocaleString("zh-TW")}`;
+  const formatAmount = (amount: number) => `$${amount.toLocaleString("zh-TW")}`;
   const shortDate = (date: string) => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`;
 
   if (path === PAGE_PATHS["所有紀錄"]) {
@@ -635,8 +635,8 @@ Then("列表每一列都顯示金額、項目或對象與狀態，並排在所�
       assert.ok(record, `紀錄列 ${item.recordType} 缺少摘要`);
       const name = isDebt ? record.counterparty.name : record.title;
       const date = isDebt ? record.occurredOn : record.transactionDate;
-      // 交易金額不寫 NT$，支出不加負號、收入加「+」；往來維持 NT$。
-      const amount = isDebt ? formatAmount(record.originalAmount) : `${record.kind === "income" ? "+" : ""}${record.amount.toLocaleString("zh-TW")}`;
+      // 金額帶 $：交易支出不加負號、收入加「+」；往來列顯示原始金額（2026-12-13）。
+      const amount = isDebt ? formatAmount(record.originalAmount) : `${record.kind === "income" ? "+" : ""}${formatAmount(record.amount)}`;
       const matches = headingOfRow.filter((row) => row.text.split(/\n/).some((line) => line.trim() === name) && row.text.includes(amount) && row.heading === dayTitle(date));
       assert.equal(matches.length, 1, `畫面中找不到唯一排在「${dayTitle(date)}」下的「${name}」列`);
       const text = matches[0]!.text.replace(/\s+/g, " ").trim();

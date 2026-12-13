@@ -450,12 +450,12 @@ Then(
 // T424 `"{名稱}" 顯示 "{進度}"`
 // 核對指定分期卡片的進度文字，並以 plans API progress 欄位作為權威狀態。
 Then(
-  /^"([^"]+)" 顯示 "(已處理 \d+／\d+、剩餘 \d+ 期、預計剩餘 [\d,]+)"$/,
+  /^"([^"]+)" 顯示 "(已處理 \d+／\d+、剩餘 \d+ 期、預計剩餘 \$[\d,]+)"$/,
   async ({ world }: { world: FrontendWorld }, planName: string, expectedProgress: string) => {
     const planId = world.plans[planName]?.id;
     assert.ok(planId, `找不到分期「${planName}」的 planId`);
 
-    const match = expectedProgress.match(/^已處理\s*(\d+)／(\d+)、剩餘\s*(\d+)\s*期、預計剩餘\s*([\d,]+)$/);
+    const match = expectedProgress.match(/^已處理\s*(\d+)／(\d+)、剩餘\s*(\d+)\s*期、預計剩餘\s*\$([\d,]+)$/);
     assert.ok(match, `進度格式無法解析：「${expectedProgress}」`);
     const [, processedText, totalText, remainingText, amountText] = match;
     const expected = {
@@ -483,7 +483,7 @@ Then(
 
     const card = new ScheduledPage(world.page).planCard(planName);
     await expect(card).toHaveCount(1);
-    await expect(card).toContainText(expectedProgress.replace("預計剩餘 ", "預計剩餘 NT$ "));
+    await expect(card).toContainText(expectedProgress);
   },
 );
 
@@ -514,7 +514,7 @@ Then(
   async ({ world }: { world: FrontendWorld }, planName: string, amount: number) => {
     const period = world.page.locator("article.plan-period-row").filter({ hasText: planName }).filter({ hasText: "已入帳" });
     await expect(period).toHaveCount(1);
-    await expect(period).toContainText(`NT$ ${amount.toLocaleString("zh-TW")}`);
+    await expect(period).toContainText(`$${amount.toLocaleString("zh-TW")}`);
     await expect(period.getByRole("link", { name: "查看支出", exact: true })).toBeVisible();
   },
 );
@@ -539,7 +539,7 @@ Then(
   '{string} 每期預計金額是 {amount}',
   async ({ world }: { world: FrontendWorld }, planName: string, amount: number) => {
     assert.equal((await plansMatching(world, planName))[0]?.plannedAmount, amount, "計畫金額不符");
-    await expect(new ScheduledPage(world.page).planCard(planName)).toContainText(`NT$ ${amount.toLocaleString("zh-TW")} / 月`);
+    await expect(new ScheduledPage(world.page).planCard(planName)).toContainText(`$${amount.toLocaleString("zh-TW")} / 月`);
   },
 );
 
@@ -646,7 +646,7 @@ Then('帳上只有 {int} 個計畫 {string}', async ({ world }: { world: Fronten
 
 Then('表單顯示每期 {amount}，尾差放在最後一期 {amount}', async ({ world }: { world: FrontendWorld }, regular: number, last: number) => {
   const form = new ScheduledPage(world.page).createForm("分期");
-  await expect(form.getByText(`每期 NT$ ${regular.toLocaleString("zh-TW")}，尾差放在最後一期 NT$ ${last.toLocaleString("zh-TW")}`, { exact: true })).toBeVisible();
+  await expect(form.getByText(`每期 $${regular.toLocaleString("zh-TW")}，尾差放在最後一期 $${last.toLocaleString("zh-TW")}`, { exact: true })).toBeVisible();
 });
 
 When('{string} 輸入分期總額 {amount}、{int} 期', async ({ world }: { world: FrontendWorld }, userName: string, total: number, periods: number) => {

@@ -54,7 +54,7 @@ Then(
     ));
     assert.deepEqual(rendered, expected.map(({ item, source, imported, difference }) =>
       item === "收支金額"
-        ? [item, `NT$ ${source.toLocaleString("zh-TW")}`, `NT$ ${imported.toLocaleString("zh-TW")}`, `${difference < 0 ? "−" : ""}NT$ ${Math.abs(difference).toLocaleString("zh-TW")}`]
+        ? [item, `$${source.toLocaleString("zh-TW")}`, `$${imported.toLocaleString("zh-TW")}`, `${difference < 0 ? "−" : ""}$${Math.abs(difference).toLocaleString("zh-TW")}`]
         : [item, source.toLocaleString("zh-TW"), imported.toLocaleString("zh-TW"), difference.toLocaleString("zh-TW")],
     ), "差異報告畫面值不符");
 
@@ -595,7 +595,7 @@ Then(
     const transactionTotal = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 })
       .format(expected.transactionTotal);
     await expect(page.getByText(new RegExp(`收支\\s*${expected.transactionCount}\\s*筆`))).toBeVisible();
-    await expect(page.getByText(new RegExp(`合計\\s*NT\\$ ${transactionTotal}`))).toBeVisible();
+    await expect(page.getByText(new RegExp(`合計\\s*\\$${transactionTotal}`))).toBeVisible();
     await expect(page.getByText(new RegExp(`固定支出\\s*${expected.fixedCount}\\s*項`))).toBeVisible();
     await expect(page.getByText(new RegExp(`分期\\s*${expected.installmentCount}\\s*項`))).toBeVisible();
     await expect(page.getByText(new RegExp(`預算\\s*${expected.budgetCount}\\s*組`))).toBeVisible();

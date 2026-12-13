@@ -177,8 +177,8 @@ Then(
     const page = world.page;
     assert.equal(new URL(page.url()).pathname, `/records/${transaction.id}`, `「${title}」明細頁尚未載入`);
     await page.getByText(title, { exact: true }).waitFor({ state: "visible" });
-    await page.getByText(`−NT$ ${amount.toLocaleString("en-US")}`, { exact: true }).waitFor({ state: "visible" });
-    await page.getByText(new RegExp(`已退款 NT\\$ ${refundedTotal.toLocaleString("en-US")}・可退 NT\\$ \\d[\\d,]*`), { exact: true }).waitFor({ state: "visible" });
+    await page.getByText(`−$${amount.toLocaleString("en-US")}`, { exact: true }).waitFor({ state: "visible" });
+    await page.getByText(new RegExp(`已退款 \\$${refundedTotal.toLocaleString("en-US")}・可退 \\$\\d[\\d,]*`), { exact: true }).waitFor({ state: "visible" });
 
     const authoritative = await world.api<{ title?: string; amount?: number; refundedTotal?: number }>(
       "GET",

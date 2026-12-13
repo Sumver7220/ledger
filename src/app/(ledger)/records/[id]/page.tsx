@@ -179,7 +179,7 @@ function RefundEditor({ transaction, refund, busy, onSave, onCancel }: {
       {!refund && transaction.shares.map((share) => {
         const allocated = checkAmount(form.values.shares[share.debtId] ?? 0, { min: 0 });
         const overpaid = allocated.ok ? Math.max(0, allocated.value - share.remainingAmount) : 0;
-        return overpaid > 0 ? <p key={`preview-${share.debtId}`}>將新增退款應退還 {overpaid} 給{counterpartyLabel(share.counterparty)}</p> : null;
+        return overpaid > 0 ? <p key={`preview-${share.debtId}`}>將新增退款應退還 {money(overpaid)} 給{counterpartyLabel(share.counterparty)}</p> : null;
       })}
     </>}
     <div className="transaction-edit-actions">

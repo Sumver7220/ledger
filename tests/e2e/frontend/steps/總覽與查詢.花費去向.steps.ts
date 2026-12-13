@@ -16,8 +16,8 @@ const ANALYSIS_DATA_PATHS = new Set(["/api/v1/analysis", "/api/v1/analysis/month
 const BY: Record<string, string> = { 分類: "category", 商家: "merchant", 項目: "title" };
 const SORT: Record<string, string> = { 金額: "amount", 筆數: "count", 增加最多: "increase" };
 const monthLabel = (month: string) => `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
-// A02：分析頁金額不帶 NT$，負數以「−」表示。
-const amountText = (amount: number) => `${amount < 0 ? "−" : ""}${Math.abs(amount).toLocaleString("en-US")}`;
+// A02：分析頁金額帶 $，負數以「−$」表示（2026-12-13）。
+const amountText = (amount: number) => `${amount < 0 ? "−" : ""}$${Math.abs(amount).toLocaleString("en-US")}`;
 const isSpendingResponse = (url: string) => new URL(url).pathname === "/api/v1/analysis/month";
 
 function main(page: Page): Locator {
@@ -540,7 +540,9 @@ Then("所有紀錄在第 {int} 頁，列出 {string}", async ({ world }: { world
   const page = world.page;
   await expect(page.getByRole("navigation", { name: "紀錄分頁" })).toContainText(`第 ${pageNumber} 頁`);
   await expect(new RecordsPage(page).filterChips.first()).toBeVisible();
-  await expect(page.locator(".record-row:visible").filter({ has: page.getByRole("link", { name: title, exact: true }) })).toHaveCount(1);
+  // 有商家時連結寫成「商家・項目」（2026-12-13）。
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page.locator(".record-row:visible").filter({ has: page.getByRole("link", { name: new RegExp(`^(?:.+・)?${escaped}$`) }) })).toHaveCount(1);
 });
 
 // ── 總覽 ───────────────────────────────────────────────────────────────
@@ -575,8 +577,8 @@ Then("總覽的花在哪裡依序列出：", async ({ world }: { world: Frontend
   for (const [index, row] of rows.entries()) {
     const amount = Number(row["淨額"]!.trim().replaceAll(",", ""));
     await expect(items.nth(index)).toContainText(row["名稱"]!.trim());
-    // 列上數字不寫 NT$（2026-11-22）。
-    await expect(items.nth(index).locator(".spending-row-figures strong")).toHaveText(`${amount < 0 ? "−" : ""}${Math.abs(amount).toLocaleString("en-US")}`);
+    // 列上數字帶 $（2026-12-13）。
+    await expect(items.nth(index).locator(".spending-row-figures strong")).toHaveText(amountText(amount));
     await expect(items.nth(index)).toContainText(`${row["筆數"]!.trim()} 筆`);
   }
   const request = apiResponses(page).filter((response) => isSpendingResponse(response.url)).at(-1);
@@ -593,7 +595,7 @@ Then("總覽的花在哪裡顯示 {string}", async ({ world }: { world: Frontend
 Then("總覽的花在哪裡顯示載入失敗與 {string}，已花仍顯示 {amount}", async ({ world }: { world: FrontendWorld }, button: string, amount: number) => {
   const page = world.page;
   await expect(overviewSpending(page).getByRole("button", { name: button, exact: true })).toBeVisible();
-  await expect(main(page).locator(".budget-expense-value")).toHaveText(amount.toLocaleString("en-US"));
+  await expect(main(page).locator(".budget-expense-value")).toHaveText(`$${amount.toLocaleString("en-US")}`);
   const overview = apiResponses(page).filter((response) => new URL(response.url).pathname === "/api/v1/overview" && response.status === 200).at(-1);
   assert.equal(overview?.body?.totals?.expense, amount, "總覽本身應成功且已花不變");
 });

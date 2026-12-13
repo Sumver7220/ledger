@@ -48,7 +48,7 @@ Then(
     const categoryRow = BudgetPage.fromCurrent(page).categoryRow(categoryName);
     await expect(categoryRow).toHaveCount(1);
     await expect(categoryRow.getByText(unsetLabel, { exact: true })).toBeVisible();
-    await expect(categoryRow.getByText(`已使用 NT$ ${money}`, { exact: true })).toBeVisible();
+    await expect(categoryRow.getByText(`已使用 $${money}`, { exact: true })).toBeVisible();
     await expect(categoryRow.locator(".budget-progress")).toHaveCount(0);
     await expect(categoryRow.getByText(/\d+%/, { exact: true })).toHaveCount(0);
     await expect(categoryRow.getByText(/超支/, { exact: false })).toHaveCount(0);
@@ -821,22 +821,22 @@ Then(
       if (totalRow) {
         const panel = BudgetPage.fromCurrent(page).totalPanel();
         await expect(panel.getByRole("heading", { name: item, exact: true })).toBeVisible();
-        await expect(panel.locator(".budget-used-figure .budget-expense-value")).toHaveText(`NT$ ${money(usedAmount)}`);
+        await expect(panel.locator(".budget-used-figure .budget-expense-value")).toHaveText(`$${money(usedAmount)}`);
         await expect(panel.getByText(`${ratioValue}%`, { exact: true })).toBeVisible();
         await expect(panel.locator(".budget-progress > i")).toHaveAttribute("style", `width: ${progressValue}%;`);
         if (budgetAmount !== null) {
           const remaining = budgetAmount - usedAmount;
           await expect(panel.locator(".budget-remaining .budget-figure-label")).toHaveText(remaining < 0 ? "超支" : "剩餘");
-          await expect(panel.locator(".budget-remaining .budget-remaining-value")).toHaveText(`NT$ ${money(Math.abs(remaining))}`);
+          await expect(panel.locator(".budget-remaining .budget-remaining-value")).toHaveText(`$${money(Math.abs(remaining))}`);
         }
       } else {
         const categoryRow = BudgetPage.fromCurrent(page).categoryRow(item);
         await expect(categoryRow).toHaveCount(1);
-        await expect(categoryRow.getByText(`已使用 NT$ ${money(usedAmount)}`, { exact: true })).toBeVisible();
-        await expect(categoryRow.getByText(`預算 NT$ ${money(budgetAmount)}・${ratioValue}%`, { exact: true })).toBeVisible();
+        await expect(categoryRow.getByText(`已使用 $${money(usedAmount)}`, { exact: true })).toBeVisible();
+        await expect(categoryRow.getByText(`預算 $${money(budgetAmount)}・${ratioValue}%`, { exact: true })).toBeVisible();
         await expect(categoryRow.locator(".budget-progress > i")).toHaveAttribute("style", `width: ${progressValue}%;`);
         await expect(categoryRow.locator("small")).toContainText(
-          overspentAmount ? `超支 NT$ ${money(overspentAmount)}` : `剩餘 NT$ ${money(budgetAmount - usedAmount)}`,
+          overspentAmount ? `超支 $${money(overspentAmount)}` : `剩餘 $${money(budgetAmount - usedAmount)}`,
         );
       }
     }
@@ -879,7 +879,7 @@ Then(
     const categoryRow = BudgetPage.fromCurrent(world.page).categoryRow(category);
     await expect(categoryRow).toHaveCount(1);
     await expect(categoryRow.locator(".budget-progress > i")).toHaveAttribute("style", `width: ${width};`);
-    await expect(categoryRow.locator("small")).toContainText(`退款 NT$ ${formatMoney(refundAmount)}`);
+    await expect(categoryRow.locator("small")).toContainText(`退款 $${formatMoney(refundAmount)}`);
 
     const path = new URL(world.page.url()).pathname;
     const monthMatch = path.match(/^\/budgets\/(\d{4}-\d{2})$/);
@@ -910,8 +910,8 @@ Then(
     const actualPanel = budgetPage.incomeMetric("實際收入");
     assert.equal(await expectedPanel.count(), 1, "預算收入區應有唯一的預計收入標籤");
     assert.equal(await actualPanel.count(), 1, "預算收入區應有唯一的實際收入標籤");
-    await expect(expectedPanel.locator("strong")).toHaveText(`NT$ ${formatMoney(expectedIncome)}`);
-    await expect(actualPanel.locator("strong")).toHaveText(`NT$ ${formatMoney(actualIncome)}`);
+    await expect(expectedPanel.locator("strong")).toHaveText(`$${formatMoney(expectedIncome)}`);
+    await expect(actualPanel.locator("strong")).toHaveText(`$${formatMoney(actualIncome)}`);
 
     const path = new URL(page.url()).pathname;
     const monthMatch = path.match(/^\/budgets\/(\d{4}-\d{2})$/);
@@ -951,7 +951,7 @@ Then(
 );
 
 // 003 T008 `"{分類}" 顯示本月不花，{狀態} {金額}，進度條 {寬度}`
-// 預算 0 的分類列：顯示「預算 NT$ 0・本月不花」、超支或剩餘金額與進度條寬度，不顯示使用百分比；
+// 預算 0 的分類列：顯示「預算 $0・本月不花」、超支或剩餘金額與進度條寬度，不顯示使用百分比；
 // 權威狀態以 GET /budgets/{month} 的 BudgetLine 預算 0 公式核對。
 Then(
   /^"([^"]+)" 顯示本月不花，(超支|剩餘) (-?[\d,]+)，進度條 (\d+%)$/,
@@ -967,8 +967,8 @@ Then(
     const budgetPage = BudgetPage.fromCurrent(page);
     const categoryRow = budgetPage.categoryRow(categoryName);
     await expect(categoryRow).toHaveCount(1);
-    await expect(categoryRow.getByText("預算 NT$ 0・本月不花", { exact: true })).toBeVisible();
-    await expect(categoryRow.locator("small")).toContainText(`${state} NT$ ${formatMoney(amount)}`);
+    await expect(categoryRow.getByText("預算 $0・本月不花", { exact: true })).toBeVisible();
+    await expect(categoryRow.locator("small")).toContainText(`${state} $${formatMoney(amount)}`);
     await expect(categoryRow.locator(".budget-progress > i")).toHaveAttribute("style", `width: ${width};`);
     const rowText = (await categoryRow.innerText()).replace(/\s+/g, " ");
     assert.ok(!/\d\s*%|Infinity|null|NaN/.test(rowText), `「${categoryName}」預算 0 不應顯示使用百分比，實際文字：${rowText}`);
@@ -1009,7 +1009,7 @@ Then(
     const section = BudgetPage.fromCurrent(page).upcomingInstallmentsPanel();
     await expect(section).toBeVisible();
     await expect(section.getByText(`${planName} 第 ${sequence} 期`, { exact: true })).toBeVisible();
-    await expect(section.getByText(`NT$ ${formatMoney(plannedAmount)}`, { exact: true })).toBeVisible();
+    await expect(section.getByText(`$${formatMoney(plannedAmount)}`, { exact: true })).toBeVisible();
 
     const path = new URL(page.url()).pathname;
     const monthMatch = path.match(/^\/budgets\/(\d{4}-\d{2})$/);
@@ -1047,7 +1047,7 @@ Then(
     const categoryRow = BudgetPage.fromCurrent(page).categoryRow(categoryName);
     await expect(categoryRow).toHaveCount(1);
     await expect(categoryRow.getByText(
-      `已使用 NT$ ${formatMoney(usedAmount)}`,
+      `已使用 $${formatMoney(usedAmount)}`,
       { exact: true },
     )).toBeVisible();
 

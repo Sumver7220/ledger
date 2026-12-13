@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expect, type Page } from "@playwright/test";
 import { testEndpointAt } from "../../shared/http";
 import { Given, Then, When } from "../support/fixtures";
-import { expandEntryDetails, selectMantineDate } from "../support/mantine-controls";
+import { expandEntryDetails, selectMantineDate, selectMantineOption } from "../support/mantine-controls";
 import { categoryFromPath, categoryIdOf, expenseCategories, type SettingsCategory } from "../support/categories";
 import { apiRequestCount, settle } from "../support/wait";
 import type { FrontendWorld } from "../support/world";
@@ -429,7 +429,7 @@ When(
     await rows.nth(1).getByPlaceholder("分攤金額", { exact: true }).fill(String(secondShare));
 
     const difference = paymentTotal - selfShare - firstShare - secondShare;
-    const hint = difference >= 0 ? `還差 ${difference}` : `超出 ${Math.abs(difference)}`;
+    const hint = difference >= 0 ? `還差 $${difference.toLocaleString("en-US")}` : `超出 $${Math.abs(difference).toLocaleString("en-US")}`;
     await form.getByText(hint, { exact: false }).waitFor({ state: "visible" });
   },
 );
@@ -767,9 +767,9 @@ Then(
     assert.ok(transactionId, `目前頁面不是交易明細頁：${page.url()}`);
     const details = page.getByRole("region", { name: "分攤明細" });
 
-    await details.getByText(new RegExp(`付款合計\\s*NT\\$ ${paymentTotal}\\s*・\\s*自己分攤\\s*NT\\$ ${selfShare}`)).waitFor({ state: "visible" });
-    await details.getByText(new RegExp(`${firstCounterparty}\\s+分攤\\s*NT\\$ ${firstShare}`)).waitFor({ state: "visible" });
-    await details.getByText(new RegExp(`${secondCounterparty}\\s+分攤\\s*NT\\$ ${secondShare}`)).waitFor({ state: "visible" });
+    await details.getByText(new RegExp(`付款合計\\s*\\$${paymentTotal}\\s*・\\s*自己分攤\\s*\\$${selfShare}`)).waitFor({ state: "visible" });
+    await details.getByText(new RegExp(`${firstCounterparty}\\s+分攤\\s*\\$${firstShare}`)).waitFor({ state: "visible" });
+    await details.getByText(new RegExp(`${secondCounterparty}\\s+分攤\\s*\\$${secondShare}`)).waitFor({ state: "visible" });
 
     const authoritative = await world.api<{
       kind?: string;
@@ -850,8 +850,8 @@ Then(
     const transactionId = new URL(page.url()).pathname.match(/^\/records\/([^/]+)$/)?.[1];
     assert.ok(transactionId, `目前頁面不是交易明細頁：${page.url()}`);
 
-    await page.getByText(new RegExp(`自己分攤\\s*NT\\$ ${selfShare}`)).waitFor({ state: "visible" });
-    await page.getByText(new RegExp(`${counterpartyName}\\s+分攤\\s*NT\\$ ${counterpartyShare}`)).waitFor({ state: "visible" });
+    await page.getByText(new RegExp(`自己分攤\\s*\\$${selfShare}`)).waitFor({ state: "visible" });
+    await page.getByText(new RegExp(`${counterpartyName}\\s+分攤\\s*\\$${counterpartyShare}`)).waitFor({ state: "visible" });
 
     const authoritative = await world.api<{
       kind?: string;
@@ -880,7 +880,7 @@ Then(
     const page = world.page;
     assert.equal(new URL(page.url()).pathname, `/records/${transaction.id}`, `「${title}」明細頁尚未載入`);
     await page.getByText(title, { exact: true }).waitFor({ state: "visible" });
-    await page.getByText(`−NT$ ${amount.toLocaleString("en-US")}`, { exact: true }).waitFor({ state: "visible" });
+    await page.getByText(`−$${amount.toLocaleString("en-US")}`, { exact: true }).waitFor({ state: "visible" });
     assert.equal(await page.getByText("資料已被其他入口更新", { exact: true }).count(), 0, "重新載入最新內容後衝突訊息應消失");
 
     const authoritative = await world.api<{ title?: string; amount?: number }>(
@@ -1569,4 +1569,115 @@ Then('{string} 的明細頁沒有備註', async ({ world }: { world: FrontendWor
   await expect(world.page.locator(".transaction-meta").getByText("備註", { exact: true })).toHaveCount(0);
   const detail = await readCurrentDetail(world);
   assert.equal(detail.note, null);
+});
+
+// ───────────── 連續記（收支/dsl.md「連續記（2026-12-13）」） ─────────────
+
+const postedTransaction = (page: Page) => page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/transactions");
+
+/** 在開著的記帳表單填好欄位，按指定按鈕並等新增完成；回寫 world.transactions[項目]。 */
+async function submitEntry(world: FrontendWorld, userName: string, fields: { title: string; amount?: number; merchant?: string; source?: string; date?: string }, button: "儲存" | "存並記下一筆") {
+  const page = await world.pageFor(userName);
+  const form = entryForm(page);
+  await form.waitFor({ state: "visible" });
+  world.currentUserName = userName;
+  world.beforeSnapshot = await world.snapshot(userName);
+  await form.getByLabel("項目", { exact: true }).fill(fields.title);
+  if (fields.merchant !== undefined) await form.getByLabel("商家", { exact: true }).fill(fields.merchant);
+  if (fields.amount !== undefined) await form.getByLabel("金額（元）", { exact: true }).fill(String(fields.amount));
+  if (fields.date || fields.source) await expandEntryDetails(form);
+  if (fields.date) await selectMantineDate(page, form, "日期", fields.date);
+  if (fields.source) await selectMantineOption(page, form.getByRole("combobox", { name: "付款來源", exact: true }), fields.source);
+  const saved = postedTransaction(page);
+  await form.getByRole("button", { name: button, exact: true }).click();
+  const response = await saved;
+  assert.equal(response.status(), 201, `新增「${fields.title}」失敗（${response.status()}）`);
+  const body = await response.json() as { transactionId?: string; version?: number };
+  assert.ok(body.transactionId, `新增「${fields.title}」的回應缺少 transactionId`);
+  world.transactions[fields.title] = { id: body.transactionId, version: body.version };
+  if (button === "儲存") await expect(form).toBeHidden();
+  else await expect(form.getByRole("status")).toContainText(`已儲存「${fields.title}」`);
+}
+
+When("{string} 在記帳表單填入支出 {string} {int} 並儲存", async ({ world }: { world: FrontendWorld }, userName: string, title: string, amount: number) => {
+  await submitEntry(world, userName, { title, amount }, "儲存");
+});
+
+When("{string} 在記帳表單填入支出 {string} {int}、日期 {date} 並存並記下一筆", async ({ world }: { world: FrontendWorld }, userName: string, title: string, amount: number, date: string) => {
+  await submitEntry(world, userName, { title, amount, date }, "存並記下一筆");
+});
+
+When(
+  "{string} 在記帳表單填入支出 {string} {int}、商家 {string}、付款來源 {string}、日期 {date} 並存並記下一筆",
+  async ({ world }: { world: FrontendWorld }, userName: string, title: string, amount: number, merchant: string, source: string, date: string) => {
+    await submitEntry(world, userName, { title, amount, merchant, source, date }, "存並記下一筆");
+  },
+);
+
+When("{string} 在記帳表單填入項目 {string} 並接著儲存", async ({ world }: { world: FrontendWorld }, userName: string, title: string) => {
+  await submitEntry(world, userName, { title }, "儲存");
+});
+
+When("{string} 在記帳表單填入項目 {string} 並接著存並記下一筆", async ({ world }: { world: FrontendWorld }, userName: string, title: string) => {
+  await submitEntry(world, userName, { title }, "存並記下一筆");
+});
+
+Then("記帳表單仍開著，提示 {string}", async ({ world }: { world: FrontendWorld }, notice: string) => {
+  const form = entryForm(world.page);
+  await expect(form).toBeVisible();
+  await expect(form.getByRole("status")).toHaveText(notice);
+  await expect(form.getByLabel("項目", { exact: true })).toBeFocused();
+  await expect(world.page.locator(".save-toast"), "連續記時不顯示全站儲存提示").toHaveCount(0);
+});
+
+Then("記帳表單的項目、商家是空的，金額 {int}、備註 {string} 留著", async ({ world }: { world: FrontendWorld }, amount: number, note: string) => {
+  const form = entryForm(world.page);
+  await expect(form.getByLabel("項目", { exact: true })).toHaveValue("");
+  await expect(form.getByLabel("商家", { exact: true })).toHaveValue("");
+  await expect(form.getByLabel("金額（元）", { exact: true })).toHaveValue(amount.toLocaleString("en-US"));
+  await expect(form.getByLabel("備註", { exact: true })).toHaveValue(note);
+});
+
+Then("記帳表單的日期為 {date}，付款來源為 {string}，分類為 {string}", async ({ world }: { world: FrontendWorld }, date: string, source: string, category: string) => {
+  const page = world.page;
+  const form = entryForm(page);
+  await expect(form.locator('input[name="transactionDate"]')).toHaveValue(date);
+  await expect(form.locator(".entry-defaults")).toContainText(`${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`);
+  await expandEntryDetails(form);
+  await expect(form.getByRole("combobox", { name: "付款來源", exact: true })).toHaveValue(source);
+  await expect(groupTile(page, category)).toBeChecked();
+});
+
+Then("{string} 記在 {date}，金額 {int}、付款來源 {string}、分類 {string}", async ({ world }: { world: FrontendWorld }, title: string, date: string, amount: number, source: string, category: string) => {
+  const transaction = world.transactions[title];
+  assert.ok(transaction?.id, `找不到「${title}」的交易`);
+  const detail = await world.api<{ transactionDate: string; amount: number; paymentSource?: { name: string } | null; category?: { name: string; parentName?: string | null } | null }>("GET", `/transactions/${transaction.id}`);
+  assert.equal(detail.status, 200, `讀取「${title}」失敗（${detail.status}）`);
+  const path = detail.body.category ? [detail.body.category.parentName, detail.body.category.name].filter(Boolean).join(" › ") : null;
+  assert.deepEqual(
+    { date: detail.body.transactionDate, amount: detail.body.amount, source: detail.body.paymentSource?.name ?? null, category: path },
+    { date, amount, source, category },
+    `「${title}」存下的內容不符`,
+  );
+});
+
+Then("記帳表單已關閉", async ({ world }: { world: FrontendWorld }) => {
+  await expect(entryForm(world.page)).toBeHidden();
+});
+
+Then("再開啟記帳表單時日期是今天、項目是空的", async ({ world }: { world: FrontendWorld }) => {
+  const page = world.page;
+  const width = page.viewportSize()?.width ?? 1440;
+  await page.getByRole("button", { name: width <= 920 ? "＋記帳" : "＋ 記一筆" }).click();
+  const form = entryForm(page);
+  await form.waitFor({ state: "visible" });
+  await expect(form.getByLabel("項目", { exact: true })).toHaveValue("");
+  await expect(form.locator(".entry-defaults")).toContainText("今天");
+  await expect(form.locator('input[name="transactionDate"]')).toHaveValue("2026-11-25");
+});
+
+Then("{string} 沒有被記下", async ({ world }: { world: FrontendWorld }, title: string) => {
+  const records = await world.api<{ items: Array<{ transaction?: { title: string } | null }> }>("GET", "/records", { query: { q: title } });
+  assert.equal(records.status, 200, `搜尋「${title}」失敗（${records.status}）`);
+  assert.equal(records.body.items.filter((item) => item.transaction?.title === title).length, 0, `「${title}」不應被記下`);
 });
