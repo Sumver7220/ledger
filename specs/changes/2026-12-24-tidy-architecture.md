@@ -3,7 +3,7 @@
 | 項目     | 內容 |
 | -------- | ---- |
 | 類型     | 重構（畫面、操作、API 與資料庫都不變） |
-| 狀態     | 已確認 |
+| 狀態     | 已套用（commit 219920e、94bd0d7、5fb05e8、1e06bcd、f90924d；還沒上線） |
 | 來源     | 使用者：「我希望重構目前架構就對了，然後看哪裡可以優化」，目前用起來沒有明確的 bug（2026-12-24 對話） |
 | 影響模組 | 主要是前端各頁；後端只統一重複的定義 |
 | 分支     | refactor |
@@ -54,21 +54,29 @@
 
 ### 完成後怎麼確認
 
-| 項目 | 現在 | 目標 |
-| ---- | ---- | ---- |
-| 元件裡直接寫的 `fetch` | 72 處、25 個檔案 | 0 |
-| 改寫 `window.fetch` 的地方 | 2 | 0 |
-| 金額上限、付款方式、台北日期的定義 | 四十多處 | 各 1 份 |
-| 三個大檔案 | 457–652 行 | 每個檔案 300 行以內 |
+| 項目 | 整理前 | 目標 | 結果 |
+| ---- | ------ | ---- | ---- |
+| 元件裡直接寫的 `fetch` | 72 處、25 個檔案 | 0 | 0（`src/lib/api.ts`，ESLint 會擋） |
+| 改寫 `window.fetch` 的地方 | 2 | 0 | 0 |
+| 金額上限、付款方式、台北日期的定義 | 四十多處 | 各 1 份 | 各 1 份（`src/domain/amount.ts`、`display-order.ts`、`taipei-date.ts`） |
+| 三個大檔案 | 457–652 行 | 每個檔案 300 行以內 | 最長 289 行（`plans/`、`statements/`、`transaction-detail/`） |
+
+第 2、4 批完成後都比對過同一份資料的讀取 API 回應，和整理前逐字相同；後端與前端全部例子通過，沒有改任何預期結果。
+
+### 實作時的發現
+
+- **斷線時的說明**：打開紀錄明細時斷線，原本會直接顯示瀏覽器的英文錯誤，現在顯示「讀取交易明細失敗」。這是唯一看得到的差異。
+- **修改退款的金額檢查**：原本漏了 20 億上限，改用共用定義後與新增退款、合約一致。
+- **測試的等待方式**：前端測試分三份同時跑時，偶爾有例子在畫面開始要資料之前就先操作而失敗。改成剛打開頁面時多等一下（5fb05e8），之後兩輪完整測試都全部通過。
 
 ## 衝擊清單
 
-- [ ] 共用請求函式、`src/components/ledger-navigation.tsx`、`src/components/partner-view.tsx`
-- [ ] 25 個直接呼叫 `fetch` 的檔案
-- [ ] `eslint.config.mjs`：元件不能直接呼叫 `fetch`
-- [ ] `src/app/api/v1/**` 與 `src/server/**`：改用共用的金額上限、付款方式與日期
-- [ ] `src/components/fixed-plan-workspace.tsx`、`src/app/(ledger)/records/[id]/page.tsx`、`src/components/statement-reconciliation-workspace.tsx`
-- [ ] `src/styles/**` 沒用到的 class、`src/server/http/not-implemented.ts`、`src/server/queries/index.ts`、`src/server/services/index.ts`
+- [x] 共用請求函式、`src/components/ledger-navigation.tsx`、`src/components/partner-view.tsx`
+- [x] 25 個直接呼叫 `fetch` 的檔案
+- [x] `eslint.config.mjs`：元件不能直接呼叫 `fetch`
+- [x] `src/app/api/v1/**` 與 `src/server/**`：改用共用的金額上限、付款方式與日期
+- [x] `src/components/fixed-plan-workspace.tsx`、`src/app/(ledger)/records/[id]/page.tsx`、`src/components/statement-reconciliation-workspace.tsx`
+- [x] `src/styles/**` 沒用到的 class、`src/server/http/not-implemented.ts`、`src/server/queries/index.ts`、`src/server/services/index.ts`
 
 ## 決議
 

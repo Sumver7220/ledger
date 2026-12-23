@@ -4,7 +4,7 @@
 | -------- | ---- |
 | 專案     | `ledger` |
 | 設定     | [spec.config.json](../spec.config.json) |
-| 最後更新 | 2026-12-24（減少來回資料庫的次數） |
+| 最後更新 | 2026-12-24（整理現有架構） |
 
 ## 1. 專案是什麼
 
@@ -45,7 +45,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 ## 4. 進行中與已知限制
 
-- 進行中的 change：[tidy-architecture](changes/2026-12-24-tidy-architecture.md)（進行中）
+- 進行中的 change：無
 - 尚未核准的舊草案：[記一筆與交易明細改用 @mantine/form](plans/mantine-form-entry-and-detail.md)
 - 已知問題與限制：見 [known-issues.md](known-issues.md)
 - 已廢除的規則：見 [retired-rules.md](retired-rules.md)
@@ -60,6 +60,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 | 日期 | change | 摘要 | 推翻 |
 | ---- | ------ | ---- | ---- |
+| 2026-12-24 | [tidy-architecture](changes/2026-12-24-tidy-architecture.md) | 整理架構：畫面統一用 `src/lib/api.ts` 跟伺服器要資料；金額上限、付款方式、台北日期各只寫一次；拆開三個大檔案；刪掉沒用到的樣式與檔案。不改任何規則（還沒上線） | |
 | 2026-12-24 | [fewer-db-round-trips](changes/2026-12-24-fewer-db-round-trips.md) | 1.8.2：每次操作依序來回資料庫的次數少約三到七成；補寫第一次使用的規則 ST-B28、ST-B29。不改任何行為 | |
 | 2026-12-24 | — | 1.8.2：TX-B12 補修：1.8.1 讓代墊和第一位對象的建立時間相同，所有紀錄裡的先後不固定，改成對象一定晚於代墊（commit f2f21c6） | |
 | 2026-12-23 | — | 1.8.1：TX-B12 補「依填寫順序」：代墊的分攤對象不再偶爾亂序（commit a885e28） | |
