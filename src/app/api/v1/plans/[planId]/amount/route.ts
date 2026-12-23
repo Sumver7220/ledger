@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { planInclude, planSummary } from "@/server/fixed-plans";
 import { prisma } from "@/server/db/prisma";
 import { adjustedLastPeriodAmount } from "@/domain/installment-financials";
 import { DomainError } from "@/domain/errors";
 
 type RouteContext = { params: Promise<{ planId: string }> };
-const schema = z.object({ scope: z.enum(["this_period", "future"]), sequence: z.number().int().min(1), newAmount: z.number().int().min(1).max(2_000_000_000) });
+const schema = z.object({ scope: z.enum(["this_period", "future"]), sequence: z.number().int().min(1), newAmount: amountSchema });
 
 export const POST = withLedger(async (request, context, { params }: RouteContext) => {
   const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));

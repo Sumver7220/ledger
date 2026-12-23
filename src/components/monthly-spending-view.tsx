@@ -7,6 +7,7 @@ import { Button, Collapse, Menu, RingProgress, SegmentedControl, Skeleton, Stack
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight } from "lucide-react";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { money, signedMoney } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
 import { analysisHref, type MonthAnalysis, type SpendingBy, type SpendingSort } from "@/lib/analysis-url";
@@ -47,11 +48,10 @@ export function useMonthlySpending(month: string | null, enabled: boolean, group
       if (key) params.set("month", key);
       if (groups) params.set("groups", groups);
       const query = params.toString();
-      const response = await fetch(`/api/v1/analysis/month${query ? `?${query}` : ""}`, { cache: "no-store" }).catch(() => null);
+      const response = await api<Spending>(`/api/v1/analysis/month${query ? `?${query}` : ""}`);
       if (stale()) return;
-      if (response?.status === 422) { setResult({ key, error: "range" }); return; }
-      const body = response?.ok ? await response.json().catch(() => null) as Spending | null : null;
-      if (stale()) return;
+      if (response.status === 422) { setResult({ key, error: "range" }); return; }
+      const body = response.ok ? response.data : null;
       if (!body || (key && body.month !== key)) { setResult({ key, error: "load" }); return; }
       if (!key) resolved.current = body.month;
       setResult({ key, data: body });
@@ -115,7 +115,7 @@ function previousStateNote(comparison: Comparison) {
 }
 
 /** 比較標籤：本月與上月同期比（1 日到今天），已過完的月份與上月整月比；不寫百分比（A02）。 */
-export function comparisonLabel(comparison: Comparison) {
+function comparisonLabel(comparison: Comparison) {
   const note = previousStateNote(comparison);
   if (note) return note;
   const target = `${monthWord(comparison.previous.month)}${comparison.basis === "full_month" ? "" : "同期"}`;

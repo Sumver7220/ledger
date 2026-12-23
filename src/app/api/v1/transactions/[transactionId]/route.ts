@@ -2,17 +2,18 @@ import { z } from "zod";
 import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
 import { deleteTransaction, updateTransaction } from "@/server/services/transactions";
 import { readTransactionDetail } from "@/server/transaction-detail";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const editSchema = z.object({
   kind: z.enum(["income", "expense"]).optional(),
-  amount: z.number().int().min(1).max(2_000_000_000).optional(),
+  amount: amountSchema.optional(),
   title: z.string().trim().min(1).max(120).optional(),
   transactionDate: z.iso.date().optional(),
   categoryId: z.string().uuid().nullable().optional(),
-  paymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).nullable().optional(),
+  paymentMethod: paymentMethodSchema.nullable().optional(),
   paymentSourceId: z.string().uuid().nullable().optional(),
   // null 或空白表示清除商家。
   merchant: z.string().trim().max(120).nullable().optional().transform((value) => value === "" ? null : value),

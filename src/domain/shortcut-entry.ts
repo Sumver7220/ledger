@@ -1,6 +1,7 @@
 // iPhone 捷徑記帳的純規則：金額文字解析、選單標籤、Apple Pay 卡片對應付款來源、結果訊息。
 
-export const MAX_AMOUNT = 2_000_000_000;
+import { MAX_AMOUNT } from "./amount";
+import type { PaymentMethodValue } from "./display-order";
 
 export type AmountResult =
   | { ok: true; amount: number }
@@ -80,10 +81,8 @@ export function matchCardToSource<T extends { id: string; name: string }>(card: 
   return best.length === 1 ? best[0] : null;
 }
 
-export type ShortcutPaymentMethod = "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other";
-
 /** 付款管道依付款來源類型；電子支付名稱含 LINE Pay 時為 LINE Pay。 */
-export function paymentMethodForSource(source: { name: string; sourceType: string }): ShortcutPaymentMethod {
+export function paymentMethodForSource(source: { name: string; sourceType: string }): PaymentMethodValue {
   if (source.sourceType === "e_wallet" && /line\s*pay/i.test(source.name.normalize("NFKC"))) return "line_pay";
   if (source.sourceType === "credit_card") return "credit_card";
   if (source.sourceType === "bank_account") return "bank_transfer";

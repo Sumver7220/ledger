@@ -576,13 +576,6 @@ export async function getTripView(viewer: TripViewer, tripId: string, client: Tx
   };
 }
 
-/** 收支紀錄所屬的旅行（只有仍連動的紀錄才有）。 */
-export async function tripRefsForTransactions(transactionIds: string[]) {
-  if (transactionIds.length === 0) return new Map<string, { tripId: string; name: string }>();
-  const postings = await prisma.tripPosting.findMany({ where: { transactionId: { in: transactionIds } }, include: { expense: { include: { trip: { select: { id: true, name: true } } } } } });
-  return new Map(postings.map((posting) => [posting.transactionId, { tripId: posting.expense.trip.id, name: posting.expense.trip.name }]));
-}
-
 /** 由旅行管理的交易或往來：在旅行以外修改時回 TRIP_MANAGED。 */
 export async function assertNotTripManaged(target: { ledgerId: string; transactionId?: string; debtId?: string }) {
   const id = target.transactionId ?? target.debtId;

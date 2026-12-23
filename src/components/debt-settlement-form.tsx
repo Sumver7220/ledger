@@ -9,6 +9,7 @@ import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-nu
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { money, taipeiToday } from "@/lib/format";
+import { api, failureText } from "@/lib/api";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
 export function SettlementForm({ debtId, verb, remaining, onSaved, onCancel }: {
@@ -31,12 +32,10 @@ export function SettlementForm({ debtId, verb, remaining, onSaved, onCancel }: {
     setError("");
     const endpoint = `/api/v1/debts/${debtId}/settlements`;
     const payload = JSON.stringify({ amount, settledOn: values.settledOn });
-    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": saveKey.keyFor(endpoint + payload) }, body: payload }).catch(() => null);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "目前無法登記，請稍後再試。"); return; }
+    const result = await api<Schemas["DebtDetail"]>(endpoint, { method: "POST", idempotencyKey: saveKey.keyFor(endpoint + payload), body: payload });
+    if (!result.ok) { setError(failureText(result, "目前無法登記，請稍後再試。", CONNECTION_LOST_MESSAGE)); return; }
     saveKey.clear();
-    await onSaved(result, amount);
+    await onSaved(result.data!, amount);
   }
 
   // 金額超過剩餘時要看到伺服器的說明，所以這裡不設上限，以免輸入被悄悄改小。

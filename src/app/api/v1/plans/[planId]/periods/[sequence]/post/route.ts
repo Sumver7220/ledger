@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { periodSummary, planInclude, planPeriodEligibilityError, planSummary } from "@/server/fixed-plans";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import { adjustedLastPeriodAmount } from "@/domain/installment-financials";
@@ -9,7 +10,7 @@ import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
 
 type RouteContext = { params: Promise<{ planId: string; sequence: string }> };
-const schema = z.object({ actualAmount: z.number().int().min(1).max(2_000_000_000).optional(), transactionDate: z.iso.date().optional(), note: z.string().max(500).optional() });
+const schema = z.object({ actualAmount: amountSchema.optional(), transactionDate: z.iso.date().optional(), note: z.string().max(500).optional() });
 
 export const POST = withLedger(async (request, context, { params }: RouteContext) => {
   const { planId, sequence: sequenceText } = await params;

@@ -2,12 +2,13 @@ import { z } from "zod";
 import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { prisma } from "@/server/db/prisma";
 import { debtDetail } from "@/server/debt-detail";
 import { debtBalance } from "@/domain/debt-balance";
 
 type RouteContext = { params: Promise<{ debtId: string; settlementId: string }> };
-const schema = z.object({ amount: z.number().int().min(1).max(2_000_000_000).optional(), settledOn: z.iso.date().optional() }).refine((value) => Object.keys(value).length > 0);
+const schema = z.object({ amount: amountSchema.optional(), settledOn: z.iso.date().optional() }).refine((value) => Object.keys(value).length > 0);
 const versionFrom = (request: Request) => Number(request.headers.get("if-match")?.replaceAll('"', ""));
 
 export const PATCH = withLedger(async (request, context, { params }: RouteContext) => {

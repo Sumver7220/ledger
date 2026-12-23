@@ -11,7 +11,7 @@ const SECRET_PREFIX = "lsk_";
 
 const hashSecret = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
-export function toShortcutTokenView(token: ShortcutToken) {
+function toShortcutTokenView(token: ShortcutToken) {
   return {
     tokenId: token.id,
     createdAt: token.createdAt.toISOString(),

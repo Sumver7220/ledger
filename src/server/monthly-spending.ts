@@ -42,7 +42,7 @@ const categoryJoin = Prisma.sql`
   JOIN categories c ON c.category_id = t.category_id
   LEFT JOIN categories p ON p.category_id = c.parent_category_id`;
 
-export async function spendingEvents(ledgerId: string, periods: SpendingPeriods): Promise<SpendingEvent[]> {
+async function spendingEvents(ledgerId: string, periods: SpendingPeriods): Promise<SpendingEvent[]> {
   const rows = await prisma.$queryRaw<EventRow[]>(Prisma.sql`
     SELECT 'expense' AS type, to_char(t.transaction_date, 'YYYY-MM-DD') AS date, t.amount AS amount, ${sourceColumns}
       FROM transactions t ${categoryJoin}

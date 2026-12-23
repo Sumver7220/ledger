@@ -12,7 +12,7 @@ export function toCategoryView(item: Category) {
 
 export type LedgerDefaultsInput = {
   defaultCategoryId: string | null;
-  defaultPaymentMethod: "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other" | null;
+  defaultPaymentMethod: PaymentMethodValue | null;
   defaultPaymentSourceId: string | null;
 };
 

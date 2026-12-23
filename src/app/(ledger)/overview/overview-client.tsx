@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@mantine/core";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { money, recordTitle, shortDate, signedMoney, taipeiToday } from "@/lib/format";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
@@ -95,16 +96,18 @@ export default function OverviewClient({ initialMonth }: { initialMonth?: string
 
   useEffect(() => {
     let active = true;
-    const load = () => void fetch(`/api/v1/overview?month=${encodeURIComponent(month)}`, { cache: "no-store" }).then(async (response) => {
-        if (response.status === 401) { router.replace("/sign-in?expired=1"); return; }
-        if (!response.ok) throw new Error(response.statusText);
-        const result = await response.json();
-        if (active) { setOverview(result); setLoadError(""); }
-      }).catch(() => { if (active) setLoadError("目前無法載入總覽。"); });
-    load();
+    const load = async () => {
+      const result = await api<Overview>(`/api/v1/overview?month=${encodeURIComponent(month)}`);
+      // 登入過期由版面導回登入頁，不必再顯示載入失敗。
+      if (!active || result.status === 401) return;
+      if (!result.ok || !result.data) { setLoadError("目前無法載入總覽。"); return; }
+      setOverview(result.data);
+      setLoadError("");
+    };
+    void load();
     window.addEventListener("ledger:updated", load);
     return () => { active = false; window.removeEventListener("ledger:updated", load); };
-  }, [month, retryCount, router]);
+  }, [month, retryCount]);
 
   // 切換月份時舊資料還留在 state，只有月份相符才能顯示，否則會把別月的數字掛在新月份底下。
   const current = overview?.month === month ? overview : null;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { debtDetail } from "@/server/debt-detail";
 import { debtBalance } from "@/domain/debt-balance";
 import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
@@ -14,7 +15,7 @@ class SettlementRejected extends Error {
   }
 }
 
-const schema = z.object({ amount: z.number().int().min(1).max(2_000_000_000), settledOn: z.iso.date() });
+const schema = z.object({ amount: amountSchema, settledOn: z.iso.date() });
 export const POST = withLedger(async (request, context, { params }: { params: Promise<{ debtId: string }> }) => {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "請輸入有效金額與日期");

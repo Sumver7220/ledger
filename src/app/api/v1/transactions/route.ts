@@ -1,15 +1,16 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
 import { recordTransaction } from "@/server/services/transactions";
 
 const inputSchema = z.object({
   kind: z.enum(["income", "expense"]),
-  amount: z.number().int().min(1).max(2_000_000_000),
+  amount: amountSchema,
   title: z.string().trim().min(1).max(120),
   transactionDate: z.iso.date(),
   categoryId: z.string().uuid().optional(),
-  paymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).optional(),
+  paymentMethod: paymentMethodSchema.optional(),
   paymentSourceId: z.string().uuid().optional(),
   // 商家選填；空白視為沒有商家。
   merchant: z.string().trim().max(120).optional().transform((value) => value || undefined),

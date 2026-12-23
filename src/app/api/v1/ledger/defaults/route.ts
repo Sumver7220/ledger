@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { paymentMethodSchema } from "@/server/http/schemas";
 import { getSettingsView, updateLedgerDefaults } from "@/server/services/settings";
 
 const schema = z.object({
   defaultCategoryId: z.string().uuid().nullable(),
-  defaultPaymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).nullable(),
+  defaultPaymentMethod: paymentMethodSchema.nullable(),
   defaultPaymentSourceId: z.string().uuid().nullable(),
 }).strict();
 

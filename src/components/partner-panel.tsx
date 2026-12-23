@@ -4,13 +4,11 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, TextInput } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
+import { taipeiDateTime } from "@/lib/format";
 import { CopyRow } from "./invite-panel";
 
 type PartnerStatus = Schemas["PartnerStatus"];
-
-const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-}).format(new Date(iso));
 
 // 設定頁的「互相查看帳本」：產生配對邀請碼給對方，或輸入對方的邀請碼；配對後可以解除。
 export function PartnerPanel() {
@@ -23,28 +21,24 @@ export function PartnerPanel() {
   const [confirmUnpair, setConfirmUnpair] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/partner", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as PartnerStatus | null : null;
-    setLoadFailed(!result);
-    if (result) setStatus(result);
+    const result = await api<PartnerStatus>("/api/v1/partner");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setStatus(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
-  async function send(method: "POST" | "DELETE", path: string, body?: unknown, fallback = "目前無法完成，請稍後再試。") {
+  async function send(method: "POST" | "DELETE", path: string, body?: object, fallback = "目前無法完成，請稍後再試。") {
     setBusy(true);
     setError("");
-    const response = await fetch(path, {
-      method,
-      ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
-    }).catch(() => null);
-    const result = response ? await response.json().catch(() => null) : null;
+    const result = await api<PartnerStatus>(path, { method, body });
     setBusy(false);
-    if (!response?.ok) {
-      setError(result?.error?.message ?? fallback);
+    if (!result.ok) {
+      setError(result.message ?? fallback);
       return false;
     }
-    setStatus(result as PartnerStatus);
+    setStatus(result.data);
     // 導覽的「查看對方的帳本」由版面決定，配對狀態改變後重新取得。
     router.refresh();
     return true;
@@ -69,7 +63,7 @@ export function PartnerPanel() {
     {!status && !loadFailed && <p className="settings-loading">載入中…</p>}
 
     {partner && <div className="invite-card">
-      <p>正和 <strong>{partner.name}</strong>（{partner.email}）互相查看，自 {formatTime(partner.pairedAt)} 起。</p>
+      <p>正和 <strong>{partner.name}</strong>（{partner.email}）互相查看，自 {taipeiDateTime(partner.pairedAt)} 起。</p>
       <div className="settings-form-actions">
         <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setConfirmUnpair(true)}>解除互相查看</Button>
       </div>
@@ -78,7 +72,7 @@ export function PartnerPanel() {
     {status && !partner && <>
       {invite ? <div className="invite-card">
         <CopyRow label="配對邀請碼" value={invite.code} />
-        <p className="settings-help">{formatTime(invite.expiresAt)} 到期。把邀請碼給對方，對方在自己的設定頁輸入後就完成配對。</p>
+        <p className="settings-help">{taipeiDateTime(invite.expiresAt)} 到期。把邀請碼給對方，對方在自己的設定頁輸入後就完成配對。</p>
         <div className="settings-form-actions">
           <Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void send("POST", "/api/v1/partner/invite", undefined, "目前無法產生邀請碼，請稍後再試。")}>重新產生</Button>
           <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => void send("DELETE", "/api/v1/partner/invite", undefined, "目前無法作廢邀請碼，請稍後再試。")}>作廢邀請碼</Button>

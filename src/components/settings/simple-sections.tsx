@@ -7,6 +7,7 @@ import { ReorderModal } from "@/components/reorder-modal";
 import { InvitePanel } from "@/components/invite-panel";
 import { PartnerPanel } from "@/components/partner-panel";
 import { ShortcutPanel } from "@/components/shortcut-panel";
+import { downloadBackup } from "@/lib/api";
 import { categorySelectData } from "@/lib/categories";
 import { paymentMethodHint, paymentMethodOptions, paymentSourceHint } from "@/lib/payment-methods";
 import { useLedgerForm } from "@/lib/use-ledger-form";
@@ -85,22 +86,8 @@ export function DataSection() {
   async function exportBackup() {
     setExporting(true);
     setExportError("");
-    try {
-      const response = await fetch("/api/v1/backup", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const blob = await response.blob();
-      const fileName = /filename="?([^";]+)"?/i.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "personal-ledger-backup.json";
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = fileName;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setExportError("目前無法匯出備份，請稍後再試。");
-    } finally {
-      setExporting(false);
-    }
+    if (!await downloadBackup()) setExportError("目前無法匯出備份，請稍後再試。");
+    setExporting(false);
   }
 
   return <SettingsFrame section="data" title="資料與備份" description="備份檔包含整本帳本，請放在安全的地方。還原會取代目前所有資料，匯入前會先預覽。">

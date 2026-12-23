@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import type { PaymentMethodValue } from "@/domain/display-order";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import type { PaymentMethod } from "@/generated/prisma/enums";
 import { idempotentWrite, writeOnce } from "@/server/idempotent-write";
@@ -101,7 +102,7 @@ export type RecordTransactionInput = {
   title: string;
   transactionDate: string;
   categoryId?: string;
-  paymentMethod?: "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other";
+  paymentMethod?: PaymentMethodValue;
   paymentSourceId?: string;
   merchant?: string;
   note?: string;

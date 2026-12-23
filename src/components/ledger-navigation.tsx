@@ -7,6 +7,7 @@ import { ChartPie, CreditCard, Ellipsis, House, LayoutGrid, List, Plus, Repeat, 
 import { Button, NavLink, TextInput } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
+import { setSignedOutHandler } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { EntrySheet, MoreSheet, type SavedEntry } from "@/components/mobile-sheets";
 import { ColorSchemeMenu } from "@/components/color-scheme-menu";
@@ -37,14 +38,8 @@ export function LedgerNavigation({ name }: { name: string }) {
   const month = taipeiToday().slice(0, 7);
   // 登入過期時，所有頁面的請求都會回 401。各頁只會顯示載入失敗，重試也不會成功，所以集中在這裡導回登入頁。
   useEffect(() => {
-    const originalFetch = window.fetch;
-    window.fetch = async (input, init) => {
-      const response = await originalFetch(input, init);
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (response.status === 401 && url.includes("/api/v1/")) router.replace("/sign-in?expired=1");
-      return response;
-    };
-    return () => { window.fetch = originalFetch; };
+    setSignedOutHandler(() => router.replace("/sign-in?expired=1"));
+    return () => setSignedOutHandler(() => {});
   }, [router]);
   useEffect(() => {
     if (!saved && !notice) return;

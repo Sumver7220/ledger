@@ -1,6 +1,7 @@
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
-import { addMonths, currentTaipeiMonth, materializeFixedPeriods, monthDate, periodSummary, planInclude, planSummary } from "@/server/fixed-plans";
+import { currentTaipeiMonth } from "@/server/clock";
+import { addMonths, materializeFixedPeriods, monthDate, periodSummary, planInclude, planSummary } from "@/server/fixed-plans";
 import { prisma } from "@/server/db/prisma";
 import { getCommitmentWithForecast } from "@/server/monthly-commitment";
 

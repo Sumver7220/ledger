@@ -5,7 +5,7 @@ import { generateInviteCode, normalizeInviteCode } from "@/domain/invite-code";
 export { normalizeInviteCode };
 
 // 每個帳號同時只有一組有效邀請，產生新的會作廢舊的；註冊成功即用掉，7 天後過期。
-export const INVITE_TTL_DAYS = 7;
+const INVITE_TTL_DAYS = 7;
 
 const usableWhere = (code: string) => ({ code, usedAt: null, revokedAt: null, expiresAt: { gt: now() } });
 

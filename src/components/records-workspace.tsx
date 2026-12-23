@@ -10,6 +10,7 @@ import { formatLedgerMonth } from "@/lib/ledger-month";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { money, shortDate, taipeiToday as today } from "@/lib/format";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { DetailReturnContext, RecordRow, recordKey } from "@/components/record-row";
 import { RecordsCalendar, dayTitle } from "@/components/records-calendar";
 import { RecordsPager } from "@/components/records-pager";
@@ -95,7 +96,6 @@ export function RecordsWorkspace(props: RecordsWorkspaceProps) {
 }
 
 function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilters; initialView?: "list" | "calendar"; initialMonth?: string; initialRecordType?: "expense" | "income" | "debt"; initialPaymentSourceId?: string; initialQuery?: string; initialCategoryId?: string; initialDateRange?: { from: string; to: string }; initialChannel?: RecordsChannelFilter }) {
-  const router = useRouter();
   const readOnly = useReadOnly();
   const { userId } = useNavigationGuard();
   // 主導覽重新開始：同頁點擊時伺服器的新參數還沒回來，所以直接用預設條件（本月、列表、第一頁），不看舊參數。
@@ -170,17 +170,12 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
   const updating = isLoading || (!current && !error);
 
   const loadSettings = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const response = await fetch("/api/v1/settings", { cache: "no-store", signal });
-      if (!response.ok) throw new Error();
-      const settings = await response.json() as Schemas["Settings"];
-      if (signal?.aborted) return;
-      setSources(settings.paymentSources);
-      setCategories(settings.categories);
-      setSettingsError("");
-    } catch {
-      if (!signal?.aborted) setSettingsError("目前無法載入分類與付款來源，既有篩選仍會保留。");
-    }
+    const settings = await api<Schemas["Settings"]>("/api/v1/settings", { signal });
+    if (signal?.aborted) return;
+    if (!settings.ok || !settings.data) { setSettingsError("目前無法載入分類與付款來源，既有篩選仍會保留。"); return; }
+    setSources(settings.data.paymentSources);
+    setCategories(settings.data.categories);
+    setSettingsError("");
   }, []);
 
   useEffect(() => {
@@ -195,32 +190,25 @@ function Workspace(props: { initialReturnTo?: string; initialExact?: ExactFilter
     recordsRequest.current?.abort();
     const controller = new AbortController();
     recordsRequest.current = controller;
-    let timedOut = false;
-    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15_000);
     const loadId = ++latestLoad.current;
     setIsLoading(true);
     setFailure(null);
-    try {
-      const recordsResponse = await fetch(`/api/v1/records?${key}`, { cache: "no-store", signal: controller.signal });
-      if (loadId !== latestLoad.current || controller.signal.aborted) return;
-      if (recordsResponse.status === 401) { router.replace("/sign-in?expired=1"); return; }
-      const records = await recordsResponse.json();
-      if (loadId !== latestLoad.current || controller.signal.aborted) return;
-      if (!recordsResponse.ok) { setFailure({ key, message: records.error?.message ?? "讀取紀錄失敗" }); return; }
-      setData(records);
-      const filters = new URLSearchParams(key); filters.delete("cursor");
-      setDataFilterKey(filters.toString());
-      setDataKey(key);
-    } catch {
-      if (loadId === latestLoad.current && (!controller.signal.aborted || timedOut)) {
-        setFailure({ key, message: timedOut ? "讀取紀錄逾時，請重試。" : "目前無法載入紀錄，請稍後重試。" });
-      }
-    } finally {
-      window.clearTimeout(timeout);
-      if (recordsRequest.current === controller) recordsRequest.current = null;
-      if (loadId === latestLoad.current) setIsLoading(false);
+    const records = await api<NonNullable<typeof data>>(`/api/v1/records?${key}`, { signal: controller.signal, timeoutMs: 15_000 });
+    if (recordsRequest.current === controller) recordsRequest.current = null;
+    if (loadId !== latestLoad.current) return;
+    setIsLoading(false);
+    // 登入過期由版面導回登入頁，不必再顯示載入失敗。
+    if (controller.signal.aborted || records.status === 401) return;
+    if (!records.ok || !records.data) {
+      const timedOut = !records.ok && records.timedOut;
+      setFailure({ key, message: timedOut ? "讀取紀錄逾時，請重試。" : (!records.ok && records.message) || "目前無法載入紀錄，請稍後重試。" });
+      return;
     }
-  }, [router]);
+    setData(records.data);
+    const filters = new URLSearchParams(key); filters.delete("cursor");
+    setDataFilterKey(filters.toString());
+    setDataKey(key);
+  }, []);
 
   useEffect(() => {
     const delay = previousQuery.current === queryText ? 0 : 300;

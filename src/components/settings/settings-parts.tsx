@@ -9,7 +9,7 @@ import { useLedgerForm } from "@/lib/use-ledger-form";
 import type { Outcome } from "./settings-data";
 
 /** 手機從底部滑出，桌面置中；兩者都是有標題的 dialog。 */
-export function ResponsiveSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+function ResponsiveSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const compact = useMediaQuery("(max-width: 640px)", false, { getInitialValueInEffect: false });
   return compact
     ? <Drawer opened onClose={onClose} title={title} position="bottom" size="auto" radius="16px 16px 0 0" classNames={{ body: "settings-sheet-body" }} styles={{ content: { width: "100%", height: "auto", maxHeight: "90dvh", flex: "0 0 auto" } }}>{children}</Drawer>

@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
+import { taipeiDateTime } from "@/lib/format";
 import { copyText, selectContents } from "@/lib/copy-text";
 
 type Setup = Schemas["ShortcutSetup"];
 type Created = Schemas["CreatedShortcutToken"];
-
-const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-}).format(new Date(iso));
 
 const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
@@ -19,9 +17,7 @@ const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Ma
  * 再等伺服器回應；瀏覽器不支援或拒絕時回傳 copied = false，讓使用者自己按「複製」。
  */
 async function createAndCopy(): Promise<{ created: Created | null; copied: boolean }> {
-  const request = fetch("/api/v1/shortcut-tokens", { method: "POST" })
-    .then(async (response) => response.ok ? await response.json() as Created : null)
-    .catch(() => null);
+  const request = api<Created>("/api/v1/shortcut-tokens", { method: "POST" }).then((result) => result.ok ? result.data : null);
   let copy: Promise<boolean> = Promise.resolve(false);
   try {
     if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
@@ -51,10 +47,10 @@ export function ShortcutPanel() {
   const [onIPhone, setOnIPhone] = useState(true);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/shortcut-tokens", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Setup | null : null;
-    setLoadFailed(!result);
-    if (result) setSetup(result);
+    const result = await api<Setup>("/api/v1/shortcut-tokens");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setSetup(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(() => { setOnIPhone(isAppleMobile()); return load(); }); }, [load]);
@@ -89,8 +85,8 @@ export function ShortcutPanel() {
   async function revoke(tokenId: string) {
     setBusy(true);
     setError("");
-    const response = await fetch(`/api/v1/shortcut-tokens/${tokenId}`, { method: "DELETE" }).catch(() => null);
-    if (response?.ok) await load();
+    const result = await api(`/api/v1/shortcut-tokens/${tokenId}`, { method: "DELETE" });
+    if (result.ok) await load();
     else setError("目前無法撤銷，請稍後再試。");
     setBusy(false);
     setRevoking(null);
@@ -150,10 +146,10 @@ export function ShortcutPanel() {
     {tokens.length > 0 && <ul className="shortcut-token-list" aria-label="已連結的捷徑">
       {tokens.map((token) => <li key={token.tokenId} className="shortcut-token-row">
         <span>
-          <span className="shortcut-token-created">建立於 {formatTime(token.createdAt)}</span>
-          <span className="shortcut-token-used">{token.lastUsedAt ? `最後使用 ${formatTime(token.lastUsedAt)}` : "尚未使用"}</span>
+          <span className="shortcut-token-created">建立於 {taipeiDateTime(token.createdAt)}</span>
+          <span className="shortcut-token-used">{token.lastUsedAt ? `最後使用 ${taipeiDateTime(token.lastUsedAt)}` : "尚未使用"}</span>
         </span>
-        <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setRevoking(token.tokenId)} aria-label={`撤銷建立於 ${formatTime(token.createdAt)} 的捷徑`}>撤銷</Button>
+        <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setRevoking(token.tokenId)} aria-label={`撤銷建立於 ${taipeiDateTime(token.createdAt)} 的捷徑`}>撤銷</Button>
       </li>)}
     </ul>}
 

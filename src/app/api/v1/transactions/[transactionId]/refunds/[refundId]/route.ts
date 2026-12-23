@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
 import { prisma } from "@/server/db/prisma";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
@@ -10,7 +11,7 @@ import { DomainError } from "@/domain/errors";
 import { deleteRefund, removeAllocationDebts } from "@/server/refund-removal";
 
 type RouteContext = { params: Promise<{ transactionId: string; refundId: string }> };
-const schema = z.object({ refundDate: z.iso.date(), amount: z.number().int().min(1).max(2_000_000_000), selfAmount: z.number().int().min(0).optional(), allocations: z.array(z.object({ debtId: z.string().uuid(), amount: z.number().int().min(1) })).optional() });
+const schema = z.object({ refundDate: z.iso.date(), amount: amountSchema, selfAmount: amountOrZeroSchema.optional(), allocations: z.array(z.object({ debtId: z.string().uuid(), amount: amountSchema })).optional() });
 async function readVersion(request: Request) { const version = Number(request.headers.get("if-match")?.replaceAll('"', "")); return Number.isInteger(version) ? version : null; }
 
 

@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 
 // 邀請碼：6 碼大寫英數，排除容易看錯的 0/O、1/I/L。
 export const INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const INVITE_CODE_LENGTH = 6;
+const INVITE_CODE_LENGTH = 6;
 const CODE_PATTERN = new RegExp(`^[${INVITE_CODE_ALPHABET}]{${INVITE_CODE_LENGTH}}$`);
 
 export function generateInviteCode(random: (max: number) => number = randomInt): string {

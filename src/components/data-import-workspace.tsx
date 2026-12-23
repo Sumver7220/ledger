@@ -7,6 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { Button, Checkbox, FileInput, Modal, NumberInput } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
+import { api, downloadBackup, failureText } from "@/lib/api";
 import { money, signedMoney } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
@@ -52,22 +53,8 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
   async function exportBackup() {
     setExporting(true);
     clearError();
-    try {
-      const response = await fetch("/api/v1/backup", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const blob = await response.blob();
-      const fileName = /filename="?([^";]+)"?/i.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "personal-ledger-backup.json";
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = fileName;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError("目前無法匯出備份，請稍後再試。");
-    } finally {
-      setExporting(false);
-    }
+    if (!await downloadBackup()) setError("目前無法匯出備份，請稍後再試。");
+    setExporting(false);
   }
 
   async function uploadBackup(file: File) {
@@ -78,23 +65,18 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
     const form = new FormData();
     form.set("kind", initialKind);
     form.set("file", file);
-    try {
-      const response = await fetch("/api/v1/data-imports", { method: "POST", body: form }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(body?.error?.message ?? "目前無法讀取這個檔案，請稍後再試。");
-        if (body?.error?.code === "BACKUP_INVALID") setErrorHint(prototype ? "請確認選的是原型頁面匯出的 JSON。" : "請確認選的是設定頁「匯出完整備份」產生的檔案。帳本沒有任何改動。");
-        return;
-      }
-      const current = body as ImportJob;
-      showJob(current);
-      const saved = current.choices ?? { plans: [] };
-      setChoices({ budgetMonth: saved.budgetMonth, plans: saved.plans ?? [] });
-    } finally {
-      setBusy(false);
-      setSelectedFile(null);
+    const result = await api<ImportJob>("/api/v1/data-imports", { method: "POST", body: form });
+    setBusy(false);
+    setSelectedFile(null);
+    if (!result.ok) {
+      setError(failureText(result, "目前無法讀取這個檔案，請稍後再試。", CONNECTION_FAILED));
+      if (result.code === "BACKUP_INVALID") setErrorHint(prototype ? "請確認選的是原型頁面匯出的 JSON。" : "請確認選的是設定頁「匯出完整備份」產生的檔案。帳本沒有任何改動。");
+      return;
     }
+    const current = result.data!;
+    showJob(current);
+    const saved = current.choices ?? { plans: [] };
+    setChoices({ budgetMonth: saved.budgetMonth, plans: saved.plans ?? [] });
   }
 
   function saveChoices(next: PrototypeChoices) {
@@ -106,17 +88,11 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
       const plan = job.preview.plans?.find((item) => item.legacyKey === choice.legacyKey);
       return !!choice.startMonth && (plan?.kind !== "installment" || Number.isSafeInteger(choice.processedPeriods));
     });
-    const payload = JSON.stringify({ budgetMonth: next.budgetMonth || undefined, plans: ready });
+    const body = { budgetMonth: next.budgetMonth || undefined, plans: ready };
     saveQueue.current = saveQueue.current.then(async () => {
-      const response = await fetch(`/api/v1/data-imports/${job.importId}/choices`, {
-        method: "PUT",
-        headers: { "content-type": "application/json", "if-match": String(latestVersion.current) },
-        body: payload,
-      }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const body = await response.json().catch(() => null);
-      if (!response.ok) { setError(body?.error?.message ?? "目前無法儲存選擇，請稍後再試。"); return; }
-      showJob(body as ImportJob);
+      const result = await api<ImportJob>(`/api/v1/data-imports/${job.importId}/choices`, { method: "PUT", version: latestVersion.current, body });
+      if (!result.ok) { setError(failureText(result, "目前無法儲存選擇，請稍後再試。", CONNECTION_FAILED)); return; }
+      showJob(result.data!);
     });
   }
 
@@ -130,10 +106,10 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
     setBusy(true);
     clearError();
     await saveQueue.current;
-    const response = await fetch(`/api/v1/data-imports/${job.importId}/cancel`, { method: "POST" }).catch(() => null);
-    if (response?.ok) { router.replace("/settings/data"); return; }
+    const result = await api(`/api/v1/data-imports/${job.importId}/cancel`, { method: "POST" });
+    if (result.ok) { router.replace("/settings/data"); return; }
     setBusy(false);
-    setError(response ? "目前無法取消，請稍後再試。" : CONNECTION_FAILED);
+    setError(result.status === 0 ? CONNECTION_FAILED : "目前無法取消，請稍後再試。");
   }
 
   async function confirmImport() {
@@ -142,12 +118,10 @@ export function DataImportWorkspace({ initialKind }: { initialKind: ImportKind }
     clearError();
     try {
       await saveQueue.current;
-      const response = await fetch(`/api/v1/data-imports/${job.importId}/confirm`, { method: "POST", headers: { "idempotency-key": confirmKey.keyFor(`confirm:${job.importId}`) } }).catch(() => null);
-      if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-      const body = await response.json().catch(() => null);
-      if (!response.ok) { setError(body?.error?.message ?? "目前無法完成，請稍後再試。"); return; }
+      const result = await api<ImportJob>(`/api/v1/data-imports/${job.importId}/confirm`, { method: "POST", idempotencyKey: confirmKey.keyFor(`confirm:${job.importId}`) });
+      if (!result.ok) { setError(failureText(result, "目前無法完成，請稍後再試。", CONNECTION_LOST_MESSAGE)); return; }
       confirmKey.clear();
-      showJob(body as ImportJob);
+      showJob(result.data!);
       setConfirmingRestore(false);
     } finally {
       setBusy(false);

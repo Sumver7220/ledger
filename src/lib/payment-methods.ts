@@ -1,10 +1,8 @@
-export const paymentMethods = [
-  { value: "cash", label: "現金" },
-  { value: "credit_card", label: "信用卡" },
-  { value: "line_pay", label: "LINE Pay" },
-  { value: "bank_transfer", label: "銀行轉帳" },
-  { value: "other", label: "其他" },
-];
+import { PAYMENT_METHODS, type PaymentMethodValue } from "../domain/display-order";
+
+const LABELS: Record<PaymentMethodValue, string> = { cash: "現金", credit_card: "信用卡", line_pay: "LINE Pay", bank_transfer: "銀行轉帳", other: "其他" };
+
+export const paymentMethods = PAYMENT_METHODS.map((value) => ({ value, label: LABELS[value] }));
 
 /** 依帳本排的順序列出付款方式；還沒載入設定時用預設順序。 */
 export const paymentMethodOptions = (order: readonly string[] | undefined) =>

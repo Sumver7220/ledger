@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { daysInMonth, shiftMonth, spendingPeriods, spendingQueryPeriods, taipeiDate } from "../../src/domain/spending-periods";
+import { daysInMonth, shiftMonth, spendingPeriods, spendingQueryPeriods } from "../../src/domain/spending-periods";
+import { taipeiDate } from "../../src/domain/taipei-date";
 
 describe("spendingPeriods", () => {
   it("已過完的月份比上月整月", () => {

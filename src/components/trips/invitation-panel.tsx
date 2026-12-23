@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, NativeSelect } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api, failureText } from "@/lib/api";
 import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
 import { counterpartyFromValue, type CounterpartyValue } from "@/lib/counterparty-choice";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
@@ -21,9 +22,8 @@ export function useExpenseCategories() {
   const [settings, setSettings] = useState<Schemas["Settings"] | null>(null);
   useEffect(() => {
     let active = true;
-    void fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null).then(async (response) => {
-      const result = response?.ok ? await response.json() as Schemas["Settings"] : null;
-      if (active && result) setSettings(result);
+    void api<Schemas["Settings"]>("/api/v1/settings").then((result) => {
+      if (active && result.ok) setSettings(result.data);
     });
     return () => { active = false; };
   }, []);
@@ -68,10 +68,9 @@ export function InvitationPanel({ trip, onJoined, onDeclined }: { trip: Pick<Sch
       ...(shownMapping ? { categoryMapping: Object.entries(shownMapping).filter(([, id]) => id).map(([tripCategory, categoryId]) => ({ tripCategory, categoryId })) } : {}),
     };
     setBusy(true); setError("");
-    const response = await fetch(`/api/v1/trips/${trip.tripId}/membership/accept`, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": key.keyFor(JSON.stringify(body)) }, body: JSON.stringify(body) }).catch(() => null);
+    const result = await api(`/api/v1/trips/${trip.tripId}/membership/accept`, { method: "POST", idempotencyKey: key.keyFor(JSON.stringify(body)), body });
     setBusy(false);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    if (!response.ok) { setError((await response.json().catch(() => null))?.error?.message ?? "加入失敗，請稍後再試"); return; }
+    if (!result.ok) { setError(failureText(result, "加入失敗，請稍後再試", CONNECTION_LOST_MESSAGE)); return; }
     key.clear();
     window.dispatchEvent(new Event("ledger:updated"));
     onJoined();
@@ -79,9 +78,9 @@ export function InvitationPanel({ trip, onJoined, onDeclined }: { trip: Pick<Sch
 
   async function decline() {
     setBusy(true); setError("");
-    const response = await fetch(`/api/v1/trips/${trip.tripId}/membership/decline`, { method: "POST" }).catch(() => null);
+    const result = await api(`/api/v1/trips/${trip.tripId}/membership/decline`, { method: "POST" });
     setBusy(false);
-    if (!response?.ok) { setError("婉拒失敗，請稍後再試"); return; }
+    if (!result.ok) { setError("婉拒失敗，請稍後再試"); return; }
     onDeclined();
   }
 

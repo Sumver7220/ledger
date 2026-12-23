@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
+import { taipeiDateTime } from "@/lib/format";
 import { copyText, selectContents } from "@/lib/copy-text";
 
 type Invite = Schemas["Invite"];
-
-const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-}).format(new Date(iso));
 
 export function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -43,10 +41,10 @@ export function InvitePanel() {
   const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/invite", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Invite | null : null;
-    setLoadFailed(!result);
-    if (result) setInvite(result);
+    const result = await api<Invite>("/api/v1/invite");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setInvite(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
@@ -54,9 +52,8 @@ export function InvitePanel() {
   async function run(method: "POST" | "DELETE") {
     setBusy(true);
     setError("");
-    const response = await fetch("/api/v1/invite", { method }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Invite | null : null;
-    if (result) setInvite(result);
+    const result = await api<Invite>("/api/v1/invite", { method });
+    if (result.ok && result.data) setInvite(result.data);
     else setError(method === "POST" ? "目前無法產生邀請，請稍後再試。" : "目前無法作廢邀請，請稍後再試。");
     setBusy(false);
     setConfirmRevoke(false);
@@ -73,7 +70,7 @@ export function InvitePanel() {
     {invite?.status === "active" && invite.code && <div className="invite-card">
       <CopyRow label="邀請碼" value={invite.code} />
       <CopyRow label="邀請連結" value={link} />
-      <p className="settings-help">到期：{formatTime(invite.expiresAt!)}</p>
+      <p className="settings-help">到期：{taipeiDateTime(invite.expiresAt!)}</p>
       <div className="settings-form-actions">
         <Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void run("POST")}>重新產生</Button>
         <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setConfirmRevoke(true)}>作廢</Button>
@@ -81,9 +78,9 @@ export function InvitePanel() {
     </div>}
 
     {invite?.status === "used" && <p className="settings-help" role="status">
-      上一組邀請（{invite.code}）已由 {invite.usedByEmail ?? "對方"} 於 {formatTime(invite.usedAt!)} 使用。
+      上一組邀請（{invite.code}）已由 {invite.usedByEmail ?? "對方"} 於 {taipeiDateTime(invite.usedAt!)} 使用。
     </p>}
-    {invite?.status === "expired" && <p className="settings-help" role="status">上一組邀請（{invite.code}）已於 {formatTime(invite.expiresAt!)} 過期。</p>}
+    {invite?.status === "expired" && <p className="settings-help" role="status">上一組邀請（{invite.code}）已於 {taipeiDateTime(invite.expiresAt!)} 過期。</p>}
     {invite && invite.status !== "active" && <div className="settings-form-actions">
       <Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void run("POST")}>{invite.status === "none" ? "產生邀請" : "產生新邀請"}</Button>
     </div>}

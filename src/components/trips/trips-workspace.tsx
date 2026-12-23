@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Modal, NativeSelect, TextInput } from "@mantine/core";
 import { Plane } from "lucide-react";
 import type { Schemas } from "@/contracts";
+import { api, failureText } from "@/lib/api";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
 import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
@@ -49,13 +50,11 @@ function CreateTripForm({ onCreated, onCancel }: { onCreated: (tripId: string) =
     if (endDate < startDate) { setError("結束日期不可早於開始日期"); return; }
     const body = { name: name.trim(), startDate, endDate, currency, companion: counterpartyFromValue(items, companion) };
     setBusy(true); setError("");
-    const response = await fetch("/api/v1/trips", { method: "POST", headers: { "content-type": "application/json", "idempotency-key": key.keyFor(JSON.stringify(body)) }, body: JSON.stringify(body) }).catch(() => null);
+    const result = await api<Schemas["Trip"]>("/api/v1/trips", { method: "POST", idempotencyKey: key.keyFor(JSON.stringify(body)), body });
     setBusy(false);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "建立失敗，請稍後再試"); return; }
+    if (!result.ok) { setError(failureText(result, "建立失敗，請稍後再試", CONNECTION_LOST_MESSAGE)); return; }
     key.clear();
-    onCreated(result.tripId);
+    onCreated(result.data!.tripId);
   }
 
   return <form className="form-stack" aria-label="建立旅行" noValidate onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -82,10 +81,10 @@ export function TripsWorkspace() {
   const [invitation, setInvitation] = useState<TripListItem | null>(null);
 
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/v1/trips", { cache: "no-store" }).catch(() => null);
-    if (!response?.ok) { setLoadFailed(true); return; }
+    const result = await api<TripList>("/api/v1/trips");
+    if (!result.ok) { setLoadFailed(true); return; }
     setLoadFailed(false);
-    setList(await response.json());
+    setList(result.data);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(refresh); }, [refresh]);

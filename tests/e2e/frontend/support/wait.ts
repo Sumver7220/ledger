@@ -10,6 +10,8 @@ export interface ObservedApiResponse {
 
 interface Tracker {
   inFlight: number;
+  /** 這次打開的頁面是否已經送出過 /api/v1 請求；重新載入或開新頁面時歸零。 */
+  requestedSinceOpen: boolean;
   last?: ObservedApiResponse;
   responses: ObservedApiResponse[];
   requestCount: number;
@@ -30,10 +32,12 @@ function isApi(url: string): boolean {
 // 追蹤頁面發出的 /api/v1 請求：進行中的數量、送出總數與最後一個回應（供 world.lastApiResponse）。
 export function trackApi(page: Page): void {
   if (trackers.has(page)) return;
-  const tracker: Tracker = { inFlight: 0, responses: [], requestCount: 0, requests: [] };
+  const tracker: Tracker = { inFlight: 0, requestedSinceOpen: false, responses: [], requestCount: 0, requests: [] };
   trackers.set(page, tracker);
   page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) tracker.requestedSinceOpen = false;
     if (!isApi(request.url())) return;
+    tracker.requestedSinceOpen = true;
     tracker.inFlight++;
     tracker.requestCount++;
     tracker.requests.push({ method: request.method(), url: request.url() });
@@ -87,7 +91,8 @@ export async function settle(page: Page, timeout = 15_000): Promise<void> {
   let quietSince = Date.now();
   while (Date.now() < deadline) {
     if ((tracker?.inFlight ?? 0) > 0) quietSince = Date.now();
-    else if (Date.now() - quietSince >= 150) break;
+    // 剛打開的頁面可能還沒開始要資料（電腦忙時超過 150ms），等久一點才算沒有請求。
+    else if (Date.now() - quietSince >= (tracker && !tracker.requestedSinceOpen ? 1000 : 150)) break;
     await page.waitForTimeout(50);
   }
   await expect(page.getByText("儲存中…")).toHaveCount(0, { timeout: Math.max(0, deadline - Date.now()) });

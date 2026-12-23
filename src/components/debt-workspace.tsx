@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, SegmentedControl } from "@mantine/core";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { counterpartyLabel, debtKindLabel, debtStatusLabel, settleVerb } from "@/lib/debt-labels";
 import { money, shortDate } from "@/lib/format";
 import { SettlementForm } from "@/components/debt-settlement-form";
@@ -62,11 +63,10 @@ export function DebtWorkspace({ initialSide }: { initialSide?: Side }) {
 
   const refresh = useCallback(async () => {
     const load = ++latestLoad.current;
-    const response = await fetch("/api/v1/debts", { cache: "no-store" }).catch(() => null);
+    const result = await api<Board>("/api/v1/debts");
     if (load !== latestLoad.current) return;
-    if (!response?.ok) { setLoadFailed(true); return; }
-    const latest = await response.json() as Board;
-    if (load !== latestLoad.current) return;
+    if (!result.ok || !result.data) { setLoadFailed(true); return; }
+    const latest = result.data;
     setLoadFailed(false);
     setBoard(latest);
     // 第一次載入時，若只有待歸還就直接顯示，不要先讓人看到空的待收回。

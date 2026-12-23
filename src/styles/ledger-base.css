@@ -75,14 +75,7 @@ body {
 .budget-unset { font-weight: 500; color: var(--color-ink) !important; }
 .text-link { color: var(--color-primary-strong); font-weight: 500; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.budget-overview-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* 進度條外再包一層，讓「今天」刻度可以超出軌道上下緣；刻度位置＝本月已過天數／當月天數。 */
-.budget-overview-meter { position: relative; margin: 16px 0 8px; }
-.budget-overview-progress { height: 8px; overflow: hidden; border-radius: 4px; background: var(--color-line); }
-.budget-overview-today { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: 0; border-radius: 0; background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-paper); pointer-events: none; }
-.budget-overview-progress span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); }
-.budget-overview-progress span.over { background: var(--color-warn); }
-.budget-overview-foot { min-height: 28px; color: var(--color-muted-strong); font-size: 13px; }
 .overview-spending { padding: 24px 24px; }
 .overview-spending .section-title { margin-bottom: 8px; }
 .overview-spending .section-title h2 { font-size: 16px; }
@@ -144,8 +137,6 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
 .overview-detail-grid .record-main { gap: 4px; }
 .overview-detail-grid .record-amount { min-width: 120px; }
 .overview-detail-grid .empty-state { padding: 24px 12px; }
-.overview-detail-grid .footnote { display: block; margin: 12px 0 0; color: var(--color-muted-strong); }
-.overview-page > .footnote { margin: -8px 4px 0; }
 .transaction-page > .page-heading { margin-bottom: 12px; }
 /* 明細返回連結（F07）：所有寬度（含寬螢幕觸控）至少 44px 高的點擊範圍，不用負邊距疊到標題上。 */
 .transaction-page .transaction-back-link { min-height: var(--tap-min); margin-bottom: 0; }
@@ -239,11 +230,8 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .page-wrap { padding-block: 8px; }
   .page-heading { margin-bottom: 12px; }
   .page-heading h1 { font-size: clamp(18px, 3dvh, 22px); }
-  .totals-grid { gap: 12px; margin-bottom: 12px; }
-  .stat-card { min-height: 0; padding: 12px 16px; gap: 4px; }
   .section-title { margin-bottom: 12px; }
   .empty-state { padding-block: 16px; }
-  .totals-grid .stat-card { min-height: 72px; }
   .form-stack { gap: 8px; }
   .panel h2 { margin-bottom: 12px; }
   .overview-page > .page-heading { margin-bottom: 0; }
@@ -296,7 +284,6 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   }
 
   .overview-page .records-layout > .recent-panel { display: block; }
-  .overview-page .footnote { display: block; }
   .overview-page .empty-state { padding: 16px 8px; }
   .overview-page .empty-state p,
   .overview-page .empty-state .mantine-Button-root { display: initial; }
@@ -336,12 +323,10 @@ a.action-row:hover .action-row-main strong, a.record-row:hover .record-main stro
   .overview-page .section-title h2 { font-size: 16px; }
   .overview-page .section-title .muted { font-size: 12px; text-align: right; }
   .overview-page .overview-detail-grid .record-amount { min-width: 0; font-size: 14px; white-space: nowrap; }
-  .overview-page .overview-detail-grid .footnote { font-size: 12px; }
   .record-row { gap: 12px; }
   .record-amount { min-width: auto; font-size: 13px; }
   .record-main strong { font-size: 14px; }
   .record-main span { font-size: 12px; }
-  .two-fields,
   .budget-input-grid { grid-template-columns: minmax(0, 1fr); }
   .mobile-navigation { min-height: calc(68px + env(safe-area-inset-bottom)); }
   .mobile-navigation a,
