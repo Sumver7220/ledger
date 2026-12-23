@@ -14,19 +14,30 @@ export async function query<T extends pg.QueryResultRow = Record<string, unknown
   return result.rows;
 }
 
+let resetStatement: string | undefined;
+
+// 先鎖住全部資料表再刪：前一個情境的畫面可能還有請求在寫入，要等它寫完才刪得乾淨（TRUNCATE 本來就會這樣等）。
+// 兩個陳述式放在同一次查詢，就在同一個交易裡；刪除寫成一個陳述式，外鍵到最後才檢查，不必排先後。
+// TRUNCATE 要重建每張表的檔案，約 130 ms；測試資料很少，逐列刪除快得多。
+async function buildResetStatement(): Promise<string> {
+  const tables = await query<{ tablename: string }>(
+    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename`,
+  );
+  if (tables.length === 0) return "SELECT 1";
+  const names = tables.map((t) => `"${t.tablename}"`);
+  return `LOCK TABLE ${names.join(", ")} IN ACCESS EXCLUSIVE MODE; WITH ${names.map((name, index) => `d${index} AS (DELETE FROM ${name})`).join(", ")} SELECT 1`;
+}
+
 // 清空 public schema 內除 migration 紀錄外的全部資料表（含 Better Auth 表）。
-export async function truncateAll(): Promise<void> {
+export async function resetDatabase(): Promise<void> {
   if (process.env.LEDGER_TEST_ALLOW_RESET !== "1" || !/^\/ledger_verify_[a-f0-9]{32}$/.test(new URL(resolveDatabaseUrl()).pathname)) {
     throw new Error("BDD reset requires the isolated database runner; use npm run test:backend or npm run test:frontend.");
   }
-  const tables = await query<{ tablename: string }>(
-    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
-  );
-  if (tables.length === 0) return;
-  // 前一個情境的請求可能還在跑，TRUNCATE 會和它互相等鎖；被選為死鎖犧牲者時重試即可。
+  resetStatement ??= await buildResetStatement();
+  // 前一個情境的請求可能還在跑，清空會和它互相等鎖；被選為死鎖犧牲者時重試即可。
   for (let attempt = 1; ; attempt += 1) {
     try {
-      await db.query(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+      await db.query(resetStatement);
       return;
     } catch (error) {
       if ((error as { code?: string }).code !== "40P01" || attempt >= 5) throw error;

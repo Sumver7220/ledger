@@ -1650,10 +1650,10 @@ Then("往來明細連回原付款 {string}", async function (this: LedgerWorld, 
 });
 
 // T137 `待收回如下：`
-// 重新讀取 GET /debts?direction=receivable，按對象彙總剩餘並與表格比對，再由待收回類往來重算權威值。
+// 重新讀取 GET /debts 的待收回，按對象彙總剩餘並與表格比對，再由待收回類往來重算權威值。
 Then("待收回如下：", async function (this: LedgerWorld, table: DataTable) {
   const user = await this.user();
-  const response = await apiRequest("GET", "/debts?direction=receivable", { cookie: user.cookie });
+  const response = await apiRequest("GET", "/debts", { cookie: user.cookie });
   this.lastResponse = response;
   assert.equal(
     response.status,

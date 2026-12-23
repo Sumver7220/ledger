@@ -1,10 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 
-// 被測伺服器：預設在 3100 啟動 `next dev`（LEDGER_TEST=1，連測試資料庫）。
+// 後端測試預設直接呼叫 API 函式（見 app.ts），不啟動伺服器。
+// LEDGER_TEST_HTTP=1 時才啟動 `next dev`，用來確認真的經過 HTTP 結果也相同；
 // 已有伺服器時設定 LEDGER_TEST_BASE_URL，就沿用不另外啟動。
 const PORT = Number(process.env.LEDGER_TEST_PORT ?? 3160);
 export const baseUrl = process.env.LEDGER_TEST_BASE_URL ?? `http://localhost:${PORT}`;
+
+export const usesHttpServer = process.env.LEDGER_TEST_HTTP === "1" || Boolean(process.env.LEDGER_TEST_BASE_URL);
 
 let server: ChildProcess | undefined;
 

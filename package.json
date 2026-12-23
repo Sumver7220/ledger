@@ -11,7 +11,9 @@
     "create-user": "tsx scripts/create-user.ts",
     "build:shortcut": "tsx scripts/shortcut/build-shortcut.ts",
     "check:specs": "node scripts/check-specs.mjs",
-    "test:backend": "npm run check:specs && node --import tsx scripts/with-test-database.ts -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
+    "test:backend": "npm run check:specs && node --import tsx scripts/with-test-database.ts --workers auto -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
+    "test:backend:http": "node --import tsx scripts/test-backend-http.ts",
+    "check:push": "node scripts/check-push.mjs",
     "test:backend:run": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
     "test:frontend": "node scripts/check-specs.mjs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
     "test:frontend:run": "bddgen && playwright test",
@@ -56,7 +58,8 @@
     "prisma": "7.10.1",
     "tsx": "4.23.15",
     "typescript": "^5",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "yaml": "2.9.1"
   },
   "engines": {
     "node": ">=24 <25"
