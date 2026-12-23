@@ -1,10 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DomainError } from "@/shared/domain/errors";
+import { prisma } from "@/shared/server/db/prisma";
 import { postingFor, type TripParty } from "@/features/trips/domain/trip-math";
 import { suggestedPaymentMethod } from "@/shared/domain/payment-methods";
 import { debtBalance } from "@/features/debts/domain/debt-balance";
-
-type Tx = Prisma.TransactionClient;
+import type { Tx } from "./access";
 
 /** 一本帳本在旅行裡的身分：建立者或已加入的同行的人。 */
 export type TripSide = {
@@ -130,4 +130,12 @@ export async function tripDebts(tx: Tx, tripId: string, ledgerIds?: string[]) {
     const { remainingAmount } = debtBalance(posting.debt.originalAmount, posting.debt.settlements, posting.debt.allocations);
     return [{ ledgerId: posting.ledgerId, debt: posting.debt, remainingAmount }];
   });
+}
+
+/** 由旅行管理的交易或往來：在旅行以外修改時回 TRIP_MANAGED。 */
+export async function assertNotTripManaged(target: { ledgerId: string; transactionId?: string; debtId?: string }) {
+  const id = target.transactionId ?? target.debtId;
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  const where = target.transactionId ? { transactionId: target.transactionId } : { debtId: target.debtId };
+  if (await prisma.tripPosting.findFirst({ where: { ...where, ledgerId: target.ledgerId }, select: { id: true } })) throw new DomainError("TRIP_MANAGED");
 }

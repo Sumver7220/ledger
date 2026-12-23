@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "@/shared/domain/errors";
 import { readJson, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
-import { deleteTrip, editTrip } from "@/features/trips/server/service";
+import { deleteTrip, editTrip } from "@/features/trips/server/trips";
 import { requireVersion } from "@/shared/server/http/version";
 
 const schema = z.object({

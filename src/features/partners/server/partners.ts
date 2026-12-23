@@ -4,7 +4,7 @@ import { generateInviteCode, normalizeInviteCode } from "@/shared/domain/invite-
 import { now } from "@/shared/server/clock";
 import { prisma } from "@/shared/server/db/prisma";
 import { ensureLedgerForUser } from "@/shared/server/access/ledger-context";
-import { detachTripsBetween } from "@/features/trips/server/service";
+import { detachTripsBetween } from "@/features/trips/server/members";
 import { findActivePair, findPartnerUserId } from "@/shared/server/access/partner-lookup";
 
 // 互相查看帳本：兩個帳號以配對邀請碼配對後，可以唯讀查看對方的帳本。

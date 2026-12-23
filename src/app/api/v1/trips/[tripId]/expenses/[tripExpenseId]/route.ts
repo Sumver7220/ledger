@@ -1,5 +1,5 @@
 import { parseExpense, readJson, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
-import { deleteExpense, editExpense } from "@/features/trips/server/service";
+import { deleteExpense, editExpense } from "@/features/trips/server/expenses";
 import { requireVersion } from "@/shared/server/http/version";
 
 export const PUT = withTrip(async (request, context, { params }: TripRouteContext) => {

@@ -4,7 +4,7 @@ import { requireVersion } from "@/shared/server/http/version";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { amountSchema } from "@/shared/server/http/schemas";
 import { deleteSettlement, editSettlement } from "@/features/debts/server/settlements";
-import { assertNotTripManaged } from "@/features/trips/server/service";
+import { assertNotTripManaged } from "@/features/trips/server/postings";
 
 type RouteContext = { params: Promise<{ debtId: string; settlementId: string }> };
 const schema = z.object({ amount: amountSchema.optional(), settledOn: z.iso.date().optional() }).refine((value) => Object.keys(value).length > 0);

@@ -1,5 +1,5 @@
 import { viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
-import { leaveTrip } from "@/features/trips/server/service";
+import { leaveTrip } from "@/features/trips/server/members";
 
 export const POST = withTrip(async (_request, context, { params }: TripRouteContext) => {
   const { tripId } = await params;

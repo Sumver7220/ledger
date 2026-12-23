@@ -15,7 +15,8 @@ import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import { getMonthlySpending } from "../../src/features/reports/server/monthly-spending";
 import { getOverview } from "../../src/features/reports/server/overview";
-import { daysInMonth, shiftMonth, spendingPeriods } from "../../src/features/reports/domain/spending-periods";
+import { addMonths } from "../../src/shared/domain/month";
+import { daysInMonth, spendingPeriods } from "../../src/features/reports/domain/spending-periods";
 import { SPENDING_MODES, type SpendingMode } from "../../src/features/reports/domain/monthly-spending";
 import type { Schemas } from "../../src/contracts";
 
@@ -28,7 +29,7 @@ const SCALES = [
 ] as const;
 type Scale = (typeof SCALES)[number];
 const isDisjoint = (scale: Scale) => "disjoint" in scale && scale.disjoint;
-const MONTHS = Array.from({ length: 12 }, (_, index) => shiftMonth("2025-12", index));
+const MONTHS = Array.from({ length: 12 }, (_, index) => addMonths("2025-12", index));
 const SELECTED = "2026-11";
 // 門檻（第 4 節，本機暖機後伺服器處理時間）：超過即停止回報，不在此放寬。
 // L-disjoint 是 L 規模的資料分布變體，套用 L 的門檻。
@@ -92,8 +93,8 @@ async function seedLedger(scale: Scale) {
   }
   // 每月退款：一半退上個月的消費（跨月），一半退同月；退款日為該月 25 日，每 7 筆有 1 筆 selfAmount＝0。
   for (const [position, month] of MONTHS.entries()) {
-    const sameMonth = await prisma.transaction.findMany({ where: { ledgerId, transactionDate: { gte: new Date(`${month}-01T00:00:00Z`), lt: new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`) } }, select: { id: true, transactionDate: true }, orderBy: { id: "asc" }, take: scale.refunds });
-    const previous = position === 0 ? [] : await prisma.transaction.findMany({ where: { ledgerId, transactionDate: { gte: new Date(`${shiftMonth(month, -1)}-01T00:00:00Z`), lt: new Date(`${month}-01T00:00:00Z`) } }, select: { id: true }, orderBy: { id: "desc" }, take: scale.refunds });
+    const sameMonth = await prisma.transaction.findMany({ where: { ledgerId, transactionDate: { gte: new Date(`${month}-01T00:00:00Z`), lt: new Date(`${addMonths(month, 1)}-01T00:00:00Z`) } }, select: { id: true, transactionDate: true }, orderBy: { id: "asc" }, take: scale.refunds });
+    const previous = position === 0 ? [] : await prisma.transaction.findMany({ where: { ledgerId, transactionDate: { gte: new Date(`${addMonths(month, -1)}-01T00:00:00Z`), lt: new Date(`${month}-01T00:00:00Z`) } }, select: { id: true }, orderBy: { id: "desc" }, take: scale.refunds });
     const targets = Array.from({ length: scale.refunds }, (_, index) => (index % 2 === 1 && previous[index] ? previous[index]! : sameMonth[index]!));
     await prisma.refund.createMany({ data: targets.map((target, index) => ({
       ledgerId, transactionId: target.id, amount: 10, selfAmount: index % 7 === 3 ? 0 : 10, createdVia: "web" as const,

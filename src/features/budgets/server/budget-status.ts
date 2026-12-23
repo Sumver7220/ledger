@@ -1,18 +1,12 @@
 import { prisma } from "@/shared/server/db/prisma";
-import { monthRange } from "@/shared/domain/month";
+import { addMonths, monthRange } from "@/shared/domain/month";
 import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/features/budgets/domain/budget-metrics";
 import { displayOrder } from "@/features/settings/server/settings";
-
-function previousMonth(month: string) {
-  const [year, number] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, number - 2, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 
 export async function getBudgetStatus(ledgerId: string, month: string) {
   const range = monthRange(month);
   if (!range) return null;
-  const previousRange = monthRange(previousMonth(month));
+  const previousRange = monthRange(addMonths(month, -1));
   if (!previousRange) return null;
   const [budget, previous, categories, transactions, refunds, installmentPeriods] = await Promise.all([
     prisma.monthlyBudget.findUnique({
@@ -82,4 +76,3 @@ export async function getBudgetStatus(ledgerId: string, month: string) {
   };
 }
 
-export { previousMonth };

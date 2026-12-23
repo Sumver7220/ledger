@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "@/shared/domain/errors";
 import { readJson, tripResponse, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
-import { settleTrip, unsettleTrip } from "@/features/trips/server/service";
+import { settleTrip, unsettleTrip } from "@/features/trips/server/settlement";
 
 const schema = z.object({ settledOn: z.iso.date() });
 

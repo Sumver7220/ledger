@@ -4,7 +4,7 @@ import { withLedger } from "@/shared/server/access/with-ledger";
 import { amountOrZeroSchema, amountSchema } from "@/shared/server/http/schemas";
 import { idempotentResponse } from "@/shared/server/idempotent-write";
 import { recordRefund } from "@/features/transactions/server/refunds";
-import { assertNotTripManaged } from "@/features/trips/server/service";
+import { assertNotTripManaged } from "@/features/trips/server/postings";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const schema = z.object({

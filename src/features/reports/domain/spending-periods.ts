@@ -1,6 +1,8 @@
 // N01 單月花費去向的期間規則（規格 3.4）。只處理 YYYY-MM／YYYY-MM-DD 字串，不依賴執行環境時區。
 // 「今天」由呼叫端以伺服器時鐘換算成台北日期後傳入（asOf），比較期間與未來日期都只以它為準。
 
+import { addMonths } from "@/shared/domain/month";
+
 export type MonthState = "past" | "current" | "future";
 export type ComparisonBasis = "full_month" | "month_to_date";
 
@@ -27,12 +29,6 @@ const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export const isMonth = (value: string) => MONTH_PATTERN.test(value);
 
-export function shiftMonth(month: string, offset: number): string {
-  const [year, value] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year!, value! - 1 + offset, 1));
-  return `${String(date.getUTCFullYear()).padStart(4, "0")}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
 /** 該月最後一天的日數（含閏年）。 */
 export function daysInMonth(month: string): number {
   const [year, value] = month.split("-").map(Number);
@@ -52,7 +48,7 @@ export function spendingPeriods(month: string, asOf: string): SpendingPeriods {
   const asOfMonth = asOf.slice(0, 7);
   const monthState: MonthState = month < asOfMonth ? "past" : month === asOfMonth ? "current" : "future";
   const monthPeriod = fullMonth(month);
-  const previousMonth = shiftMonth(month, -1);
+  const previousMonth = addMonths(month, -1);
   if (monthState === "future") return { month, asOf, monthState, monthPeriod, comparison: null };
   if (monthState === "past") {
     return { month, asOf, monthState, monthPeriod, comparison: { basis: "full_month", current: monthPeriod, previous: { month: previousMonth, ...fullMonth(previousMonth) } } };

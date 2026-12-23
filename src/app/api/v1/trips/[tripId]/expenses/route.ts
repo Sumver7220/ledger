@@ -1,5 +1,5 @@
 import { parseExpense, readJson, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
-import { recordExpense } from "@/features/trips/server/service";
+import { recordExpense } from "@/features/trips/server/expenses";
 
 export const POST = withTrip(async (request, context, { params }: TripRouteContext) => {
   const input = parseExpense(await readJson(request));

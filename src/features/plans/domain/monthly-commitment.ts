@@ -7,6 +7,7 @@
  * 固定支出還沒具體化的月份，依計畫目前的預計金額 × 該月扣款日數推算；指定日期只算已經挑好的日期，不推算。
  */
 import { monthSlots } from "./plan-schedule";
+import { addMonths } from "@/shared/domain/month";
 
 export type CommitmentPlan = {
   id: string;
@@ -57,12 +58,6 @@ export type CommitmentForecastMonth = {
 
 export const FORECAST_MONTHS = 6;
 
-export function shiftMonth(month: string, count: number) {
-  const [year, number] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, number - 1 + count, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
 const inPlanRange = (plan: CommitmentPlan, month: string) => plan.startMonth <= month && (!plan.endMonth || month <= plan.endMonth);
 const postedAmount = (period: CommitmentPeriod) => period.transactionAmount ?? period.plannedAmount;
 
@@ -102,7 +97,7 @@ export function monthlyCommitment(plans: CommitmentPlan[], periods: CommitmentPe
 
 /** 最後一期落在上個月、這個月起不用再付的分期。 */
 function finishedInstallments(plans: CommitmentPlan[], periods: CommitmentPeriod[], month: string) {
-  const previous = shiftMonth(month, -1);
+  const previous = addMonths(month, -1);
   return plans.flatMap((plan) => {
     if (plan.kind !== "installment" || plan.totalPeriods === null) return [];
     const last = periods.find((item) => item.planId === plan.id && item.sequence === plan.totalPeriods);
@@ -112,10 +107,10 @@ function finishedInstallments(plans: CommitmentPlan[], periods: CommitmentPeriod
   });
 }
 
-/** 期資料至少要涵蓋 shiftMonth(month, -1) 到 shiftMonth(month, FORECAST_MONTHS - 1)。 */
+/** 期資料至少要涵蓋 addMonths(month, -1) 到 addMonths(month, FORECAST_MONTHS - 1)。 */
 export function commitmentForecast(plans: CommitmentPlan[], periods: CommitmentPeriod[], month: string): CommitmentForecastMonth[] {
   return Array.from({ length: FORECAST_MONTHS }, (_, index) => {
-    const target = shiftMonth(month, index);
+    const target = addMonths(month, index);
     const { fixed, installment } = monthBreakdown(plans, periods, target);
     return { month: target, total: fixed + installment, fixed, installment, finishedInstallments: finishedInstallments(plans, periods, target) };
   });

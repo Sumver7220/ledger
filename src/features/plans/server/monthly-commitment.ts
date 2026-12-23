@@ -1,6 +1,7 @@
+import { addMonths } from "@/shared/domain/month";
 import { prisma } from "@/shared/server/db/prisma";
 import { monthDate } from "./fixed-plans";
-import { commitmentForecast, FORECAST_MONTHS, monthlyCommitment, shiftMonth, type CommitmentPeriod, type CommitmentPlan } from "@/features/plans/domain/monthly-commitment";
+import { commitmentForecast, FORECAST_MONTHS, monthlyCommitment, type CommitmentPeriod, type CommitmentPlan } from "@/features/plans/domain/monthly-commitment";
 
 const toMonth = (date: Date) => date.toISOString().slice(0, 7);
 
@@ -27,6 +28,6 @@ export async function getMonthlyCommitment(ledgerId: string, month: string) {
 /** 所選月份的每月固定要付與起算 6 個月的預估（固定與分期看板用）。 */
 export async function getCommitmentWithForecast(ledgerId: string, month: string) {
   // 往前多讀一個月，才判斷得出哪個分期在所選月份前一個月付完。
-  const { plans, periods } = await loadCommitmentInputs(ledgerId, shiftMonth(month, -1), shiftMonth(month, FORECAST_MONTHS - 1));
+  const { plans, periods } = await loadCommitmentInputs(ledgerId, addMonths(month, -1), addMonths(month, FORECAST_MONTHS - 1));
   return { commitment: monthlyCommitment(plans, periods, month), forecast: commitmentForecast(plans, periods, month) };
 }

@@ -22,6 +22,7 @@ import { MonthSwitcher } from "@/shared/ui/month-switcher";
 import { CategoryTile } from "@/shared/ui/category-tile";
 import { InfoTip } from "@/shared/ui/info-tip";
 import { EXPENSE_BASIS, InvalidPeriodNotice, MonthlySpendingView, useMonthlySpending } from "./monthly-spending-view";
+import { addMonths } from "@/shared/domain/month";
 
 type Analysis = Schemas["Analysis"];
 type MonthRow = Analysis["monthly"][number];
@@ -31,11 +32,6 @@ type Range = MonthRange;
 
 const PRESETS = [3, 6, 12] as const;
 const monthWord = (month: string) => `${Number(month.slice(5))} 月`;
-const shiftMonth = (month: string, delta: number) => {
-  const [year, value] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year!, value! - 1 + delta, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-};
 const monthCount = (from: string, to: string) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5)) + 1;
 const lastDay = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
 /** 結餘帶正負號，不只靠顏色。 */
@@ -226,7 +222,7 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
           if (value === "custom") { setCustomOpen(true); return; }
           setCustomOpen(false);
           const count = Number(value);
-          choose({ from: shiftMonth(thisMonth, 1 - count), to: thisMonth });
+          choose({ from: addMonths(thisMonth, 1 - count), to: thisMonth });
         }}>
           {PRESETS.map((count) => <Chip key={count} value={String(count)} type="radio" classNames={{ root: "analysis-chip-root", label: "analysis-chip", iconWrapper: "analysis-chip-check" }}>{count} 個月</Chip>)}
           <Chip value="custom" type="radio" classNames={{ root: "analysis-chip-root", label: "analysis-chip", iconWrapper: "analysis-chip-check" }}><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />自訂</Chip>

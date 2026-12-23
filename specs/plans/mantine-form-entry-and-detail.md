@@ -6,9 +6,9 @@
 
 | 表單 | 檔案 | 現況 |
 |---|---|---|
-| 記一筆（支出、收入、借款、代墊） | `src/components/mobile-sheets.tsx` 的 `EntrySheet` | `FormData` 讀值；金額錯誤自製；項目、對象靠瀏覽器 `required` |
-| 對象欄位 | `src/components/counterparty-field.tsx` | 自己管文字，用兩個隱藏欄位把結果交給 `FormData`；**只有記一筆在用** |
-| 修改明細（項目、商家、金額、日期、分類、付款、備註） | `src/app/(ledger)/records/[id]/page.tsx` | `draft` 狀態；每次修改都寫入 sessionStorage |
+| 記一筆（支出、收入、借款、代墊） | `src/features/transactions/ui/mobile-sheets.tsx` 的 `EntrySheet` | `FormData` 讀值；金額錯誤自製；項目、對象靠瀏覽器 `required` |
+| 對象欄位 | `src/features/debts/ui/counterparty-field.tsx` | 自己管文字，用兩個隱藏欄位把結果交給 `FormData`；**只有記一筆在用** |
+| 修改明細（項目、商家、金額、日期、分類、付款、備註） | `src/features/transactions/ui/detail/transaction-detail.tsx` | `draft` 狀態；每次修改都寫入 sessionStorage |
 | 修改分攤 | 同上 | `selfShare`、`shareAmounts` 狀態 |
 | 記退款／修改退款 | 同上 | `refundAmount`、`refundSelfAmount`、`refundShares` 狀態 |
 

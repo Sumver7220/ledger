@@ -4,7 +4,7 @@ import { withLedger } from "@/shared/server/access/with-ledger";
 import { amountSchema } from "@/shared/server/http/schemas";
 import { idempotentResponse } from "@/shared/server/idempotent-write";
 import { recordSettlement } from "@/features/debts/server/settlements";
-import { assertNotTripManaged } from "@/features/trips/server/service";
+import { assertNotTripManaged } from "@/features/trips/server/postings";
 
 const schema = z.object({ amount: amountSchema, settledOn: z.iso.date() });
 

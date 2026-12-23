@@ -1,6 +1,21 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { DomainError } from "@/shared/domain/errors";
 import { prisma } from "@/shared/server/db/prisma";
 import { sameNameIndexes } from "@/features/debts/domain/same-name-index";
 import { debtBoard } from "./debt-board";
+
+/** 選現有的對象，或用新名字建立一位。 */
+export type CounterpartyInput = { counterpartyId: string } | { newName: string };
+
+export async function resolveCounterparty(tx: Prisma.TransactionClient, ledgerId: string, input: CounterpartyInput) {
+  if ("counterpartyId" in input) {
+    const found = await tx.counterparty.findFirst({ where: { id: input.counterpartyId, ledgerId } });
+    if (!found) throw new DomainError("COUNTERPARTY_NOT_FOUND");
+    return found.id;
+  }
+  const [timestamp] = await tx.$queryRaw<{ created_at: Date }[]>`SELECT clock_timestamp() AS created_at`;
+  return (await tx.counterparty.create({ data: { ledgerId, name: input.newName, createdAt: timestamp.created_at } })).id;
+}
 
 /** 所有往來對象與各自還沒結清的金額，依名稱排列；同名的再依加入順序。 */
 export async function listCounterparties(ledgerId: string) {

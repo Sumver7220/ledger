@@ -6,7 +6,10 @@ import { withLedger } from "@/shared/server/access/with-ledger";
 import { writeOnce, idempotentResponse } from "@/shared/server/idempotent-write";
 import { prisma } from "@/shared/server/db/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { getTripView, type ExpenseInput, type ExchangeInput, type TripViewer } from "./service";
+import { getTripView } from "./trip-view";
+import type { ExpenseInput } from "./expenses";
+import type { ExchangeInput } from "./exchanges";
+import type { TripViewer } from "./access";
 
 export type TripRouteContext = { params: Promise<{ tripId: string; tripExchangeId?: string; tripExpenseId?: string }> };
 

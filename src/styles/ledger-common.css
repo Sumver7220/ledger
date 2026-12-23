@@ -1,4 +1,5 @@
-@layer legacy {
+/* 共用樣式：重設、導覽、頁面標題、紀錄列、預算與記帳表單。放在 layer 裡，其他樣式檔與 Mantine 都能蓋過它。 */
+@layer common {
 
 *,
 *::before,

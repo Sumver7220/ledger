@@ -5,12 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { ActionIcon, Button, Popover, UnstyledButton } from "@mantine/core";
 import { MonthPicker } from "@mantine/dates";
 import { formatLedgerMonth } from "./ledger-month";
-
-export function shiftMonth(month: string, amount: number) {
-  const [year, number] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, number - 1 + amount, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
+import { addMonths } from "@/shared/domain/month";
 
 /**
  * 總覽、所有紀錄、月預算、固定與分期共用的月份切換：‹ 月份 ›，中間點開可直接挑月份。
@@ -31,7 +26,7 @@ export function MonthSwitcher({ value, onChange, currentMonth, label, emptyLabel
   return <div className="month-picker">
     {value !== currentMonth && <Button variant="subtle" color="ledger" className="month-picker-return" onClick={() => pick(currentMonth)}>回到本月</Button>}
     <div className="month-switcher" role="group" aria-label="切換月份">
-      <ActionIcon variant="subtle" color="gray" aria-label="上一個月" disabled={!value} onClick={() => value && pick(shiftMonth(value, -1))}><ChevronLeft size={18} strokeWidth={1.8} /></ActionIcon>
+      <ActionIcon variant="subtle" color="gray" aria-label="上一個月" disabled={!value} onClick={() => value && pick(addMonths(value, -1))}><ChevronLeft size={18} strokeWidth={1.8} /></ActionIcon>
       <Popover opened={open} onChange={setOpen} position="bottom" shadow="md" withinPortal trapFocus returnFocus>
         <Popover.Target>
           <UnstyledButton className="month-switcher-label" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((state) => !state)}>
@@ -44,7 +39,7 @@ export function MonthSwitcher({ value, onChange, currentMonth, label, emptyLabel
           {allowEmpty && value && <Button variant="subtle" color="gray" fullWidth mt={8} onClick={() => pick(null)}>{emptyLabel}</Button>}
         </Popover.Dropdown>
       </Popover>
-      <ActionIcon variant="subtle" color="gray" aria-label="下一個月" disabled={!value} onClick={() => value && pick(shiftMonth(value, 1))}><ChevronRight size={18} strokeWidth={1.8} /></ActionIcon>
+      <ActionIcon variant="subtle" color="gray" aria-label="下一個月" disabled={!value} onClick={() => value && pick(addMonths(value, 1))}><ChevronRight size={18} strokeWidth={1.8} /></ActionIcon>
     </div>
   </div>;
 }

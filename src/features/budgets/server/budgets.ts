@@ -1,6 +1,5 @@
 import { prisma } from "@/shared/server/db/prisma";
-import { monthRange } from "@/shared/domain/month";
-import { previousMonth } from "./budget-status";
+import { addMonths, monthRange } from "@/shared/domain/month";
 import { DomainError } from "@/shared/domain/errors";
 
 export type SaveMonthlyBudgetInput = {
@@ -69,7 +68,7 @@ export async function saveMonthlyBudget(
 
 export async function copyPreviousBudget(ledgerId: string, month: string) {
   const targetRange = monthRange(month);
-  const previous = previousMonth(month);
+  const previous = addMonths(month, -1);
   const sourceRange = monthRange(previous);
   if (!targetRange || !sourceRange) {
     return { error: { code: "MONTH_INVALID", status: 422, message: "月份不正確" } } as const;
