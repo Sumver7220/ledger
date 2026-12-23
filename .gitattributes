@@ -1,2 +1,4 @@
 # Git hook 由 sh 執行，換行一定要是 LF。
 .githooks/* text eol=lf
+# 產生的型別檔要和產生器輸出完全相同，推送檢查才不會因為換行誤判。
+src/contracts/api.ts text eol=lf
