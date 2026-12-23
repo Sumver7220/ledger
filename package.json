@@ -13,7 +13,7 @@
     "check:specs": "node scripts/check-specs.mjs",
     "test:backend": "npm run check:specs && node --import tsx scripts/with-test-database.ts -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
     "test:backend:run": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
-    "test:frontend": "npm run check:specs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
+    "test:frontend": "node scripts/check-specs.mjs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
     "test:frontend:run": "bddgen && playwright test",
     "test:unit": "node scripts/run-vitest.mjs run",
     "test:verification": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config playwright.verification.config.ts",
