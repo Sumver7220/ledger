@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ledgerTotals } from "../../src/domain/ledger-totals";
+import { ledgerTotals } from "../../src/features/reports/domain/ledger-totals";
 
 describe("ledgerTotals", () => {
   it("十月支出 250、收入 30,000", () => {

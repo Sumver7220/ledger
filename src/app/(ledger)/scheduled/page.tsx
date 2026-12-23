@@ -1,4 +1,4 @@
-import { FixedPlanWorkspace } from "@/components/plans/fixed-plan-workspace";
+import { FixedPlanWorkspace } from "@/features/plans/ui/fixed-plan-workspace";
 
 export default function Page() {
   return <FixedPlanWorkspace />;

@@ -1,8 +1,8 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { DomainError } from "@/domain/errors";
+import { DomainError } from "@/shared/domain/errors";
 import { postingFor, type TripParty } from "@/features/trips/domain/trip-math";
-import { suggestedPaymentMethod } from "@/lib/payment-methods";
-import { debtBalance } from "@/domain/debt-balance";
+import { suggestedPaymentMethod } from "@/shared/domain/payment-methods";
+import { debtBalance } from "@/features/debts/domain/debt-balance";
 
 type Tx = Prisma.TransactionClient;
 

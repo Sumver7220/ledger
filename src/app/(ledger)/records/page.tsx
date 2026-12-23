@@ -1,6 +1,6 @@
-import { RecordsWorkspace } from "@/components/records-workspace";
-import { parseRecordsChannel } from "@/lib/entry-channel";
-import { parseAnalysisReturn } from "@/lib/detail-return";
+import { RecordsWorkspace } from "@/features/reports/ui/records-workspace";
+import { parseRecordsChannel } from "@/shared/ui/entry-channel";
+import { parseAnalysisReturn } from "@/shared/ui/detail-return";
 
 export const instant = false;
 

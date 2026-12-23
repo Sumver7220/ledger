@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { assertNotTripManaged } from "@/features/trips/server/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
-import { toTransactionSummary } from "@/server/transaction-view";
-import { updateSplitPayment } from "@/server/services/split-payments";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/shared/server/http/schemas";
+import { toTransactionSummary } from "@/features/transactions/server/transaction-view";
+import { updateSplitPayment } from "@/features/transactions/server/split-payments";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const counterparty = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);

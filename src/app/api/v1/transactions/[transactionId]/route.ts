@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { assertNotTripManaged } from "@/features/trips/server/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
-import { deleteTransaction, updateTransaction } from "@/server/services/transactions";
-import { readTransactionDetail } from "@/server/transaction-detail";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
+import { deleteTransaction, updateTransaction } from "@/features/transactions/server/transactions";
+import { readTransactionDetail } from "@/features/transactions/server/transaction-detail";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const editSchema = z.object({

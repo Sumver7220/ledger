@@ -1,8 +1,8 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { dataImportResponse } from "@/server/data-imports";
-import { PrototypeContent, prototypeChoiceError } from "@/server/prototype-imports";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { dataImportResponse } from "@/features/data-transfer/server/data-imports";
+import { PrototypeContent, prototypeChoiceError } from "@/features/data-transfer/server/prototype-imports";
 
 export const PUT = withLedger(async (request, ledgerContext, context: RouteContext<"/api/v1/data-imports/[importId]/choices">) => {
   const { importId } = await context.params;

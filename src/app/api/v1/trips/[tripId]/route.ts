@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DomainError } from "@/domain/errors";
+import { DomainError } from "@/shared/domain/errors";
 import { preconditionRequired, readJson, readVersion, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
 import { deleteTrip, editTrip } from "@/features/trips/server/service";
 

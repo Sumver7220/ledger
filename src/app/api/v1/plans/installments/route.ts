@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
-import { dueDate, monthDate, planInclude, planSummary } from "@/server/fixed-plans";
-import { prisma } from "@/server/db/prisma";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
+import { dueDate, monthDate, planInclude, planSummary } from "@/features/plans/server/fixed-plans";
+import { prisma } from "@/shared/server/db/prisma";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
-import { distributeInstallmentAmount, isCarriedOverPeriod } from "@/domain/installment-financials";
+import { distributeInstallmentAmount, isCarriedOverPeriod } from "@/features/plans/domain/installment-financials";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(80), totalAmount: amountSchema,

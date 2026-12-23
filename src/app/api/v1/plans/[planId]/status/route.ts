@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiMonth } from "@/server/clock";
-import { monthDate, planInclude, planSummary } from "@/server/fixed-plans";
-import { prisma } from "@/server/db/prisma";
-import { DomainError } from "@/domain/errors";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { currentTaipeiMonth } from "@/shared/server/clock";
+import { monthDate, planInclude, planSummary } from "@/features/plans/server/fixed-plans";
+import { prisma } from "@/shared/server/db/prisma";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ planId: string }> };
 const schema = z.object({ targetStatus: z.enum(["active", "paused", "ended"]), effectiveMonth: z.string().optional() });

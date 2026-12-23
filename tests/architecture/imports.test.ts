@@ -4,8 +4,6 @@ import { describe, expect, it } from "vitest";
 
 // ARCHITECTURE.md 的規範 1–5。新增例外之前，先看是不是檔案放錯位置。
 
-/** 還沒搬到 features/ 或 shared/ 的舊資料夾；只能變少。 */
-const LEGACY_FOLDERS = ["components", "domain", "lib", "server"];
 /** 還直接操作資料庫的 API；只能變少。 */
 const ROUTES_USING_DATABASE: string[] = [
   "src/app/api/v1/analysis/route.ts",
@@ -71,7 +69,7 @@ const importsOf = new Map(files.map((file) => [
 ]));
 const imports = [...importsOf].flatMap(([from, targets]) => targets.map((to) => ({ from, to })));
 
-/** 檔案屬於哪個功能（或 app、shared）與哪一層；舊資料夾與產生檔是 null。 */
+/** 檔案屬於哪個功能（或 app、shared）與哪一層；樣式與產生檔是 null。 */
 function placeOf(file: string) {
   const [, area, second, third] = file.split("/");
   if (area === "app") return { owner: "app", layer: "app" };
@@ -106,7 +104,7 @@ function cycles(graph: Map<string, string[]>) {
 describe("專案架構（ARCHITECTURE.md）", () => {
   it("檔案都放在規定的資料夾", () => {
     const folders = readdirSync("src").filter((name) => statSync(`src/${name}`).isDirectory());
-    expect(folders.filter((name) => !FOLDERS.includes(name))).toEqual(LEGACY_FOLDERS);
+    expect(folders.filter((name) => !FOLDERS.includes(name))).toEqual([]);
     const misplaced = files.filter((file) => {
       const place = placeOf(file);
       return place && place.owner !== "app" && !LAYERS.includes(place.layer);

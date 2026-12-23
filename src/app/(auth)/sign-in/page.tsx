@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/server/auth/auth";
-import { SignInForm } from "./sign-in-form";
+import { auth } from "@/shared/server/access/auth";
+import { SignInForm } from "@/features/auth/ui/sign-in-form";
 
 export const instant = false;
 

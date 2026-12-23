@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { periodSummary, planInclude, planPeriodEligibilityError, planSummary } from "@/server/fixed-plans";
-import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { adjustedLastPeriodAmount } from "@/domain/installment-financials";
-import { DomainError } from "@/domain/errors";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { periodSummary, planInclude, planPeriodEligibilityError, planSummary } from "@/features/plans/server/fixed-plans";
+import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
+import { adjustedLastPeriodAmount } from "@/features/plans/domain/installment-financials";
+import { DomainError } from "@/shared/domain/errors";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
 
 type RouteContext = { params: Promise<{ planId: string; sequence: string }> };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarAmount } from "../../src/lib/format";
+import { calendarAmount } from "../../src/shared/ui/format";
 
 describe("calendarAmount", () => {
   it("一萬以下用千分位", () => {

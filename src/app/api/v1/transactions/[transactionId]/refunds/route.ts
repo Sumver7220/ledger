@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { assertNotTripManaged } from "@/features/trips/server/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
-import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
-import { refundableTotal, remainingRefundable } from "@/domain/refund-balance";
-import { planRefundAllocations } from "@/domain/refund-allocation-plan";
-import { DomainError } from "@/domain/errors";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/shared/server/http/schemas";
+import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
+import { ledgerSameNameIndexes } from "@/features/debts/server/same-name-indexes";
+import { refundableTotal, remainingRefundable } from "@/features/transactions/domain/refund-balance";
+import { planRefundAllocations } from "@/features/transactions/domain/refund-allocation-plan";
+import { DomainError } from "@/shared/domain/errors";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };

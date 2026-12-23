@@ -1,5 +1,5 @@
-import { armWriteFault, clearWriteFault, isWriteFaultArmed } from "@/server/fault-injection";
-import { testOnly } from "@/server/test-support";
+import { armWriteFault, clearWriteFault, isWriteFaultArmed } from "@/shared/server/fault-injection";
+import { testOnly } from "@/shared/server/test-support";
 
 export const GET = testOnly(() => Response.json({ armed: isWriteFaultArmed() }));
 

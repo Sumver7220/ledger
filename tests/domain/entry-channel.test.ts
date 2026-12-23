@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { channelLabel, formatRecordedAt, parseRecordsChannel } from "../../src/lib/entry-channel";
+import { channelLabel, formatRecordedAt, parseRecordsChannel } from "../../src/shared/ui/entry-channel";
 
 describe("記帳來源名稱", () => {
   it("每種 channel 都有畫面名稱", () => {

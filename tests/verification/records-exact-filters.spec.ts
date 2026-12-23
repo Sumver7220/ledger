@@ -6,9 +6,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus, platform, release, totalmem } from "node:os";
 import { gzipSync } from "node:zlib";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
-import { searchRecords } from "../../src/server/records-search";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
+import { searchRecords } from "../../src/features/reports/server/records-search";
 import type { Schemas } from "../../src/contracts";
 
 type Records = Schemas["RecordsPage"];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../src/contracts";
-import { detailsChanges, draftAmountCheck, hasUnsavedDetails, readTransactionDraft, sharesChanged, transactionDraftKey, withAmountInput, type DetailsDraft } from "../../src/lib/transaction-draft";
+import { detailsChanges, draftAmountCheck, hasUnsavedDetails, readTransactionDraft, sharesChanged, transactionDraftKey, withAmountInput, type DetailsDraft } from "../../src/features/transactions/ui/detail/transaction-draft";
 
 const transaction = {
   kind: "expense", version: 4, amount: 120, title: "午餐", transactionDate: "2026-11-08",

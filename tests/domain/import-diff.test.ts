@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importDifferences } from "../../src/domain/import-diff";
+import { importDifferences } from "../../src/features/data-transfer/domain/import-diff";
 
 describe("importDifferences", () => {
   it("筆數與金額都相同時沒有差異", () => {

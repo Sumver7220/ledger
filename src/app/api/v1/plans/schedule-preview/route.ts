@@ -1,8 +1,8 @@
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiMonth } from "@/server/clock";
-import { previewPlanSchedule } from "@/server/fixed-plans";
-import { normalizeDays, validDay } from "@/domain/plan-schedule";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { currentTaipeiMonth } from "@/shared/server/clock";
+import { previewPlanSchedule } from "@/features/plans/server/fixed-plans";
+import { normalizeDays, validDay } from "@/features/plans/domain/plan-schedule";
 
 export const GET = withLedger(async (request) => {
   const url = new URL(request.url);

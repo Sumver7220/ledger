@@ -1,12 +1,12 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { dataImportResponse } from "@/server/data-imports";
-import { BACKUP_ARRAY_BY_TABLE, BACKUP_DELETE_ORDER, BACKUP_INSERT_ORDER } from "@/server/backup-data";
-import { importPrototype } from "@/server/prototype-imports";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
-import { importDifferences } from "@/domain/import-diff";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { dataImportResponse } from "@/features/data-transfer/server/data-imports";
+import { BACKUP_ARRAY_BY_TABLE, BACKUP_DELETE_ORDER, BACKUP_INSERT_ORDER } from "@/features/data-transfer/server/backup-data";
+import { importPrototype } from "@/features/data-transfer/server/prototype-imports";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
+import { importDifferences } from "@/features/data-transfer/domain/import-diff";
 import type { Prisma } from "@/generated/prisma/client";
-import { orderedPaymentMethods } from "@/domain/display-order";
+import { orderedPaymentMethods } from "@/shared/domain/display-order";
 
 // 拒絕時要讓交易回滾，也不能留下收據，所以用例外帶出回應。
 class ImportRejected extends Error {

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { detectStatementMapping, makeStatementRows, parseStatementCsv, readStatementImport, type StatementColumnMapping } from "@/server/statement-imports";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { detectStatementMapping, makeStatementRows, parseStatementCsv, readStatementImport, type StatementColumnMapping } from "@/features/statements/server/statement-imports";
 
 export const GET = withLedger(async (request, context) => {
   const paymentSourceId = new URL(request.url).searchParams.get("paymentSourceId") ?? undefined;

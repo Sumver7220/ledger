@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DomainError } from "@/domain/errors";
+import { DomainError } from "@/shared/domain/errors";
 import { counterpartySchema, readJson, tripWrite, viewerOf, withTrip } from "@/features/trips/server/http";
 import { createTrip, listTrips } from "@/features/trips/server/service";
 

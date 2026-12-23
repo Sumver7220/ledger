@@ -1,8 +1,8 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { readStatementImport } from "@/server/statement-imports";
-import { DomainError } from "@/domain/errors";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { readStatementImport } from "@/features/statements/server/statement-imports";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ batchId: string }> };
 export const GET = withLedger(async (request, context, { params }: RouteContext) => {

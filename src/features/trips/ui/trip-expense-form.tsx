@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Button, NativeSelect, SegmentedControl, TextInput, Textarea } from "@mantine/core";
 import { Lock, Trash2 } from "lucide-react";
-import { CategoryTile } from "@/components/category-tile";
-import { ntd, taipeiToday } from "@/lib/format";
-import { api, failureText } from "@/lib/api";
-import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
+import { CategoryTile } from "@/shared/ui/category-tile";
+import { ntd, taipeiToday } from "@/shared/ui/format";
+import { api, failureText } from "@/shared/ui/api";
+import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/shared/ui/idempotency-key";
 import { cashPreview, partyName, sharesOf, TRIP_CATEGORIES, TRIP_METHODS, type Trip, type TripCategory, type TripExpense, type TripMethod, type TripParty, type TripSplit } from "./trip-format";
 
 

@@ -1,7 +1,7 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { lockConfirmedStatementRow } from "@/server/statement-imports";
-import { DomainError } from "@/domain/errors";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { lockConfirmedStatementRow } from "@/features/statements/server/statement-imports";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ batchId: string; rowId: string }> };
 

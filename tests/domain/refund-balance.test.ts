@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { refundMonth, refundableTotal, remainingRefundable } from "../../src/domain/refund-balance";
+import { refundMonth, refundableTotal, remainingRefundable } from "../../src/features/transactions/domain/refund-balance";
 
 describe("refundableTotal", () => {
   it("一般支出以交易金額為上限", () => {

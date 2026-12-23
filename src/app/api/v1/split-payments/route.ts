@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema, amountSchema, paymentMethodSchema } from "@/server/http/schemas";
-import { prisma } from "@/server/db/prisma";
-import { idempotentResponse } from "@/server/idempotent-write";
-import { createSplitPayment } from "@/server/services/split-payments";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema, amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
+import { prisma } from "@/shared/server/db/prisma";
+import { idempotentResponse } from "@/shared/server/idempotent-write";
+import { createSplitPayment } from "@/features/transactions/server/split-payments";
 
 const counterparty = z.union([
   z.object({ counterpartyId: z.string().uuid() }).strict(),

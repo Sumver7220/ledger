@@ -1,8 +1,8 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { planInclude, planSummary } from "@/server/fixed-plans";
-import { DomainError } from "@/domain/errors";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { planInclude, planSummary } from "@/features/plans/server/fixed-plans";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ planId: string }> };
 export const GET = withLedger(async (request, context, { params }: RouteContext) => {

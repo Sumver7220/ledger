@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameNameIndexes } from "../../src/domain/same-name-index";
+import { sameNameIndexes } from "../../src/features/debts/domain/same-name-index";
 
 describe("sameNameIndexes", () => {
   it("同名對象依建立順序編號", () => {

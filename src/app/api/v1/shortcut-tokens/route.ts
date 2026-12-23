@@ -1,6 +1,6 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { createShortcutToken, listShortcutTokens, publicOrigin } from "@/server/shortcut-tokens";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { createShortcutToken, listShortcutTokens, publicOrigin } from "@/features/shortcut/server/shortcut-tokens";
 
 // 設定碼屬於帳號；沿用 withLedger 只是為了共用登入檢查。
 export const GET = withLedger(async (_request, { user }) => Response.json({

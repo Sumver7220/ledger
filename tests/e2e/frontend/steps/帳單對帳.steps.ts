@@ -8,7 +8,7 @@ import { Given, Then, When } from "../support/fixtures";
 import { buildCsv } from "../../shared/files/csv";
 import { writeTempFile } from "../../shared/files/temp";
 import { ReconcilePage } from "../pages";
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/shared/ui/format";
 import { selectMantineOption } from "../support/mantine-controls";
 import { categoryFromPath, categoryIdOf } from "../support/categories";
 import { settle } from "../support/wait";

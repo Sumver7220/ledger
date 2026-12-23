@@ -1,4 +1,4 @@
-import { DebtWorkspace } from "@/components/debt-workspace";
+import { DebtWorkspace } from "@/features/debts/ui/debt-workspace";
 
 export const instant = false;
 

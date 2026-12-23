@@ -11,12 +11,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus, platform, release, totalmem } from "node:os";
 import { gzipSync } from "node:zlib";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
-import { getMonthlySpending } from "../../src/server/monthly-spending";
-import { getOverview } from "../../src/server/overview";
-import { daysInMonth, shiftMonth, spendingPeriods } from "../../src/domain/spending-periods";
-import { SPENDING_MODES, type SpendingMode } from "../../src/domain/monthly-spending";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
+import { getMonthlySpending } from "../../src/features/reports/server/monthly-spending";
+import { getOverview } from "../../src/features/reports/server/overview";
+import { daysInMonth, shiftMonth, spendingPeriods } from "../../src/features/reports/domain/spending-periods";
+import { SPENDING_MODES, type SpendingMode } from "../../src/features/reports/domain/monthly-spending";
 import type { Schemas } from "../../src/contracts";
 
 type Spending = Schemas["MonthlySpending"];

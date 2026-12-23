@@ -3,7 +3,7 @@ import {
   adjustedLastPeriodAmount,
   distributeInstallmentAmount,
   isCarriedOverPeriod,
-} from "../../src/domain/installment-financials";
+} from "../../src/features/plans/domain/installment-financials";
 
 describe("distributeInstallmentAmount", () => {
   it("均分尾差放在最後一期：10,000 分 3 期", () => {

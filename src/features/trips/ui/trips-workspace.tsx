@@ -6,12 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Modal, NativeSelect, TextInput } from "@mantine/core";
 import { Plane } from "lucide-react";
 import type { Schemas } from "@/contracts";
-import { api, failureText } from "@/lib/api";
-import { LedgerEmpty } from "@/components/ledger-empty";
-import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
-import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
-import { ntd, taipeiToday } from "@/lib/format";
-import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
+import { api, failureText } from "@/shared/ui/api";
+import { LedgerEmpty } from "@/shared/ui/ledger-empty";
+import { CounterpartyField, useCounterparties } from "@/features/debts/ui/counterparty-field";
+import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/features/debts/ui/counterparty-choice";
+import { ntd, taipeiToday } from "@/shared/ui/format";
+import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/shared/ui/idempotency-key";
 import { CURRENCIES, monthDay } from "./trip-format";
 import { InvitationPanel } from "./invitation-panel";
 

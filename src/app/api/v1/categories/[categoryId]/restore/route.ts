@@ -1,7 +1,7 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { toCategoryView } from "@/server/services/settings";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { toCategoryView } from "@/features/settings/server/settings";
 
 type RouteContext = { params: Promise<{ categoryId: string }> };
 

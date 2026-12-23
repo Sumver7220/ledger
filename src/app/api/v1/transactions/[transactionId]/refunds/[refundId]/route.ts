@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
-import { prisma } from "@/server/db/prisma";
-import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
-import { refundableTotal, remainingRefundable } from "@/domain/refund-balance";
-import { planRefundAllocations } from "@/domain/refund-allocation-plan";
-import { DomainError } from "@/domain/errors";
-import { deleteRefund, removeAllocationDebts } from "@/server/refund-removal";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/shared/server/http/schemas";
+import { prisma } from "@/shared/server/db/prisma";
+import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
+import { ledgerSameNameIndexes } from "@/features/debts/server/same-name-indexes";
+import { refundableTotal, remainingRefundable } from "@/features/transactions/domain/refund-balance";
+import { planRefundAllocations } from "@/features/transactions/domain/refund-allocation-plan";
+import { DomainError } from "@/shared/domain/errors";
+import { deleteRefund, removeAllocationDebts } from "@/features/transactions/server/refund-removal";
 
 type RouteContext = { params: Promise<{ transactionId: string; refundId: string }> };
 const schema = z.object({ refundDate: z.iso.date(), amount: amountSchema, selfAmount: amountOrZeroSchema.optional(), allocations: z.array(z.object({ debtId: z.string().uuid(), amount: amountSchema })).optional() });

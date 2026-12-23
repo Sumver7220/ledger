@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisHref, parseAnalysisParams, settleForMonthState, type AnalysisState } from "../../src/lib/analysis-url";
+import { analysisHref, parseAnalysisParams, settleForMonthState, type AnalysisState } from "../../src/features/reports/ui/analysis-url";
 
 const parse = (query: string) => parseAnalysisParams(new URLSearchParams(query));
 const normalized = (query: string) => analysisHref(parse(query));

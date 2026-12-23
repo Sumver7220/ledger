@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { amountSchema } from "@/server/http/schemas";
-import { DomainError } from "@/domain/errors";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { DomainError } from "@/shared/domain/errors";
 import { parseForeignCents, TRIP_CATEGORIES } from "@/features/trips/domain/trip-math";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { writeOnce, idempotentResponse } from "@/server/idempotent-write";
-import { prisma } from "@/server/db/prisma";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { writeOnce, idempotentResponse } from "@/shared/server/idempotent-write";
+import { prisma } from "@/shared/server/db/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { getTripView, type ExpenseInput, type ExchangeInput, type TripViewer } from "./service";
 

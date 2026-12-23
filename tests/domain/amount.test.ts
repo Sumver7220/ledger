@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { MAX_AMOUNT } from "../../src/domain/amount";
+import { MAX_AMOUNT } from "../../src/shared/domain/amount";
 
 it("金額上限與契約一致", () => {
   const contract = readFileSync("specs/truth/contracts/components/schemas/shared.yaml", "utf8");

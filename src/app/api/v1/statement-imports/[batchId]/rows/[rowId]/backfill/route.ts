@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { lockConfirmedStatementRow } from "@/server/statement-imports";
-import { DomainError } from "@/domain/errors";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
+import { lockConfirmedStatementRow } from "@/features/statements/server/statement-imports";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ batchId: string; rowId: string }> };
 const schema = z.object({ categoryId: z.string().uuid(), title: z.string().trim().min(1).max(120).optional() });

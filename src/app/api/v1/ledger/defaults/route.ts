@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { paymentMethodSchema } from "@/server/http/schemas";
-import { getSettingsView, updateLedgerDefaults } from "@/server/services/settings";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { paymentMethodSchema } from "@/shared/server/http/schemas";
+import { getSettingsView, updateLedgerDefaults } from "@/features/settings/server/settings";
 
 const schema = z.object({
   defaultCategoryId: z.string().uuid().nullable(),

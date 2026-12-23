@@ -1,4 +1,4 @@
-import { StatementReconciliationWorkspace } from "@/components/statements/statement-reconciliation-workspace";
+import { StatementReconciliationWorkspace } from "@/features/statements/ui/statement-reconciliation-workspace";
 
 export const instant = false;
 

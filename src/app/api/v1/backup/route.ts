@@ -1,6 +1,6 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { BACKUP_TABLES } from "@/server/backup-data";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { BACKUP_TABLES } from "@/features/data-transfer/server/backup-data";
 
 export const GET = withLedger(async (request, context) => {
 

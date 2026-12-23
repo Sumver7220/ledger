@@ -1,7 +1,7 @@
-import { prisma } from "@/server/db/prisma";
-import { monthRange } from "@/server/ledger-context";
+import { prisma } from "@/shared/server/db/prisma";
+import { monthRange } from "@/shared/server/access/ledger-context";
 import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/features/budgets/domain/budget-metrics";
-import { displayOrder } from "@/server/services/settings";
+import { displayOrder } from "@/features/settings/server/settings";
 
 function previousMonth(month: string) {
   const [year, number] = month.split("-").map(Number);

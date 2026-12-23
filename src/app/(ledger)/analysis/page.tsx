@@ -1,4 +1,4 @@
-import { AnalysisWorkspace } from "@/components/analysis-workspace";
+import { AnalysisWorkspace } from "@/features/reports/ui/analysis-workspace";
 
 export const instant = false;
 

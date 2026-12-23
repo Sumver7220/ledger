@@ -1,9 +1,9 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiDate } from "@/server/clock";
-import { getMonthlySpending } from "@/server/monthly-spending";
-import { isMonth, spendingPeriods } from "@/domain/spending-periods";
-import { SPENDING_MODES, type SpendingMode } from "@/domain/monthly-spending";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { currentTaipeiDate } from "@/shared/server/clock";
+import { getMonthlySpending } from "@/features/reports/server/monthly-spending";
+import { isMonth, spendingPeriods } from "@/features/reports/domain/spending-periods";
+import { SPENDING_MODES, type SpendingMode } from "@/features/reports/domain/monthly-spending";
 
 /** groups 參數：逗號分隔、不得為空或重複；省略時三種都回傳。不合法時回傳 null。 */
 function parseModes(params: URLSearchParams): readonly SpendingMode[] | null {

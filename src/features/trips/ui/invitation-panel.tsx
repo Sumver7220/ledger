@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { Button, NativeSelect } from "@mantine/core";
 import type { Schemas } from "@/contracts";
-import { api, failureText } from "@/lib/api";
-import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
-import { counterpartyFromValue, type CounterpartyValue } from "@/lib/counterparty-choice";
-import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
+import { api, failureText } from "@/shared/ui/api";
+import { CounterpartyField, useCounterparties } from "@/features/debts/ui/counterparty-field";
+import { counterpartyFromValue, type CounterpartyValue } from "@/features/debts/ui/counterparty-choice";
+import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/shared/ui/idempotency-key";
 import { TRIP_CATEGORIES, type TripCategory } from "./trip-format";
 
 type Category = Schemas["Category"];

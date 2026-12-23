@@ -1,6 +1,6 @@
 import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from "@cucumber/cucumber";
 import { testEndpoint } from "./api-client";
-import { prisma } from "../../../../src/server/db/prisma";
+import { prisma } from "../../../../src/shared/server/db/prisma";
 import { db, resetDatabase } from "../../shared/db";
 import { cleanupTempFiles } from "../../shared/files/temp";
 import { setTransport } from "../../shared/transport";

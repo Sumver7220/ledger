@@ -1,8 +1,8 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { decideStatementRow, readStatementImport, statementCandidates } from "@/server/statement-imports";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { decideStatementRow, readStatementImport, statementCandidates } from "@/features/statements/server/statement-imports";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
-import { DomainError } from "@/domain/errors";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ batchId: string }> };
 export const POST = withLedger(async (request, context, { params }: RouteContext) => {

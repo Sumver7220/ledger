@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthlySequence, monthNumber, monthSlots, normalizeDays } from "../../src/domain/plan-schedule";
+import { monthlySequence, monthNumber, monthSlots, normalizeDays } from "../../src/features/plans/domain/plan-schedule";
 
 describe("每月扣款日", () => {
   it("由小到大、去掉重複", () => {

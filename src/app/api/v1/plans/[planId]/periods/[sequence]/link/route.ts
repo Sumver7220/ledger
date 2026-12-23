@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { periodSummary, planInclude, planPeriodEligibilityError, planSummary } from "@/server/fixed-plans";
-import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { DomainError } from "@/domain/errors";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { periodSummary, planInclude, planPeriodEligibilityError, planSummary } from "@/features/plans/server/fixed-plans";
+import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ planId: string; sequence: string }> };
 const schema = z.object({ transactionId: z.string().uuid() });

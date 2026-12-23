@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import { ledgerPalettes } from "../../src/styles/ledger-colors";
 
 // 期望色直接取自色票，改配色時不必再手改這支測試（2026-11-22：舊的寫死值已與 bd71244 的配色脫節）。

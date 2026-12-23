@@ -1,4 +1,4 @@
-import { MethodOrderSection } from "@/components/settings/simple-sections";
+import { MethodOrderSection } from "@/features/settings/ui/simple-sections";
 
 export default function Page() {
   return <MethodOrderSection />;

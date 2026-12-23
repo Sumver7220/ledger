@@ -1,5 +1,5 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { createPartnerInvite, revokePartnerInvite } from "@/server/partners";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { createPartnerInvite, revokePartnerInvite } from "@/features/partners/server/partners";
 
 export const POST = withLedger(async (_request, { user }) => Response.json(await createPartnerInvite(user.id), { status: 201 }));
 

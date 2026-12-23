@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { renameCategory, toCategoryView } from "@/server/services/settings";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { renameCategory, toCategoryView } from "@/features/settings/server/settings";
 
 type RouteContext = { params: Promise<{ categoryId: string }> };
 const schema = z.object({ name: z.string().trim().min(1).max(40) }).strict();

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { assertNotTripManaged } from "@/features/trips/server/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { debtDetail } from "@/server/debt-detail";
-import { debtBalance } from "@/domain/debt-balance";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { debtDetail } from "@/features/debts/server/debt-detail";
+import { debtBalance } from "@/features/debts/domain/debt-balance";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
 
 // 拒絕時要讓交易回滾，也不能留下收據，所以用例外帶出回應。

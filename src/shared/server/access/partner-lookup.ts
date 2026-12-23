@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/server/db/prisma";
+import { prisma } from "@/shared/server/db/prisma";
 
 // 「這個人和誰互相查看」：決定能不能看某本帳本、旅行能邀請誰都要用到，所以放在共用。
 // 配對、邀請與解除在 features/partners。

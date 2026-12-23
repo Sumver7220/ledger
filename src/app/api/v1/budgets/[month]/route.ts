@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema } from "@/server/http/schemas";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema } from "@/shared/server/http/schemas";
 import { getBudgetStatus } from "@/features/budgets/server/budget-status";
 import { saveMonthlyBudget } from "@/features/budgets/server/budgets";
 

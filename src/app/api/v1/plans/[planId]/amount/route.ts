@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { planInclude, planSummary } from "@/server/fixed-plans";
-import { prisma } from "@/server/db/prisma";
-import { adjustedLastPeriodAmount } from "@/domain/installment-financials";
-import { DomainError } from "@/domain/errors";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { planInclude, planSummary } from "@/features/plans/server/fixed-plans";
+import { prisma } from "@/shared/server/db/prisma";
+import { adjustedLastPeriodAmount } from "@/features/plans/domain/installment-financials";
+import { DomainError } from "@/shared/domain/errors";
 
 type RouteContext = { params: Promise<{ planId: string }> };
 const schema = z.object({ scope: z.enum(["this_period", "future"]), sequence: z.number().int().min(1), newAmount: amountSchema });

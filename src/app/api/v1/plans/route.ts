@@ -1,9 +1,9 @@
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiMonth } from "@/server/clock";
-import { addMonths, materializeFixedPeriods, monthDate, periodSummary, planInclude, planSummary } from "@/server/fixed-plans";
-import { prisma } from "@/server/db/prisma";
-import { getCommitmentWithForecast } from "@/server/monthly-commitment";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { currentTaipeiMonth } from "@/shared/server/clock";
+import { addMonths, materializeFixedPeriods, monthDate, periodSummary, planInclude, planSummary } from "@/features/plans/server/fixed-plans";
+import { prisma } from "@/shared/server/db/prisma";
+import { getCommitmentWithForecast } from "@/features/plans/server/monthly-commitment";
 
 export const GET = withLedger(async (request, context) => {
   const url = new URL(request.url);

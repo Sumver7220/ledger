@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { jsonError, monthRange } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
-import { currentTaipeiMonth } from "@/server/clock";
-import { materializeFixedPeriods, monthDate, planInclude, planSummary, addMonths } from "@/server/fixed-plans";
-import { prisma } from "@/server/db/prisma";
-import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
+import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
+import { currentTaipeiMonth } from "@/shared/server/clock";
+import { materializeFixedPeriods, monthDate, planInclude, planSummary, addMonths } from "@/features/plans/server/fixed-plans";
+import { prisma } from "@/shared/server/db/prisma";
+import { idempotentResponse, writeOnce } from "@/shared/server/idempotent-write";
 import type { Prisma } from "@/generated/prisma/client";
-import { normalizeDays, validDay } from "@/domain/plan-schedule";
-import { datePlanPeriods, isPlanDate } from "@/server/plan-dates";
+import { normalizeDays, validDay } from "@/features/plans/domain/plan-schedule";
+import { datePlanPeriods, isPlanDate } from "@/features/plans/server/plan-dates";
 
 const schema = z.object({ name: z.string().trim().min(1).max(80), plannedAmount: amountSchema, categoryId: z.string().uuid(), paymentSourceId: z.string().uuid(), paymentMethod: paymentMethodSchema.optional(), dayOfMonth: z.number().int().optional(), daysOfMonth: z.array(z.number().int()).optional(), dates: z.array(z.string()).optional(), startMonth: z.string().optional(), endMonth: z.string().optional(), active: z.boolean() });
 

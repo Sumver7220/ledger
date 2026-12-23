@@ -1,4 +1,4 @@
-import { DefaultsSection } from "@/components/settings/simple-sections";
+import { DefaultsSection } from "@/features/settings/ui/simple-sections";
 
 export default function Page() {
   return <DefaultsSection />;

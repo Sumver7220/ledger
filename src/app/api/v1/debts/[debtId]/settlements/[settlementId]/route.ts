@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { assertNotTripManaged } from "@/features/trips/server/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { prisma } from "@/server/db/prisma";
-import { debtDetail } from "@/server/debt-detail";
-import { debtBalance } from "@/domain/debt-balance";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { prisma } from "@/shared/server/db/prisma";
+import { debtDetail } from "@/features/debts/server/debt-detail";
+import { debtBalance } from "@/features/debts/domain/debt-balance";
 
 type RouteContext = { params: Promise<{ debtId: string; settlementId: string }> };
 const schema = z.object({ amount: amountSchema.optional(), settledOn: z.iso.date().optional() }).refine((value) => Object.keys(value).length > 0);

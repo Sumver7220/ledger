@@ -1,5 +1,5 @@
-import { now, resetTestNow, setTestNow } from "@/server/clock";
-import { testOnly } from "@/server/test-support";
+import { now, resetTestNow, setTestNow } from "@/shared/server/clock";
+import { testOnly } from "@/shared/server/test-support";
 
 export const GET = testOnly(() => Response.json({ now: now().toISOString() }));
 

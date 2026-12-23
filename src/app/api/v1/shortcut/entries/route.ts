@@ -1,5 +1,5 @@
-import { shortcutError, withShortcutToken } from "@/server/http/with-shortcut-token";
-import { recordShortcutEntry } from "@/server/services/shortcut-entries";
+import { shortcutError, withShortcutToken } from "@/features/shortcut/server/with-shortcut-token";
+import { recordShortcutEntry } from "@/features/shortcut/server/shortcut-entries";
 
 // 捷徑記下一筆支出；只接受設定碼。回應與錯誤都帶 message，捷徑直接拿來顯示通知。
 export const POST = withShortcutToken(async (request, { ledger }) => {

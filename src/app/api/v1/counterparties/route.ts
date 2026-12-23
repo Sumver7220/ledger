@@ -1,7 +1,7 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { prisma } from "@/server/db/prisma";
-import { debtBoard } from "@/server/debt-board";
-import { sameNameIndexes } from "@/domain/same-name-index";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { prisma } from "@/shared/server/db/prisma";
+import { debtBoard } from "@/features/debts/server/debt-board";
+import { sameNameIndexes } from "@/features/debts/domain/same-name-index";
 
 export const GET = withLedger(async (request, context) => {
   const [counterparties, board] = await Promise.all([

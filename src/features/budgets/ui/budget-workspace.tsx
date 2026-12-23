@@ -1,19 +1,19 @@
 "use client";
 
-import { useReadOnly } from "@/components/partner-view";
+import { useReadOnly } from "@/features/partners/ui/partner-view";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLedgerForm } from "@/lib/use-ledger-form";
+import { useLedgerForm } from "@/shared/ui/use-ledger-form";
 import { Button } from "@mantine/core";
-import { LedgerEmpty } from "@/components/ledger-empty";
-import { AmountInput } from "@/components/amount-input";
-import { checkOptionalAmount } from "@/lib/amount-input";
-import { numberFieldProps, ruleValidator } from "@/components/form-number-field";
-import { MonthSwitcher } from "@/components/month-switcher";
-import { money, signedMoney, taipeiToday } from "@/lib/format";
+import { LedgerEmpty } from "@/shared/ui/ledger-empty";
+import { AmountInput } from "@/shared/ui/amount-input";
+import { checkOptionalAmount } from "@/shared/ui/amount-text";
+import { numberFieldProps, ruleValidator } from "@/shared/ui/form-number-field";
+import { MonthSwitcher } from "@/shared/ui/month-switcher";
+import { money, signedMoney, taipeiToday } from "@/shared/ui/format";
 import type { Schemas } from "@/contracts";
-import { api, failureText } from "@/lib/api";
-import { CategoryTile } from "@/components/category-tile";
-import { InfoTip } from "@/components/info-tip";
+import { api, failureText } from "@/shared/ui/api";
+import { CategoryTile } from "@/shared/ui/category-tile";
+import { InfoTip } from "@/shared/ui/info-tip";
 
 type BudgetCategory = Schemas["CategoryBudgetLine"];
 type BudgetStatus = Schemas["BudgetStatus"];

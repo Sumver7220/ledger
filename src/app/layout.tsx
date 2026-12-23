@@ -6,7 +6,7 @@ import "../styles/interface.css";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { AppProviders } from "./providers";
 import { ledgerPaletteCss } from "@/styles/ledger-colors";
-import { DEFAULT_LEDGER_PALETTE, ledgerPaletteScript } from "@/lib/ledger-palette";
+import { DEFAULT_LEDGER_PALETTE, ledgerPaletteScript } from "@/features/navigation/ui/ledger-palette";
 
 export const metadata: Metadata = {
   title: "日常記帳",

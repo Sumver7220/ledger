@@ -1,7 +1,7 @@
 // 權威 DSL：specs/truth/features/frontend/固定與分期/dsl.md「每月固定要付句型（2026-11-23）」
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { formatLedgerMonth } from "@/lib/ledger-month";
+import { formatLedgerMonth } from "@/shared/ui/ledger-month";
 import { Given, Then } from "../support/fixtures";
 import type { FrontendWorld } from "../support/world";
 

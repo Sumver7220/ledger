@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DomainError } from "../../src/domain/errors";
-import { errorResponse } from "../../src/server/http/error-response";
+import { DomainError } from "../../src/shared/domain/errors";
+import { errorResponse } from "../../src/shared/server/http/error-response";
 
 const read = async (response: Response) => ({ status: response.status, body: await response.json() });
 

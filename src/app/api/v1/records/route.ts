@@ -1,6 +1,6 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { searchRecords } from "@/server/records-search";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { searchRecords } from "@/features/reports/server/records-search";
 
 export const GET = withLedger(async (request, context) => {
   const result = await searchRecords(context.ledger.id, new URL(request.url).searchParams, { excludeDebts: context.viewingPartner });

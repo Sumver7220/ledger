@@ -4,8 +4,8 @@
 // 回應一律由真實伺服器取得（route.fetch），只控制送達順序；失敗回應以 500 模擬。伺服器時鐘為測試預設 2026-11-25。
 import { test, expect, type APIRequestContext, type Page, type Route } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
 
 type Spending = Schemas["MonthlySpending"];

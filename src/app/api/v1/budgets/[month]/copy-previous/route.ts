@@ -1,5 +1,5 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
+import { jsonError } from "@/shared/server/access/ledger-context";
+import { withLedger } from "@/shared/server/access/with-ledger";
 import { getBudgetStatus } from "@/features/budgets/server/budget-status";
 import { copyPreviousBudget } from "@/features/budgets/server/budgets";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compareSpendingGroups, monthlySpending, type SpendingEvent, type SpendingGroup } from "../../src/domain/monthly-spending";
-import { spendingPeriods } from "../../src/domain/spending-periods";
+import { compareSpendingGroups, monthlySpending, type SpendingEvent, type SpendingGroup } from "../../src/features/reports/domain/monthly-spending";
+import { spendingPeriods } from "../../src/features/reports/domain/spending-periods";
 
 const FOOD = { id: "c-food", name: "餐飲", parentId: null, parentName: null };
 const BREAKFAST = { id: "c-breakfast", name: "早餐", parentId: "c-food", parentName: "餐飲" };
