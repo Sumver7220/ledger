@@ -36,21 +36,32 @@ npm run dev
 | `npm run lint` | ESLint；不包含 Next 產物與測試輸出。 |
 | `npm run test:unit` | 帳務規則與伺服器設定防護的 Vitest。 |
 | `npm run check:specs` | 確認前後端都有 feature 與情境來源，拒絕空規格。印出的數量是情境／大綱數；實際展開的測試數可能較多。 |
-| `npm run test:backend` | 新建獨立資料庫、套用遷移、執行 Cucumber，結束後清理該資料庫。 |
+| `npm run test:backend` | 後端 BDD：直接呼叫 API 函式、多個程序並行，每次呼叫都比對 OpenAPI 合約。每個程序有自己的資料庫，結束後清理。 |
+| `npm run test:backend:http` | 挑幾條後端規則，啟動伺服器真的用 HTTP 跑一次，守住路由、登入與 cookie。 |
 | `npm run test:frontend` | 新建獨立資料庫、產生 BDD 測試並執行 Chromium，結束後清理。 |
 | `npm run test:verification` | 專項 API／瀏覽器回歸；包含萬筆資料分頁、微秒排序、合計與月曆。 |
 | `npm run gen:api` | 從專案內的 OpenAPI 重新產生 `src/contracts/api.ts`。 |
+| `npm run check:push` | 推送 `main` 前的檢查：lint、型別、單元、合約產生檔、規格檔與後端 BDD，約 40 秒。 |
 | `npm run verify` | 依序執行 lint、型別、單元、後端與前端 BDD。 |
+
+推送 `main` 會部署正式站，所以 `.githooks/pre-push` 會先跑 `check:push`，沒過就擋下；其他分支不檢查。每台電腦要啟用一次：
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+前端 BDD 太久，不在推送檢查裡，合併前請自己跑。
 
 第一次使用瀏覽器測試前執行 `npx playwright install chromium`。BDD 與專項測試會以 `TEST_DATABASE_URL` 的連線建立 `ledger_verify_<隨機識別>` 資料庫，因此測試資料庫角色需要 `CREATEDB` 權限。沒有權限時會失敗，不會改用開發資料庫或清空既有的測試帳本。
 
 `tests/e2e/shared/db.ts` 的重設只允許 runner 建立的臨時資料庫。不要直接執行 `test:backend:run` 或 `test:frontend:run` 來繞過隔離。正常結束與命令失敗都由 runner 清理資料庫；若整個程序被外部強制結束，可參考 `test-results/db-runs/` 中未標示 dropped 的本次建立記錄，核對後清理，不應刪除既有開發／測試資料庫。
 
-測試伺服器預設使用後端 3160、前端 BDD 3200、專項驗證 3170；遇到已占用的埠會拒絕接管不明伺服器。各次測試使用獨立的 `.next-verify-*` 產物，伺服器日誌與報告在 `test-results/`，不需要正式環境的帳號。
+測試伺服器預設使用前端 BDD 3200、專項驗證 3170，`test:backend:http` 使用 3160（`test:backend` 不啟動伺服器）；遇到已占用的埠會拒絕接管不明伺服器。各次測試使用獨立的 `.next-verify-*` 產物，伺服器日誌與報告在 `test-results/`，不需要正式環境的帳號。
 
-針對前端情境重跑：
+只跑部分情境：
 
 ```powershell
+npm run test:backend -- --tags "@LN-B01 or @LN-B02"
 npm run test:frontend -- --grep "所有紀錄月曆"
 npm run test:verification -- --grep "calendar"
 ```

@@ -142,6 +142,7 @@
     },
     "full": [
       "npm run test:backend",
+      "npm run test:backend:http",
       "npm run test:frontend",
       "npm run test:verification"
     ]
