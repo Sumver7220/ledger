@@ -9,6 +9,18 @@ export async function getLedgerForRequest(request: Request) {
 
 /** 取得使用者的帳本；第一次使用時建立帳本與預設分類、付款來源。網頁 session 與捷徑設定碼共用。 */
 export async function ensureLedgerForUser(userId: string) {
+  // 每個請求都會經過這裡：帳本已經有預設資料時只查一次，不開交易也不上鎖。
+  const ready = await prisma.ledger.findFirst({
+    where: {
+      ownerUserId: userId,
+      AND: [{ categories: { some: { kind: "expense" } } }, { categories: { some: { kind: "income" } } }],
+      paymentSources: { some: {} },
+    },
+  });
+  return ready ?? createOrSeedLedger(userId);
+}
+
+async function createOrSeedLedger(userId: string) {
   let ledger;
   try {
     ledger = await prisma.$transaction(async (tx) => {

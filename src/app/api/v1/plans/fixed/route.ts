@@ -42,7 +42,7 @@ export const POST = withLedger(async (request, context) => {
   return idempotentResponse(await writeOnce(context.ledger.id, request.headers.get("idempotency-key") ?? undefined, "POST /plans/fixed", input, async (tx) => {
     const created = await tx.plan.create({ data: { ledgerId: context.ledger.id, kind: "fixed", name: input.name, categoryId: input.categoryId, paymentSourceId: input.paymentSourceId, paymentMethod: input.paymentMethod ?? context.ledger.defaultPaymentMethod, status: input.active ? "active" : "paused", schedule: dates ? "dates" : "monthly", daysOfMonth: dates ? [] : normalizeDays(picked as number[]), startMonth: monthDate(startMonth), endMonth: endMonth ? monthDate(endMonth) : null, plannedAmount: input.plannedAmount } });
     if (dates) await tx.planPeriod.createMany({ data: datePlanPeriods(created, dates, 1) });
-    else await materializeFixedPeriods(tx, created, through);
+    else await materializeFixedPeriods(tx, [created], through);
     const plan = await tx.plan.findFirstOrThrow({ where: { id: created.id, ledgerId: context.ledger.id }, include: { ...planInclude, periods: { orderBy: [{ dueDate: "asc" }, { sequence: "asc" }], include: { transaction: { select: { amount: true } } } } } });
     // 回應要在交易內算好並存進收據，重送時才能回傳完全相同的內容。
     return { body: JSON.parse(JSON.stringify({ ...planSummary(plan), periods: plan.periods.map((period) => ({ ...period, periodId: period.id, planName: plan.name, planKind: plan.kind, periodMonth: period.periodMonth.toISOString().slice(0, 7), dueDate: period.dueDate.toISOString().slice(0, 10), transactionAmount: period.transaction?.amount ?? null })) })) as Prisma.InputJsonValue, targetType: "plan", targetId: plan.id };
