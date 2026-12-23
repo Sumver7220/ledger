@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { money, recordTitle, shortDate, signedMoney, taipeiToday } from "@/lib/format";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
-import { budgetLine } from "@/domain/budget-metrics";
+import { budgetLine } from "@/features/budgets/domain/budget-metrics";
 import { categoryPath } from "@/lib/categories";
 import { detailHref } from "@/lib/detail-return";
 import { OverviewSpending } from "@/components/overview-spending";

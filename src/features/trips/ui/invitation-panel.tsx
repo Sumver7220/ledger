@@ -7,7 +7,7 @@ import { api, failureText } from "@/lib/api";
 import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
 import { counterpartyFromValue, type CounterpartyValue } from "@/lib/counterparty-choice";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
-import { TRIP_CATEGORIES, type TripCategory } from "@/lib/trip-format";
+import { TRIP_CATEGORIES, type TripCategory } from "./trip-format";
 
 type Category = Schemas["Category"];
 

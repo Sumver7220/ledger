@@ -1,6 +1,6 @@
 import { DomainError, type ErrorCode } from "@/domain/errors";
 import { ensureLedgerForUser, getLedgerForRequest, jsonError } from "@/server/ledger-context";
-import { findPartnerUserId } from "@/server/partners";
+import { findPartnerUserId } from "@/shared/server/access/partner-lookup";
 import { errorResponse, type ErrorOverride } from "./error-response";
 
 type LedgerContext = NonNullable<Awaited<ReturnType<typeof getLedgerForRequest>>> & {

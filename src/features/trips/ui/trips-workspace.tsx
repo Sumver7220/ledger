@@ -12,7 +12,7 @@ import { CounterpartyField, useCounterparties } from "@/components/counterparty-
 import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
 import { ntd, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
-import { CURRENCIES, monthDay } from "@/lib/trip-format";
+import { CURRENCIES, monthDay } from "./trip-format";
 import { InvitationPanel } from "./invitation-panel";
 
 type TripList = Schemas["TripList"];

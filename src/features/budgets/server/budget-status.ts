@@ -1,6 +1,6 @@
 import { prisma } from "@/server/db/prisma";
 import { monthRange } from "@/server/ledger-context";
-import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/domain/budget-metrics";
+import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/features/budgets/domain/budget-metrics";
 import { displayOrder } from "@/server/services/settings";
 
 function previousMonth(month: string) {

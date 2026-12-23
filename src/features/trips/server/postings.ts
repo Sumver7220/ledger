@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DomainError } from "@/domain/errors";
-import { postingFor, type TripParty } from "@/domain/trip-math";
+import { postingFor, type TripParty } from "@/features/trips/domain/trip-math";
 import { suggestedPaymentMethod } from "@/lib/payment-methods";
 import { debtBalance } from "@/domain/debt-balance";
 

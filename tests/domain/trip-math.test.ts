@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cashRateString, cashTwd, exchangeTotals, formatForeign, parseForeignCents, postingFor, tripShares, tripStatistics } from "../../src/domain/trip-math";
+import { cashRateString, cashTwd, exchangeTotals, formatForeign, parseForeignCents, postingFor, tripShares, tripStatistics } from "../../src/features/trips/domain/trip-math";
 
 describe("外幣金額", () => {
   it("接受整數與最多兩位小數", () => {

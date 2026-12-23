@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { amountSchema } from "@/server/http/schemas";
 import { DomainError } from "@/domain/errors";
-import { parseForeignCents, TRIP_CATEGORIES } from "@/domain/trip-math";
+import { parseForeignCents, TRIP_CATEGORIES } from "@/features/trips/domain/trip-math";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { writeOnce, idempotentResponse } from "@/server/idempotent-write";

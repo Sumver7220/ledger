@@ -4,7 +4,8 @@ import { generateInviteCode, normalizeInviteCode } from "@/domain/invite-code";
 import { now } from "@/server/clock";
 import { prisma } from "@/server/db/prisma";
 import { ensureLedgerForUser } from "@/server/ledger-context";
-import { detachTripsBetween } from "@/server/trips/service";
+import { detachTripsBetween } from "@/features/trips/server/service";
+import { findActivePair, findPartnerUserId } from "@/shared/server/access/partner-lookup";
 
 // 互相查看帳本：兩個帳號以配對邀請碼配對後，可以唯讀查看對方的帳本。
 // 配對邀請碼與註冊邀請（auth/invites.ts）是兩套，互不通用。
@@ -17,19 +18,7 @@ export type PartnerStatus = {
   invite: { code: string; createdAt: string; expiresAt: string } | null;
 };
 
-const activePairWhere = (userId: string) => ({ unpairedAt: null, OR: [{ userAId: userId }, { userBId: userId }] });
 const usableInviteWhere = () => ({ usedAt: null, revokedAt: null, expiresAt: { gt: now() } });
-
-async function findActivePair(client: Tx | typeof prisma, userId: string) {
-  return client.partnerPair.findFirst({ where: activePairWhere(userId) });
-}
-
-/** 目前配對對象的使用者識別；沒有配對時為 null。 */
-export async function findPartnerUserId(userId: string): Promise<string | null> {
-  const pair = await findActivePair(prisma, userId);
-  if (!pair) return null;
-  return pair.userAId === userId ? pair.userBId : pair.userAId;
-}
 
 export async function getPartnerStatus(userId: string): Promise<PartnerStatus> {
   const pair = await findActivePair(prisma, userId);

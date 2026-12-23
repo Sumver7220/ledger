@@ -7,7 +7,7 @@ import { CategoryTile } from "@/components/category-tile";
 import { ntd, taipeiToday } from "@/lib/format";
 import { api, failureText } from "@/lib/api";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
-import { cashPreview, partyName, sharesOf, TRIP_CATEGORIES, TRIP_METHODS, type Trip, type TripCategory, type TripExpense, type TripMethod, type TripParty, type TripSplit } from "@/lib/trip-format";
+import { cashPreview, partyName, sharesOf, TRIP_CATEGORIES, TRIP_METHODS, type Trip, type TripCategory, type TripExpense, type TripMethod, type TripParty, type TripSplit } from "./trip-format";
 
 
 type Draft = {

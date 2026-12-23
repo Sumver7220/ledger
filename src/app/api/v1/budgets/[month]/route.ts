@@ -2,8 +2,8 @@ import { z } from "zod";
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { amountOrZeroSchema } from "@/server/http/schemas";
-import { getBudgetStatus } from "@/server/budget-status";
-import { saveMonthlyBudget } from "@/server/services/budgets";
+import { getBudgetStatus } from "@/features/budgets/server/budget-status";
+import { saveMonthlyBudget } from "@/features/budgets/server/budgets";
 
 type RouteContext = { params: Promise<{ month: string }> };
 const requestSchema = z.object({

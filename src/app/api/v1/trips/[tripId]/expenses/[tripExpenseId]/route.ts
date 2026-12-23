@@ -1,5 +1,5 @@
-import { parseExpense, preconditionRequired, readJson, readVersion, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/server/trips/http";
-import { deleteExpense, editExpense } from "@/server/trips/service";
+import { parseExpense, preconditionRequired, readJson, readVersion, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
+import { deleteExpense, editExpense } from "@/features/trips/server/service";
 
 export const PUT = withTrip(async (request, context, { params }: TripRouteContext) => {
   const version = readVersion(request);

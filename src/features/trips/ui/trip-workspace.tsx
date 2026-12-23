@@ -10,7 +10,7 @@ import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
 import { api, type ApiOptions } from "@/lib/api";
 import { ntd, plainAmount, taipeiToday } from "@/lib/format";
-import { foreign, monthDay, partyName, splitLabel, tripCategoryLabel, tripMethodLabel, type Trip, type TripCategory, type TripExpense } from "@/lib/trip-format";
+import { foreign, monthDay, partyName, splitLabel, tripCategoryLabel, tripMethodLabel, type Trip, type TripCategory, type TripExpense } from "./trip-format";
 import { TripExchangeForm, TripExpenseForm } from "./trip-expense-form";
 import { InvitationPanel, MappingFields, useExpenseCategories } from "./invitation-panel";
 

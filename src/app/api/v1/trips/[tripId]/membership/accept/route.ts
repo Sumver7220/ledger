@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "@/domain/errors";
-import { counterpartySchema, mappingItemSchema, readJson, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/server/trips/http";
-import { acceptInvitation } from "@/server/trips/service";
+import { counterpartySchema, mappingItemSchema, readJson, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
+import { acceptInvitation } from "@/features/trips/server/service";
 
 const schema = z.object({ counterparty: counterpartySchema, categoryMapping: z.array(mappingItemSchema).optional() });
 

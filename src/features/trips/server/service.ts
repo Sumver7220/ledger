@@ -1,10 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DomainError } from "@/domain/errors";
-import { cashTwd, exchangeTotals, formatForeign, TRIP_CATEGORIES, TRIP_CATEGORY_NAMES, tripShares, tripStatistics, type TripCategory, type TripMethod, type TripParty, type TripSplit } from "@/domain/trip-math";
+import { cashTwd, exchangeTotals, formatForeign, TRIP_CATEGORIES, TRIP_CATEGORY_NAMES, tripShares, tripStatistics, type TripCategory, type TripMethod, type TripParty, type TripSplit } from "@/features/trips/domain/trip-math";
 import { now } from "@/server/clock";
 import { prisma } from "@/server/db/prisma";
 import { takeWriteFault } from "@/server/fault-injection";
-import { findPartnerUserId } from "@/server/partners";
+import { findPartnerUserId } from "@/shared/server/access/partner-lookup";
 import { ensureLedgerForUser } from "@/server/ledger-context";
 import { loadPostingContext, syncExpensePostings, tripDebts } from "./postings";
 import { displayOrder } from "@/server/services/settings";

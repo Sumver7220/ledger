@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "@/domain/errors";
-import { mappingItemSchema, readJson, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/server/trips/http";
-import { setCategoryMapping } from "@/server/trips/service";
+import { mappingItemSchema, readJson, tripResponse, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
+import { setCategoryMapping } from "@/features/trips/server/service";
 
 const schema = z.object({ items: z.array(mappingItemSchema).min(1) });
 

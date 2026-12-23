@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assertNotTripManaged } from "@/server/trips/service";
+import { assertNotTripManaged } from "@/features/trips/server/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";

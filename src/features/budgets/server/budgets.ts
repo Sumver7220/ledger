@@ -1,6 +1,6 @@
 import { prisma } from "@/server/db/prisma";
 import { monthRange } from "@/server/ledger-context";
-import { previousMonth } from "@/server/budget-status";
+import { previousMonth } from "./budget-status";
 import { DomainError } from "@/domain/errors";
 
 export type SaveMonthlyBudgetInput = {

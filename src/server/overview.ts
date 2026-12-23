@@ -1,7 +1,7 @@
 import { prisma } from "@/server/db/prisma";
 import { monthRange } from "@/server/ledger-context";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
-import { getBudgetStatus } from "@/server/budget-status";
+import { getBudgetStatus } from "@/features/budgets/server/budget-status";
 import { debtBoard } from "@/server/debt-board";
 import { ledgerTotals } from "@/domain/ledger-totals";
 import { currentTaipeiDate, currentTaipeiMonth } from "@/server/clock";

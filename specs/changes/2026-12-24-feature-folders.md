@@ -71,7 +71,7 @@ src/
 | # | 規範 | 檢查 |
 | - | ---- | ---- |
 | 1 | `app/` 的 API 檔案只做：檢查輸入、呼叫功能的 `server/`、回傳結果；不直接操作資料庫。需要兩個功能合作時，可以在這裡串起來 | 自動（不能引用資料庫） |
-| 2 | `ui/` 不能引用 `server/` | 自動 |
+| 2 | `ui/` 和 `server/` 互不引用；兩邊都要用的規則放 `domain/` | 自動 |
 | 3 | `domain/` 只能引用 `domain/` | 自動 |
 | 4 | `shared/` 不能引用 `features/`；`features/` 和 `shared/` 都不能引用 `app/` | 自動 |
 | 5 | 功能之間可以引用，但只能單向，不能繞圈 | 自動 |
@@ -127,8 +127,8 @@ src/
 
 ## 衝擊清單
 
-- [ ] `ARCHITECTURE.md`、引用關係的自動檢查
-- [ ] `vitest.config.ts`：讓單元測試看得懂 `@/` 路徑
+- [x] `ARCHITECTURE.md`、引用關係的自動檢查
+- [x] `vitest.config.ts`：讓單元測試看得懂 `@/` 路徑
 - [ ] `src/components/**`、`src/server/**`、`src/lib/**`、`src/domain/**`：搬到 `src/features/`、`src/shared/`
 - [ ] `src/app/(ledger)/**`、`src/app/(auth)/**`：大段畫面搬到功能資料夾
 - [ ] `src/app/api/v1/**`：33 個直接操作資料庫的 API
