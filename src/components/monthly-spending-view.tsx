@@ -115,7 +115,7 @@ function previousStateNote(comparison: Comparison) {
 }
 
 /** 比較標籤：本月與上月同期比（1 日到今天），已過完的月份與上月整月比；不寫百分比（A02）。 */
-export function comparisonLabel(comparison: Comparison) {
+function comparisonLabel(comparison: Comparison) {
   const note = previousStateNote(comparison);
   if (note) return note;
   const target = `${monthWord(comparison.previous.month)}${comparison.basis === "full_month" ? "" : "同期"}`;

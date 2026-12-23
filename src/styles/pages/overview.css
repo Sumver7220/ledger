@@ -172,12 +172,9 @@
 }
 
 /* ── 其他頁面：分類圖示放在名稱左邊，文字欄對齊在圖示右側 ───────── */
-.plan-row-main:has(> .category-tile),
-.settings-row-main:has(> .category-tile) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
-.plan-row-main > .category-tile,
-.settings-row-main > .category-tile { grid-row: 1 / span 2; grid-column: 1; align-self: start; }
-.plan-row-main:has(> .category-tile) > :not(.category-tile),
-.settings-row-main:has(> .category-tile) > :not(.category-tile) { grid-column: 2; }
+.plan-row-main:has(> .category-tile) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
+.plan-row-main > .category-tile { grid-row: 1 / span 2; grid-column: 1; align-self: start; }
+.plan-row-main:has(> .category-tile) > :not(.category-tile) { grid-column: 2; }
 /* 月預算的分類列：卡片窄時是直排三行，圖示放左邊；卡片寬時（budgets-layout.css 的單列格線）圖示是第一欄。 */
 @container (max-width: 599px) {
   .budget-category-list .budget-category-row:has(> .category-tile) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
@@ -191,12 +188,8 @@
   }
   .budget-category-list .budget-category-row > .category-tile { grid-area: tile; }
 }
-.settings-row-main:has(> .category-tile) { align-items: center; }
-.settings-row-main > .category-tile[data-size="sm"] { grid-row: 1 / span 2; align-self: center; }
 /* 明細頁標題：分類圖示＋項目名稱 */
 .transaction-page .page-heading h1 { display: flex; align-items: center; gap: 12px; }
-.settings-panel-title { display: flex; align-items: center; gap: 4px; }
-.settings-panel-title h2 { margin: 0; }
 .page-wrap > .page-heading > div:first-child > .info-tip { align-self: center; }
 .page-wrap > .page-heading > div:first-child:has(> .info-tip) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .page-wrap > .page-heading > div:first-child:has(> .info-tip) > h1 { margin-block: 0; }

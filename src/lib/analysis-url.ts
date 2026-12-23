@@ -18,7 +18,7 @@ export type AnalysisState = MonthAnalysis | TrendAnalysis | InvalidAnalysis;
 
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 趨勢範圍上限，與 GET /analysis 相同。 */
-export const MAX_TREND_MONTHS = 24;
+const MAX_TREND_MONTHS = 24;
 
 const BY_VALUES: readonly SpendingBy[] = ["category", "merchant", "title"];
 const SORT_VALUES: readonly SpendingSort[] = ["amount", "count", "increase"];

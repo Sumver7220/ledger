@@ -73,7 +73,7 @@ export function normalizeStatementAmount(value: string | undefined) {
   return { amount: number, nature: isRefund ? "refund" as const : "charge" as const };
 }
 
-export function statementRowKey(date: Date | null, amount: number | null, description: string, occurrence: number) {
+function statementRowKey(date: Date | null, amount: number | null, description: string, occurrence: number) {
   return createHash("sha256").update(`${date?.toISOString().slice(0, 10) ?? ""}\0${amount ?? ""}\0${description.trim()}\0${occurrence}`).digest("hex");
 }
 

@@ -8,7 +8,7 @@ import { detachTripsBetween } from "@/server/trips/service";
 
 // 互相查看帳本：兩個帳號以配對邀請碼配對後，可以唯讀查看對方的帳本。
 // 配對邀請碼與註冊邀請（auth/invites.ts）是兩套，互不通用。
-export const PARTNER_INVITE_TTL_HOURS = 24;
+const PARTNER_INVITE_TTL_HOURS = 24;
 
 type Tx = Prisma.TransactionClient;
 

@@ -11,7 +11,7 @@ export type ReorderItem = { id: string; label: string; leading?: ReactNode; chil
 type Outcome = { ok: true } | { ok: false; message: string };
 
 /** 大類後面接它的子類別，就是送給伺服器的完整清單。 */
-export const flattenOrder = (items: ReorderItem[]) => items.flatMap((item) => [item.id, ...(item.children ?? []).map((child) => child.id)]);
+const flattenOrder = (items: ReorderItem[]) => items.flatMap((item) => [item.id, ...(item.children ?? []).map((child) => child.id)]);
 
 function SortableRow({ item, onChildrenChange }: { item: ReorderItem; onChildrenChange: (children: ReorderItem[]) => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });

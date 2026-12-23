@@ -28,7 +28,7 @@ export const counterpartySchema = z.union([
   z.object({ counterpartyId: z.string().uuid() }).strict(),
   z.object({ newName: z.string().trim().min(1).max(80) }).strict(),
 ]);
-export const tripCategorySchema = z.enum(TRIP_CATEGORIES as [typeof TRIP_CATEGORIES[number], ...typeof TRIP_CATEGORIES[number][]]);
+const tripCategorySchema = z.enum(TRIP_CATEGORIES as [typeof TRIP_CATEGORIES[number], ...typeof TRIP_CATEGORIES[number][]]);
 export const mappingItemSchema = z.object({ tripCategory: tripCategorySchema, categoryId: z.string().uuid() });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

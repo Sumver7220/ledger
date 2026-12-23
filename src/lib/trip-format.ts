@@ -1,5 +1,4 @@
 import type { Schemas } from "@/contracts";
-import { ntd } from "@/lib/format";
 
 export type Trip = Schemas["Trip"];
 export type TripExpense = Schemas["TripExpense"];
@@ -54,13 +53,6 @@ export const partyName = (trip: Trip, party: TripParty) => (party === "owner" ? 
 
 export function splitLabel(trip: Trip, split: TripSplit) {
   return split === "equal" ? "平分" : `${partyName(trip, split)}的`;
-}
-
-/** 支出清單的摘要：外幣 · 台幣 · 怎麼分。 */
-export function expenseSummary(trip: Trip, expense: TripExpense) {
-  return [expense.foreignAmount ? foreign(trip.currency, expense.foreignAmount) : null, ntd(expense.twdAmount), splitLabel(trip, expense.split)]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 /** 「11/25」這種短日期。 */

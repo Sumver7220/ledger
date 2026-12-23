@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 // 都呼叫這裡的建構器，不在 JS 另寫一份 trim／lower 做比對。
 
 // 前後可去除的字元：空格、Tab、CR、LF、全形空格 U+3000、不換行空格 U+00A0；內部空白保留。
-export const NAME_TRIM_CHARS = String.fromCharCode(0x20, 0x09, 0x0d, 0x0a, 0x3000, 0xa0);
+const NAME_TRIM_CHARS = String.fromCharCode(0x20, 0x09, 0x0d, 0x0a, 0x3000, 0xa0);
 
 // 可正規化的欄位白名單；欄位名稱不接受外部輸入。
 const NAME_COLUMNS = {
@@ -25,7 +25,7 @@ export function trimmedColumn(column: NameColumn): Prisma.Sql {
 }
 
 /** 查詢值的正規化 SQL（參數綁定），與 normalizedColumn 使用同一個運算式。 */
-export function normalizedValue(value: string): Prisma.Sql {
+function normalizedValue(value: string): Prisma.Sql {
   return Prisma.sql`lower(btrim(${value}::text, ${NAME_TRIM_CHARS}))`;
 }
 

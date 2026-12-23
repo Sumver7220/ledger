@@ -19,7 +19,7 @@ export function transactionDeleteBlockingReasons(transaction: TransactionDeleteI
   return blockingReasons;
 }
 
-export function transactionDeleteEffects(transaction: TransactionDeleteImpactTarget) {
+function transactionDeleteEffects(transaction: TransactionDeleteImpactTarget) {
   return [
     ...transaction.planPeriods.map((period) => {
       const [year, month] = period.periodMonth.toISOString().slice(0, 7).split("-");
