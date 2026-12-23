@@ -21,7 +21,8 @@ export type CreateSplitPaymentInput = {
   note?: string;
 };
 
-/** 分攤依建立時間列出；同一次寫入的往來常落在同一毫秒，所以依填寫順序逐筆加 1 毫秒。 */
+/** 分攤依建立時間列出；同一次寫入的往來常落在同一毫秒，所以依填寫順序逐筆加 1 毫秒。
+ * 也要晚於代墊付款本身，兩者在所有紀錄裡的先後才固定。 */
 const shareCreatedAt = (first: number, index: number) => new Date(first + index);
 
 export async function createSplitPayment(ledgerId: string, input: CreateSplitPaymentInput, eventKey?: string) {
@@ -60,7 +61,7 @@ export async function createSplitPayment(ledgerId: string, input: CreateSplitPay
         description: input.title,
         sourceTransactionId: transaction.id,
         createdVia: "web",
-        createdAt: shareCreatedAt(transaction.createdAt.getTime(), index),
+        createdAt: shareCreatedAt(transaction.createdAt.getTime() + 1, index),
       } });
       createdShares.push({ debtId: debt.id, counterparty: { counterpartyId: person.id, name: person.name }, amount: share.amount });
     }

@@ -47,7 +47,7 @@
 | DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | StepDef 實作語意 |
 | --- | --- | --- | --- | --- |
 | `"{項目}" 記有新增時間與修改時間` | `項目`：字串。 | 不支援 | 無 | `必查`：`呈現結果`：建立回應含 `createdAt`、`updatedAt` 且為 ISO 8601 UTC。`權威狀態`：`transactions.created_at`、`updated_at` 不為 null 且相等（剛建立）。 |
-| `明細中的代墊分攤如下：` | 無 | 支援：`對象`（必填，字串）、`分攤`（必填，整數）、`已還`（必填，整數）、`剩餘`（必填，整數） | 無 | `必查`：`呈現結果`：`world.lastResponse.shares` 與表格逐列一致（`amount`、`settledAmount`、`remainingAmount`）。`權威狀態`：各往來的結清合計與剩餘由 `debts`、`settlements` 重算一致，且 `debts.created_at` 互不相同（順序才固定）。 |
+| `明細中的代墊分攤如下：` | 無 | 支援：`對象`（必填，字串）、`分攤`（必填，整數）、`已還`（必填，整數）、`剩餘`（必填，整數） | 無 | `必查`：`呈現結果`：`world.lastResponse.shares` 與表格逐列一致（`amount`、`settledAmount`、`remainingAmount`）。`權威狀態`：各往來的結清合計與剩餘由 `debts`、`settlements` 重算一致，且 `debts.created_at` 互不相同，且都晚於 `transactions.created_at`（順序才固定）。 |
 | `明細中每個代墊分攤都連到該對象由 "{項目}" 產生的往來` | `項目`：字串；代墊付款。 | 不支援 | 無 | `必查`：`呈現結果`：每個 `shares[].debtId` 都能以 `GET /debts/{debtId}` 取得，且該往來的 `sourceTransactionId` = 該交易、對象一致。`權威狀態`：`debts.source_transaction_id` 指向該交易。 |
 | `明細中的退款清單如下：` | 無 | 支援：`退款日期`（必填，日期）、`金額`（必填，整數） | 無 | `必查`：`呈現結果`：`world.lastResponse.refunds` 依日期排列後與表格一致。`權威狀態`：`refunds` 中該交易的列一致。 |
 | `讀到的 "{項目}" 金額為 {金額}、版本為 {版本}` | `項目`：字串。<br>`金額`：整數。<br>`版本`：整數。 | 不支援 | 無 | `必查`：`呈現結果`：`world.lastResponse` 的 `amount`、`version` 與 `ETag` 一致。`權威狀態`：`transactions` 同值。 |
