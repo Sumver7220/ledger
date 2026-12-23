@@ -1,0 +1,14 @@
+#!/bin/sh
+# 推送 main 會部署正式站，所以先檢查；其他分支與 tag 不擋。
+# 每台電腦要啟用一次：git config core.hooksPath .githooks
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  # 刪除遠端分支時沒有內容可檢查。
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  if [ "$local_sha" != "$(git rev-parse HEAD)" ] || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "要推送的 commit 和目前的檔案不同，檢查結果不能代表它。請先切到該 commit 並收好修改。" >&2
+    exit 1
+  fi
+  exec node scripts/check-push.mjs </dev/null
+done
+exit 0
