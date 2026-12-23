@@ -1,5 +1,5 @@
 // N01 階段 2：紀錄精確篩選（商家／項目／未填商家／只含直接記在大類）的量測與畫面驗證。
-// 量測依 N01_TECH_PLAN.md 第 4 節：累積 5,000 筆、單一商家 2,000 筆；冷啟動 1 次另列，暖身 5 次不計，正式 20 次循序。
+// 量測依 specs/changes/2026-11-15-monthly-spending.md：累積 5,000 筆、單一商家 2,000 筆；冷啟動 1 次另列，暖身 5 次不計，正式 20 次循序。
 // 伺服器處理時間在本程序直接呼叫 searchRecords（同一個隔離資料庫）；客戶端總延遲經 HTTP（Next dev）另列，兩者不混用。
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -193,7 +193,7 @@ test("records page shows exact-filter chips, removes them and splits counts only
   expect(body.count).toBeGreaterThan(0);
 });
 
-// 階段 2 複查 P2（N01_TECH_PLAN.md 14.2）：合法 120 字的連續英數名稱不能把移除鍵擠出手機畫面。
+// 階段 2 複查 P2：合法 120 字的連續英數名稱不能把移除鍵擠出手機畫面。
 // 只量整頁寬度會被外層裁切掩蓋，所以逐一量標籤、文字與移除鍵的位置，並以命中測試確認移除鍵在原位可點。
 test("long merchant and title chips stay inside the panel and their remove buttons stay reachable", async ({ page }) => {
   const names = { merchant: "SHOP" + "X".repeat(116), title: "ITEM" + "Y".repeat(116) };

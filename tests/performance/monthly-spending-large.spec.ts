@@ -1,4 +1,4 @@
-// N01 階段 4 收尾 S4-C2（N01_TECH_PLAN.md 第 22.3 節）：約 1 MiB 單月去向回應的瀏覽器端量測。
+// N01 階段 4 收尾 S4-C2（specs/changes/2026-11-15-monthly-spending.md）：約 1 MiB 單月去向回應的瀏覽器端量測。
 // 與功能驗證分開：本 runner 關閉 trace／截圖／錄影、單一 worker；計時全在瀏覽器內（performance.now、MutationObserver、rAF），
 // 不在計時中用角色 locator 掃描整棵樹。互動以程式點擊同一個 React handler，不是實際觸控，不等於 INP 或 iPhone Safari。
 // 每一輪：初次呈現 → 依據切到項目 → 排序增加最多 → 展開全部 → 保持展開下鑽 → 返回仍全部展開 → 收合 → 直接開 all=1 → 重新整理。

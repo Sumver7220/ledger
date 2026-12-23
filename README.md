@@ -69,6 +69,9 @@ npm run test:verification -- --grep "calendar"
 
 ## 規格與目錄
 
+開發前先讀 [專案現況](specs/domain.md)：功能地圖、共用概念與變更紀錄都從那裡進入。每條規則有固定 ID（例如 `TX-B01`），掛在 feature 檔的 `Rule:` 上。
+
+- `specs/changes/`：每個需求一份變更紀錄；`specs/rules/` 是產生的規則索引。
 - `specs/truth/contracts/`：OpenAPI 入口、各功能路徑與 schemas；型別從這裡產生。
 - `specs/truth/features/backend/`、`frontend/`：原始行為規格與 DSL。
 - `tests/e2e/`：BDD 步驟、頁面物件與隔離測試工具。
