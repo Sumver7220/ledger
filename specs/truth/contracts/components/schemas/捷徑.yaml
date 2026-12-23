@@ -169,7 +169,7 @@ ShortcutEntryResult:
         給捷徑顯示的簡短結果：收支、金額與分類，例如「已記下 支出 $120 餐飲 › 早餐」「已記下 收入 $5,000 獎金」。
         Apple Pay 的卡片對應不到付款來源時，後面接「。卡片「…」沒有對應的付款來源，請到網站補上」。
     transaction:
-      $ref: ./shared.yaml#/TransactionSummary
+      $ref: ./shared.yaml#/Transaction
 ShortcutErrorResponse:
   type: object
   description: 捷徑端點的錯誤；與 ErrorResponse 相同，另在最上層帶 `message` 方便捷徑直接顯示。

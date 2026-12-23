@@ -36,4 +36,26 @@ RefundResult:
       type: array
       description: 本次因對方多還而新建的 refund_payable 往來。
       items:
-        $ref: ./shared.yaml#/Debt
+        type: object
+        required:
+          - debtId
+          - counterpartyId
+          - counterpartyName
+          - originalAmount
+          - remainingAmount
+          - direction
+        properties:
+          debtId:
+            type: string
+            format: uuid
+          counterpartyId:
+            type: string
+            format: uuid
+          counterpartyName:
+            type: string
+          originalAmount:
+            $ref: ./shared.yaml#/Amount
+          remainingAmount:
+            $ref: ./shared.yaml#/Amount
+          direction:
+            $ref: ./shared.yaml#/DebtDirection

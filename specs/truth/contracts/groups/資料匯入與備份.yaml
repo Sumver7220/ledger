@@ -44,7 +44,9 @@ dataImportById:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+              oneOf:
+                - $ref: ../components/schemas/資料匯入與備份.yaml#/DataImport
+                - $ref: ../components/schemas/資料匯入與備份.yaml#/RejectedDataImport
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -94,6 +96,8 @@ setDataImportChoices:
       - ACCESS_DENIED
       - DATA_IMPORT_NOT_FOUND
       - DATA_IMPORT_CLOSED
+      - CHOICES_UNSUPPORTED
+      - CHOICE_INVALID
       - MONTH_INVALID
       - VERSION_CONFLICT
     x-realtime-note: 此操作不需要即時通道同步。

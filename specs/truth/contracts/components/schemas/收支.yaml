@@ -67,6 +67,7 @@ EditTransactionRequest:
     categoryId:
       type: string
       format: uuid
+      nullable: true
     paymentMethod:
       type: string
       allOf:
@@ -204,3 +205,79 @@ RecordPaidByOtherRequest:
     note:
       type: string
       maxLength: 500
+SplitPaymentCreated:
+  type: object
+  description: 建立代墊付款的結果；只有這次寫入的內容，完整紀錄請用 transactionId 查交易明細。
+  required:
+    - transactionId
+    - kind
+    - transactionDate
+    - title
+    - selfShare
+    - paymentTotal
+    - category
+    - paymentSource
+    - shares
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+    kind:
+      $ref: ./shared.yaml#/TransactionKind
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    title:
+      type: string
+    selfShare:
+      allOf:
+        - $ref: ./shared.yaml#/NonNegativeAmount
+      description: 自己的分攤，也就是個人消費金額。
+    paymentTotal:
+      $ref: ./shared.yaml#/Amount
+    category:
+      type: object
+      required:
+        - categoryId
+        - name
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+    paymentSource:
+      type: object
+      required:
+        - paymentSourceId
+        - name
+      properties:
+        paymentSourceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+    shares:
+      type: array
+      items:
+        type: object
+        required:
+          - debtId
+          - counterparty
+          - amount
+        properties:
+          debtId:
+            type: string
+            format: uuid
+          counterparty:
+            type: object
+            required:
+              - counterpartyId
+              - name
+            properties:
+              counterpartyId:
+                type: string
+                format: uuid
+              name:
+                type: string
+          amount:
+            $ref: ./shared.yaml#/Amount

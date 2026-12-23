@@ -5,7 +5,7 @@ Unauthenticated:
       schema:
         $ref: ./schemas/shared.yaml#/ErrorResponse
 AccessDenied:
-  description: 目標資料屬於其他使用者的帳本（ACCESS_DENIED，「無權存取此資料」，CP1）。帳本內容不變。
+  description: 目標資料屬於其他使用者的帳本（ACCESS_DENIED，「無權存取此資料」，CP1），或正在查看對方的帳本（READ_ONLY_LEDGER，「對方的帳本只能查看」）。帳本內容不變。
   content:
     application/json:
       schema:

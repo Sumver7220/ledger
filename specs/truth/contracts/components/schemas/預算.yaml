@@ -118,7 +118,7 @@ BudgetStatus:
         periods:
           type: array
           items:
-            $ref: ./shared.yaml#/PlanPeriodItem
+            $ref: ./shared.yaml#/PendingPeriod
     previousMonthCopyable:
       type: boolean
       description: 上月有預算設定且本月尚未設定時為 true。
@@ -148,13 +148,16 @@ SetMonthlyBudgetRequest:
     totalBudget:
       type: integer
       minimum: 0
+      maximum: 2000000000
       nullable: true
     categoryBudgets:
       type: array
+      maxItems: 100
       description: 同一分類只能出現一次。
       items:
         $ref: '#/CategoryBudgetInput'
     expectedIncome:
       type: integer
       minimum: 0
+      maximum: 2000000000
       nullable: true

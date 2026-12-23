@@ -51,6 +51,8 @@ budgetByMonth:
               $ref: ../components/schemas/預算.yaml#/BudgetStatus
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '409':
         $ref: ../components/responses.yaml#/Conflict
       '422':

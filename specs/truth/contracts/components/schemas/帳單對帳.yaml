@@ -8,10 +8,13 @@ ColumnMapping:
   properties:
     date:
       type: string
+      minLength: 1
     amount:
       type: string
+      minLength: 1
     description:
       type: string
+      minLength: 1
 StartStatementImportRequest:
   type: object
   description: |
@@ -82,9 +85,8 @@ StatementRow:
       description: 正規化後日期（含民國日期）；非法日曆日期為 null。
     amount:
       type: integer
-      minimum: 1
       nullable: true
-      description: 正規化後金額的絕對值；含小數或無法解析時為 null。
+      description: 正規化後的金額，退款列為負數；含小數或無法解析時為 null。
     nature:
       type: string
       enum:
@@ -131,7 +133,72 @@ StatementRow:
       type: array
       description: 待處理或疑似相符時，同付款來源、金額完全相等的候選交易（代墊付款以付款合計比對，FR-055、FR-056）；已對帳的交易不列入。
       items:
-        $ref: ./shared.yaml#/TransactionSummary
+        $ref: '#/StatementCandidate'
+StatementCandidate:
+  type: object
+  description: 可能對應到帳單列的交易。
+  required:
+    - transactionId
+    - kind
+    - transactionDate
+    - title
+    - category
+    - paymentMethod
+    - paymentSource
+    - amount
+    - paymentTotal
+  properties:
+    transactionId:
+      type: string
+      format: uuid
+    kind:
+      $ref: ./shared.yaml#/TransactionKind
+    transactionDate:
+      $ref: ./shared.yaml#/Date
+    title:
+      type: string
+    category:
+      type: object
+      nullable: true
+      required:
+        - categoryId
+        - name
+        - kind
+        - parentName
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: ./shared.yaml#/CategoryKind
+        parentName:
+          type: string
+          nullable: true
+    paymentMethod:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/PaymentMethod
+      nullable: true
+    paymentSource:
+      type: object
+      nullable: true
+      required:
+        - paymentSourceId
+        - name
+      properties:
+        paymentSourceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+    amount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    paymentTotal:
+      type: integer
+      nullable: true
+      description: 代墊付款的付款合計；其他種類為 null。對帳以此比對（FR-056）。
 StatementRowCounts:
   type: object
   description: 各狀態的列數。
@@ -249,7 +316,8 @@ ResolveRefundRowRequest:
   type: object
   description: |
     ResolveRefundRow。列須為退款待處理（409 `ROW_NOT_PENDING_REFUND`）。
-    以列日期為退款日期、列金額為退款金額，依 RefundRequest 規則建立退款；代墊付款須提供 selfAmount 與 allocations。
+    以列日期為退款日期、列金額為退款金額建立退款，全部算自己的。
+    原消費只能是一般支出，其他種類 422 `REFUND_TARGET_UNSUPPORTED`；代墊付款請改在交易明細記退款。
   required:
     - transactionId
   properties:
@@ -257,26 +325,123 @@ ResolveRefundRowRequest:
       type: string
       format: uuid
       description: 原消費。
-    selfAmount:
-      $ref: ./shared.yaml#/NonNegativeAmount
-    allocations:
-      type: array
-      items:
-        $ref: ./shared.yaml#/RefundAllocationInput
-RowActionResult:
+StatementRowLinked:
   type: object
+  description: 連結既有交易的結果。
   required:
     - row
-    - batch
     - transaction
   properties:
     row:
-      $ref: '#/StatementRow'
-    batch:
-      $ref: '#/StatementImportSummary'
+      type: object
+      required:
+        - rowId
+        - status
+        - transactionId
+      properties:
+        rowId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/StatementRowStatus'
+        transactionId:
+          type: string
+          format: uuid
     transaction:
       type: object
-      allOf:
-        - $ref: ./shared.yaml#/Transaction
+      required:
+        - transactionId
+        - reconciliationStatus
+        - version
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        reconciliationStatus:
+          $ref: ./shared.yaml#/ReconciliationStatus
+        version:
+          $ref: ./shared.yaml#/Version
+StatementRowBackfilled:
+  type: object
+  description: 補記的結果；transaction 是新建的交易。
+  required:
+    - row
+    - transaction
+  properties:
+    row:
+      type: object
+      required:
+        - rowId
+        - status
+        - transactionId
+      properties:
+        rowId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/StatementRowStatus'
+        transactionId:
+          type: string
+          format: uuid
+    transaction:
+      $ref: ./shared.yaml#/Transaction
+StatementRowReleased:
+  type: object
+  description: 忽略或復原的結果；沒有交易，transaction 一律為 null。
+  required:
+    - row
+    - transaction
+  properties:
+    row:
+      type: object
+      required:
+        - rowId
+        - status
+      properties:
+        rowId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/StatementRowStatus'
+    transaction:
+      type: object
       nullable: true
-      description: 連結、補記或轉退款後的交易；忽略時為 null。
+StatementRowRefunded:
+  type: object
+  description: 轉成退款的結果；transaction 是原消費。
+  required:
+    - row
+    - refund
+    - transaction
+  properties:
+    row:
+      type: object
+      required:
+        - rowId
+        - status
+        - refundId
+      properties:
+        rowId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/StatementRowStatus'
+        refundId:
+          type: string
+          format: uuid
+    refund:
+      type: object
+      required:
+        - refundId
+        - refundDate
+        - amount
+      properties:
+        refundId:
+          type: string
+          format: uuid
+        refundDate:
+          $ref: ./shared.yaml#/Date
+        amount:
+          $ref: ./shared.yaml#/Amount
+    transaction:
+      $ref: ./shared.yaml#/Transaction
