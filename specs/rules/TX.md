@@ -15,7 +15,7 @@
 | TX-B09 | 金額必須是大於 0 的整數元 | [一般收支記帳.feature](../truth/features/backend/收支/一般收支記帳.feature) | 1 | 0 |
 | TX-B10 | 收支可以記下商家，沒填時沒有商家 | [一般收支記帳.feature](../truth/features/backend/收支/一般收支記帳.feature) | 2 | 0 |
 | TX-B11 | 交易明細列出種類、金額、日期、分類、付款來源、來源標記、對帳狀態與版本 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 1 | 0 |
-| TX-B12 | 代墊付款明細列出各對象分攤與對應往來的已還與剩餘 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 1 | 0 |
+| TX-B12 | 代墊付款明細依填寫順序列出各對象分攤與對應往來的已還與剩餘 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 3 | 0 |
 | TX-B13 | 代墊付款明細的每個分攤都能指向該對象的往來 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 1 | 0 |
 | TX-B14 | 交易明細列出退款清單 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 1 | 0 |
 | TX-B15 | 查看不存在的紀錄被拒絕 | [交易明細查詢.feature](../truth/features/backend/收支/交易明細查詢.feature) | 1 | 0 |
