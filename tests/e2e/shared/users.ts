@@ -29,25 +29,30 @@ async function createSessionCookie(userId: string): Promise<string> {
   return `${ctx.authCookies.sessionToken.name}=${encodeURIComponent(`${token}.${signature}`)}`;
 }
 
-// 以 Better Auth 建立帳號與 session、直接寫入一本帳本（前後端 dsl.md 共通約定：使用者與帳本）。
-// 需要測登入本身時用 signIn，會真的經過 /api/auth。
-export async function createTestUser(baseUrl: string, name: string): Promise<TestUser> {
+/** 只建立帳號與 session，還沒有帳本（和剛註冊完相同）。 */
+export async function createTestAccount(name: string): Promise<Omit<TestUser, "ledgerId">> {
   const email = emailFor(name);
   const ctx = await auth.$context;
   passwordHash ??= ctx.password.hash(TEST_USER_PASSWORD);
   const user = await ctx.internalAdapter.createUser({ email, name, emailVerified: true }, { method: "admin" });
   await ctx.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: await passwordHash });
+  return { name, email, userId: user.id, cookie: await createSessionCookie(user.id) };
+}
+
+// 以 Better Auth 建立帳號與 session、直接寫入一本帳本（前後端 dsl.md 共通約定：使用者與帳本）。
+// 需要測登入本身時用 signIn，會真的經過 /api/auth。
+export async function createTestUser(baseUrl: string, name: string): Promise<TestUser> {
+  const { userId, email, cookie } = await createTestAccount(name);
   const ledgerId = randomUUID();
   await query(
     `INSERT INTO ledgers (ledger_id, owner_user_id, version, created_at, updated_at) VALUES ($1, $2, 1, now(), now())`,
-    [ledgerId, user.id],
+    [ledgerId, userId],
   );
-  const cookie = await createSessionCookie(user.id);
   // Initialize the ledger's default categories and cash source during setup so
   // operation snapshots start from a stable, fully initialized state.
   const initialized = await send(new URL("/api/v1/settings", baseUrl), { headers: { cookie } });
   if (!initialized.ok) throw new Error(`初始化測試帳本失敗（${initialized.status}）：${name}`);
-  return { name, email, userId: user.id, ledgerId, cookie };
+  return { name, email, userId, ledgerId, cookie };
 }
 
 export async function signIn(baseUrl: string, email: string, password = TEST_USER_PASSWORD): Promise<string> {

@@ -1789,8 +1789,10 @@ Then('明細中的代墊分攤如下：', async function (this: LedgerWorld, tab
     settled_amount: number;
     remaining_amount: number;
     created_at: Date;
+    transaction_created_at: Date;
   }>(
     `SELECT d.debt_id, c.name, d.original_amount, d.created_at,
+            (SELECT t.created_at FROM transactions t WHERE t.transaction_id = d.source_transaction_id) AS transaction_created_at,
             COALESCE((SELECT SUM(s.amount) FROM settlements s WHERE s.ledger_id = d.ledger_id AND s.debt_id = d.debt_id), 0)::int AS settled_amount,
             (d.original_amount
               - COALESCE((SELECT SUM(s.amount) FROM settlements s WHERE s.ledger_id = d.ledger_id AND s.debt_id = d.debt_id), 0)
@@ -1804,6 +1806,7 @@ Then('明細中的代墊分攤如下：', async function (this: LedgerWorld, tab
   assert.equal(debts.length, expected.length, '代墊往來筆數應與分攤表列數相同');
   // 順序由建立時間決定；時間相同時資料庫可能剛好排對，所以直接檢查時間不重複。
   assert.equal(new Set(debts.map((debt) => debt.created_at.getTime())).size, debts.length, '各分攤的建立時間不可相同，否則順序不固定');
+  assert.ok(debts.every((debt) => debt.created_at > debt.transaction_created_at), '分攤的建立時間要晚於代墊付款，否則所有紀錄裡的先後不固定');
   assert.deepEqual(
     debts.map((debt) => ({
       counterparty: debt.name,

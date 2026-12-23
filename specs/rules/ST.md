@@ -31,6 +31,8 @@
 | ST-B25 | 調整分類順序後，設定與捷徑選單都照新順序，子類別跟著大類走 | [顯示順序.feature](../truth/features/backend/設定/顯示順序.feature) | 1 | 0 |
 | ST-B26 | 付款來源與付款方式各自排序 | [顯示順序.feature](../truth/features/backend/設定/顯示順序.feature) | 1 | 0 |
 | ST-B27 | 送來的清單和目前的項目對不上時不改順序 | [顯示順序.feature](../truth/features/backend/設定/顯示順序.feature) | 1 | 0 |
+| ST-B28 | 第一次使用時建立支出分類「餐飲」、收入分類「薪資」與付款來源「現金」，並把餐飲與現金設為記帳預設值 | [記帳預設值與設定查詢.feature](../truth/features/backend/設定/記帳預設值與設定查詢.feature) | 1 | 0 |
+| ST-B29 | 第一次使用時同時送出多個請求，也只建立一本帳本與一份預設資料 | [記帳預設值與設定查詢.feature](../truth/features/backend/設定/記帳預設值與設定查詢.feature) | 1 | 0 |
 | ST-F01 | 產生設定碼後只顯示這一次，並列入已連結的捷徑 | [iPhone 捷徑.feature](../truth/features/frontend/設定/iPhone 捷徑.feature) | 1 | 0 |
 | ST-F02 | 用設定碼記過帳後顯示最後使用時間 | [iPhone 捷徑.feature](../truth/features/frontend/設定/iPhone 捷徑.feature) | 1 | 0 |
 | ST-F03 | 撤銷後原本的設定碼不能再記帳 | [iPhone 捷徑.feature](../truth/features/frontend/設定/iPhone 捷徑.feature) | 1 | 0 |

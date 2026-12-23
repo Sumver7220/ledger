@@ -121,16 +121,13 @@ export async function recordTransaction(
   if (input.kind === "expense" && !categoryId) {
     return { error: { code: "REQUIRED_FIELD_MISSING", message: "請選擇分類" } };
   }
-  if (categoryId) {
-    const category = await prisma.category.findFirst({ where: { id: categoryId, ledgerId: ledger.id, kind: input.kind, archivedAt: null } });
-    if (!category) return { error: { code: "CATEGORY_UNAVAILABLE", message: "分類不可用" } };
-  }
-
   const paymentSourceId = input.paymentSourceId ?? (input.kind === "expense" ? ledger.defaultPaymentSourceId : null);
-  if (paymentSourceId) {
-    const source = await prisma.paymentSource.findFirst({ where: { id: paymentSourceId, ledgerId: ledger.id, archivedAt: null } });
-    if (!source) return { error: { code: "PAYMENT_SOURCE_UNAVAILABLE", message: "付款來源不可用" } };
-  }
+  const [category, source] = await Promise.all([
+    categoryId ? prisma.category.findFirst({ where: { id: categoryId, ledgerId: ledger.id, kind: input.kind, archivedAt: null } }) : null,
+    paymentSourceId ? prisma.paymentSource.findFirst({ where: { id: paymentSourceId, ledgerId: ledger.id, archivedAt: null } }) : null,
+  ]);
+  if (categoryId && !category) return { error: { code: "CATEGORY_UNAVAILABLE", message: "分類不可用" } };
+  if (paymentSourceId && !source) return { error: { code: "PAYMENT_SOURCE_UNAVAILABLE", message: "付款來源不可用" } };
 
   const data = {
       ledgerId: ledger.id,

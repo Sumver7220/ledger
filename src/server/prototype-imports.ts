@@ -147,7 +147,7 @@ export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: st
       paymentMethod: "credit_card", status: "active", daysOfMonth: [Number(sourcePlan.day) || 1],
       startMonth: monthDate(choice.startMonth), endMonth: null, plannedAmount: Number(sourcePlan.amount),
     } });
-    await materializeFixedPeriods(tx, plan, choice.startMonth);
+    await materializeFixedPeriods(tx, [plan], choice.startMonth);
   }
 
   for (const sourcePlan of content.inst ?? []) {

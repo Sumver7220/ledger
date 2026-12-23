@@ -11,16 +11,16 @@ export const GET = withLedger(async (request, context) => {
   if (!range) return jsonError(422, "MONTH_INVALID", "月份不正確");
   const upcomingMonth = addMonths(month, 3);
   const plans = await prisma.plan.findMany({ where: { ledgerId: context.ledger.id }, include: planInclude, orderBy: [{ status: "asc" }, { kind: "asc" }, { name: "asc" }] });
-  await prisma.$transaction(async (tx) => {
-    for (const plan of plans.filter((item) => item.kind === "fixed")) await materializeFixedPeriods(tx, plan, upcomingMonth);
-  });
-  const periods = await prisma.planPeriod.findMany({
-    where: { ledgerId: context.ledger.id, periodMonth: { lte: monthDate(upcomingMonth) }, plan: { status: "active" } },
-    include: { plan: { select: { id: true, name: true, kind: true } }, transaction: { select: { amount: true } } },
-    orderBy: [{ dueDate: "asc" }, { plan: { kind: "asc" } }, { plan: { name: "asc" } }],
-  });
+  await materializeFixedPeriods(prisma, plans.filter((item) => item.kind === "fixed"), upcomingMonth);
+  const [periods, { commitment, forecast }] = await Promise.all([
+    prisma.planPeriod.findMany({
+      where: { ledgerId: context.ledger.id, periodMonth: { lte: monthDate(upcomingMonth) }, plan: { status: "active" } },
+      include: { plan: { select: { id: true, name: true, kind: true } }, transaction: { select: { amount: true } } },
+      orderBy: [{ dueDate: "asc" }, { plan: { kind: "asc" } }, { plan: { name: "asc" } }],
+    }),
+    getCommitmentWithForecast(context.ledger.id, month),
+  ]);
   const items = periods.map((period) => periodSummary(period, period.plan));
-  const { commitment, forecast } = await getCommitmentWithForecast(context.ledger.id, month);
   return Response.json({
     month,
     pendingThisMonth: items.filter((item) => item.periodMonth <= month && item.status === "pending"),

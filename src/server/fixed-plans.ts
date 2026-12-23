@@ -30,9 +30,10 @@ export function currentTaipeiMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
 }
 
-/** 每月幾號的固定支出補建到 throughMonth 的各期；已經有的期不動。指定日期的期在建立或加日期時就寫好，不用補。 */
-export async function materializeFixedPeriods(tx: Prisma.TransactionClient, plan: { id: string; ledgerId: string; schedule: "monthly" | "dates"; startMonth: Date; endMonth: Date | null; daysOfMonth: number[]; plannedAmount: number | null }, throughMonth: string) {
-  if (plan.schedule !== "monthly" || plan.plannedAmount === null || !plan.daysOfMonth.length || plan.startMonth > monthDate(throughMonth)) return;
+type MonthlyPlan = { id: string; ledgerId: string; schedule: "monthly" | "dates"; startMonth: Date; endMonth: Date | null; daysOfMonth: number[]; plannedAmount: number | null };
+
+function monthlyPeriods(plan: MonthlyPlan, throughMonth: string) {
+  if (plan.schedule !== "monthly" || plan.plannedAmount === null || !plan.daysOfMonth.length || plan.startMonth > monthDate(throughMonth)) return [];
   const start = plan.startMonth.toISOString().slice(0, 7);
   const through = plan.endMonth ? (plan.endMonth.toISOString().slice(0, 7) < throughMonth ? plan.endMonth.toISOString().slice(0, 7) : throughMonth) : throughMonth;
   const periods = [];
@@ -42,7 +43,13 @@ export async function materializeFixedPeriods(tx: Prisma.TransactionClient, plan
       periods.push({ ledgerId: plan.ledgerId, planId: plan.id, sequence: monthlySequence(number, slot.dayIndex, plan.daysOfMonth.length), periodMonth: monthDate(month), dueDate: new Date(`${slot.dueDate}T00:00:00.000Z`), plannedAmount: plan.plannedAmount, status: "pending" as const });
     }
   }
-  if (periods.length) await tx.planPeriod.createMany({ data: periods, skipDuplicates: true });
+  return periods;
+}
+
+/** 每月幾號的固定支出補建到 throughMonth 的各期，所有計畫一次寫入；已經有的期不動。指定日期的期在建立或加日期時就寫好，不用補。 */
+export async function materializeFixedPeriods(client: Prisma.TransactionClient, plans: MonthlyPlan[], throughMonth: string) {
+  const periods = plans.flatMap((plan) => monthlyPeriods(plan, throughMonth));
+  if (periods.length) await client.planPeriod.createMany({ data: periods, skipDuplicates: true });
 }
 
 export const planInclude = { category: { include: { parent: { select: { name: true } } } }, paymentSource: true, statusChanges: { orderBy: { effectiveMonth: "desc" } }, periods: { select: { status: true, plannedAmount: true } } } satisfies Prisma.PlanInclude;
