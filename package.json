@@ -11,7 +11,7 @@
     "create-user": "tsx scripts/create-user.ts",
     "build:shortcut": "tsx scripts/shortcut/build-shortcut.ts",
     "check:specs": "node scripts/check-specs.mjs",
-    "test:backend": "npm run check:specs && node --import tsx scripts/with-test-database.ts --workers auto -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
+    "test:backend": "node scripts/check-specs.mjs && node --import tsx scripts/with-test-database.ts --workers auto -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
     "test:backend:http": "node --import tsx scripts/test-backend-http.ts",
     "check:push": "node scripts/check-push.mjs",
     "test:backend:run": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
