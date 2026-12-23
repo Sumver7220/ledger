@@ -3,7 +3,7 @@
 | 項目     | 內容 |
 | -------- | ---- |
 | 類型     | 重構（畫面、操作、API 與資料庫都不變） |
-| 狀態     | 已確認 |
+| 狀態     | 已套用（commit 2df8a25、cf737ab、db3adac、f5d54d6；還沒上線） |
 | 來源     | 使用者：「我想要他像是一個有規範有條理的專案」（2026-12-24 對話） |
 | 影響模組 | 全部，只搬位置與整理寫法 |
 | 分支     | refactor |
@@ -115,27 +115,39 @@ src/
 
 ### 完成後怎麼確認
 
-| 項目 | 整理前 | 目標 |
-| ---- | ------ | ---- |
-| `src/components`、`src/server`、`src/lib`、`src/domain` 裡的檔案 | 約 160 | 0，全部歸到功能或共用 |
-| 直接操作資料庫的 API（不含測試用） | 33 | 0 |
-| 繞圈的引用 | 1 組 | 0 |
-| 共用程式引用特定功能 | 2 處 | 0 |
-| 旅行最大的檔案 | 585 行 | 每個檔案 300 行以內 |
-| 讀取 API 的回應 | — | 同一份資料下與整理前逐字相同 |
-| 正式版建置 | 成功 | 成功 |
+| 項目 | 整理前 | 目標 | 結果 |
+| ---- | ------ | ---- | ---- |
+| `src/components`、`src/server`、`src/lib`、`src/domain` 裡的檔案 | 約 160 | 0，全部歸到功能或共用 | 0，四個資料夾都移除 |
+| 直接操作資料庫的 API（不含測試用） | 33 | 0 | 0；自動檢查也擋住在 API 檔案裡開交易 |
+| 繞圈的引用 | 1 組 | 0 | 0 |
+| 共用程式引用特定功能 | 2 處 | 0 | 0 |
+| 旅行最大的檔案 | 585 行 | 每個檔案 300 行以內 | 拆成 8 個檔案，最長 116 行 |
+| 讀取 API 的回應 | — | 同一份資料下與整理前逐字相同 | 相同（第 2、3、4 批後各比對一次；第 1 批的搬移包含在第 2 批的比對裡） |
+| 正式版建置 | 成功 | 成功 | 成功 |
+
+每一批都通過後端與前端全部例子，沒有改任何預期結果。
+
+第 3 批動到寫入，另外把同一串 713 個請求（含重送、版本不符、兩個錯誤同時發生等情況）分別打在搬移前後的程式上，回應內容全部相同。
+
+### 實作時的發現
+
+- **月份加減有 6 份一樣的寫法**：併到 `src/shared/domain/month.ts`。
+- **樣式改名**：`ledger-legacy.css` 改成 `ledger-common.css`，裡面的 layer 名稱也一起改成 `common`；樣式內容與載入順序不變。
+- **付完的分期順序不固定**：原本就有的問題，記在 known-issues #14，這次不改。
+- **還有兩種回報錯誤的寫法**：預算、往來、捷徑、新增收支與記帳預設值是回傳錯誤，其他地方是丟出 `DomainError`。行為沒有問題，不在這次範圍。
+- **三個分析與紀錄的畫面檔案超過 300 行**（最長 385 行），這次只搬位置，沒有拆。
 
 ## 衝擊清單
 
 - [x] `ARCHITECTURE.md`、引用關係的自動檢查
 - [x] `vitest.config.ts`：讓單元測試看得懂 `@/` 路徑
-- [ ] `src/components/**`、`src/server/**`、`src/lib/**`、`src/domain/**`：搬到 `src/features/`、`src/shared/`
-- [ ] `src/app/(ledger)/**`、`src/app/(auth)/**`：大段畫面搬到功能資料夾
-- [ ] `src/app/api/v1/**`：33 個直接操作資料庫的 API
-- [ ] `eslint.config.mjs`：禁止直接 `fetch` 的範圍改成新資料夾
-- [ ] `src/styles/ledger-legacy.css`：改名
-- [ ] `tests/`、`scripts/`：62 個檔案的引用路徑
-- [ ] `README.md`、`specs/domain.md`、`specs/known-issues.md`、`specs/plans/mantine-form-entry-and-detail.md`：檔案路徑
+- [x] `src/components/**`、`src/server/**`、`src/lib/**`、`src/domain/**`：搬到 `src/features/`、`src/shared/`
+- [x] `src/app/(ledger)/**`、`src/app/(auth)/**`：大段畫面搬到功能資料夾
+- [x] `src/app/api/v1/**`：33 個直接操作資料庫的 API
+- [x] `eslint.config.mjs`：禁止直接 `fetch` 的範圍改成新資料夾
+- [x] `src/styles/ledger-legacy.css`：改名
+- [x] `tests/`、`scripts/`：62 個檔案的引用路徑
+- [x] `README.md`、`specs/domain.md`、`specs/known-issues.md`、`specs/plans/mantine-form-entry-and-detail.md`：檔案路徑
 
 ## 決議
 
