@@ -19,7 +19,7 @@ listCounterparties:
 debts:
   get:
     summary: 查看往來款
-    description: GetDebtBoard。可依對象、狀態、到期日篩選。
+    description: GetDebtBoard。可依對象、狀態篩選。
     operationId: getDebtBoard
     tags:
       - 往來
@@ -40,13 +40,6 @@ debts:
             - open
             - settled
             - all
-      - name: dueOnOrBefore
-        in: query
-        required: false
-        description: 只列到期日在此日期（含）之前的往來。
-        schema:
-          type: string
-          format: date
     responses:
       '200':
         description: 待收回與待歸還列表與合計。
@@ -56,6 +49,8 @@ debts:
               $ref: ../components/schemas/往來.yaml#/DebtBoard
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:
@@ -81,7 +76,7 @@ debts:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/往來.yaml#/DebtDetail
+              $ref: ../components/schemas/往來.yaml#/DebtBoardItem
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '404':

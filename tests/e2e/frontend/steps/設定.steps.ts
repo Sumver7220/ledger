@@ -281,7 +281,12 @@ When('{string} 調整支出分類的順序，把 {string} 往上移 {int} 格並
   const dialog = page.getByRole("dialog", { name: "調整支出分類的順序" });
   const handle = dialog.getByRole("button", { name: `拖曳調整「${category}」的位置`, exact: true });
   const row = dialog.locator(".reorder-item").filter({ has: page.getByRole("button", { name: `拖曳調整「${category}」的位置`, exact: true }) });
-  await handle.focus();
+  // 面板剛打開時會把焦點搶到關閉鈕（不只一次），太早按空白鍵會變成關閉；等把手的焦點連續幾個畫面都沒被搶走再按。
+  await expect.poll(() => handle.evaluate(async (element) => {
+    (element as HTMLElement).focus();
+    for (let frame = 0; frame < 5; frame += 1) await new Promise(requestAnimationFrame);
+    return document.activeElement === element;
+  })).toBe(true);
   await page.keyboard.press("Space");
   await expect(row).toHaveAttribute("data-dragging", "true");
   for (let index = 0; index < steps; index += 1) {

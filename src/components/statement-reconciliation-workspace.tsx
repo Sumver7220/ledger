@@ -19,7 +19,7 @@ type StatementMapping = Schemas["ColumnMapping"];
 type StatementRow = Schemas["StatementRow"];
 type StatementBatch = Schemas["StatementImport"];
 type BatchSummary = Schemas["StatementImportSummary"];
-type RecordTransaction = Schemas["RecordTransaction"];
+type RecordTransaction = Schemas["Transaction"];
 
 const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
 const STATUS_LABELS: Record<string, string> = {

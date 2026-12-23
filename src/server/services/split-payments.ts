@@ -21,6 +21,9 @@ export type CreateSplitPaymentInput = {
   note?: string;
 };
 
+/** 分攤依建立時間列出；同一次寫入的往來常落在同一毫秒，所以依填寫順序逐筆加 1 毫秒。 */
+const shareCreatedAt = (first: number, index: number) => new Date(first + index);
+
 export async function createSplitPayment(ledgerId: string, input: CreateSplitPaymentInput, eventKey?: string) {
   // 分類與來源的顯示名稱可能在重試之間改名，不算內容變更。
   const content = { ...input, categoryName: undefined, paymentSourceName: undefined };
@@ -40,7 +43,7 @@ export async function createSplitPayment(ledgerId: string, input: CreateSplitPay
       createdVia: "web",
     } });
     const createdShares = [];
-    for (const share of input.shares) {
+    for (const [index, share] of input.shares.entries()) {
       let person;
       if ("counterpartyId" in share.counterparty) {
         person = await tx.counterparty.findFirstOrThrow({ where: { id: share.counterparty.counterpartyId, ledgerId } });
@@ -57,6 +60,7 @@ export async function createSplitPayment(ledgerId: string, input: CreateSplitPay
         description: input.title,
         sourceTransactionId: transaction.id,
         createdVia: "web",
+        createdAt: shareCreatedAt(transaction.createdAt.getTime(), index),
       } });
       createdShares.push({ debtId: debt.id, counterparty: { counterpartyId: person.id, name: person.name }, amount: share.amount });
     }
@@ -122,7 +126,9 @@ export async function updateSplitPayment(ledgerId: string, transactionId: string
       if (found.length !== counterpartyIds.length) throw new DomainError("COUNTERPARTY_NOT_FOUND");
     }
 
-    for (const share of input.shares) {
+    // 新加的對象排在既有對象之後。
+    const firstCreatedAt = Math.max(Date.now(), ...transaction.sourcedDebts.map((debt) => debt.createdAt.getTime() + 1));
+    for (const [index, share] of input.shares.entries()) {
       if ("debtId" in share) {
         if (takeWriteFault()) throw new DomainError("SERVICE_UNAVAILABLE");
         await tx.debt.update({ where: { id: share.debtId }, data: { originalAmount: share.amount, version: { increment: 1 } } });
@@ -135,7 +141,7 @@ export async function updateSplitPayment(ledgerId: string, transactionId: string
           person = await tx.counterparty.create({ data: { ledgerId, name: share.counterparty.newName, createdAt: timestamp.created_at } });
         }
         if (takeWriteFault()) throw new DomainError("SERVICE_UNAVAILABLE");
-        await tx.debt.create({ data: { ledgerId, counterpartyId: person.id, direction: "advanced", originalAmount: share.amount, occurredOn: transaction.transactionDate, description: transaction.title, sourceTransactionId: transaction.id, createdVia: "web" } });
+        await tx.debt.create({ data: { ledgerId, counterpartyId: person.id, direction: "advanced", originalAmount: share.amount, occurredOn: transaction.transactionDate, description: transaction.title, sourceTransactionId: transaction.id, createdVia: "web", createdAt: shareCreatedAt(firstCreatedAt, index) } });
       }
     }
     if (removed.length) {

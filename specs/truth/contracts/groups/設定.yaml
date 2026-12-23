@@ -113,6 +113,8 @@ createCategory:
               $ref: ../components/schemas/設定.yaml#/Category
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '422':
         $ref: ../components/responses.yaml#/Unprocessable
     x-error-codes:

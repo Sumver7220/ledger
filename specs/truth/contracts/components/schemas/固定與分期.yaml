@@ -135,7 +135,40 @@ PlanDetail:
           type: array
           description: 分期為全部期數；每月 N 日的固定支出為開始月份至 throughMonth 的各期（含尚未處理者）；指定日期的固定支出為全部日期，依 dueDate 排序。
           items:
-            $ref: ./shared.yaml#/PlanPeriodItem
+            $ref: '#/PlanDetailPeriod'
+PlanDetailPeriod:
+  description: |
+    計畫明細中的一期。除了 PlanPeriodItem，另外帶著資料庫原始欄位（id、ledgerId、createdAt、updatedAt、transaction）。
+    畫面沒有用到這些多的欄位，新的程式不要依賴它們。
+  allOf:
+    - $ref: ./shared.yaml#/PlanPeriodItem
+    - type: object
+      required:
+        - id
+        - ledgerId
+        - createdAt
+        - updatedAt
+        - transaction
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 與 periodId 相同。
+        ledgerId:
+          type: string
+          format: uuid
+        createdAt:
+          $ref: ./shared.yaml#/Timestamp
+        updatedAt:
+          $ref: ./shared.yaml#/Timestamp
+        transaction:
+          type: object
+          nullable: true
+          required:
+            - amount
+          properties:
+            amount:
+              $ref: ./shared.yaml#/Amount
 PlansBoard:
   type: object
   description: GetPlansBoard。
@@ -327,14 +360,18 @@ CreateInstallmentPlanRequest:
       $ref: ./shared.yaml#/Amount
     totalPeriods:
       type: integer
-      description: 正整數，否則 422 `PERIOD_COUNT_INVALID`。
+      minimum: 1
+      maximum: 360
+      description: 超出範圍時 422 `PERIOD_COUNT_INVALID`。
     startMonth:
       allOf:
         - $ref: ./shared.yaml#/Month
       description: 第 1 期的月份。
     dayOfMonth:
       type: integer
-      description: 每期扣款日 1–31，否則 422 `DAY_OF_MONTH_INVALID`。
+      minimum: 1
+      maximum: 31
+      description: 每期扣款日，超出範圍時 422 `DAY_OF_MONTH_INVALID`。
     periodAmounts:
       type: array
       items:

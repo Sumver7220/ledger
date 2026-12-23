@@ -129,12 +129,12 @@ Overview:
           type: array
           description: 到期日在 Asia/Taipei 今天 + windowDays 以內、仍待處理的固定支出期（含已過期未處理者）。
           items:
-            $ref: ./shared.yaml#/PlanPeriodItem
+            $ref: '#/OverviewPeriod'
         installmentPeriods:
           type: array
           description: 同上規則的分期待處理期。
           items:
-            $ref: ./shared.yaml#/PlanPeriodItem
+            $ref: '#/OverviewPeriod'
         statementRowsToReview:
           type: object
           required:
@@ -152,7 +152,7 @@ Overview:
           type: array
           description: 到期日在今天 + windowDays 以內、仍未結清的往來；已逾期者 overdue = true。
           items:
-            $ref: ./shared.yaml#/Debt
+            $ref: ./往來.yaml#/DebtBoardItem
     debtSummary:
       type: object
       description: 截至 asOf 的未結清本金，不隨所選月份改變（FR-027、US4-AC7）。
@@ -171,7 +171,7 @@ Overview:
       type: array
       description: 所選月份最近少量交易（筆數屬介面設計細節，預設 5 筆）。
       items:
-        $ref: ./shared.yaml#/TransactionSummary
+        $ref: ./shared.yaml#/Transaction
     drillDowns:
       type: object
       description: 各摘要點擊後帶入明細的條件（FR-010、US2-AC3）。
@@ -183,6 +183,16 @@ Overview:
           $ref: '#/RecordsFilter'
         income:
           $ref: '#/RecordsFilter'
+OverviewPeriod:
+  description: 總覽中還沒記下的一期；比 PendingPeriod 多了計畫種類。
+  allOf:
+    - $ref: ./shared.yaml#/PendingPeriod
+    - type: object
+      required:
+        - planKind
+      properties:
+        planKind:
+          $ref: ./shared.yaml#/PlanKind
 RecordItem:
   type: object
   description: |
@@ -201,18 +211,58 @@ RecordItem:
     transaction:
       type: object
       allOf:
-        - $ref: ./shared.yaml#/RecordTransaction
+        - $ref: ./shared.yaml#/Transaction
       nullable: true
     debt:
       type: object
       allOf:
-        - $ref: ./shared.yaml#/Debt
+        - $ref: '#/RecordDebt'
       nullable: true
     refund:
       type: object
       allOf:
         - $ref: '#/RecordRefund'
       nullable: true
+RecordDebt:
+  type: object
+  description: 所有紀錄中的往來列；只有列表需要的欄位，完整內容請查往來明細。
+  required:
+    - debtId
+    - direction
+    - counterparty
+    - originalAmount
+    - occurredOn
+    - dueOn
+    - remainingAmount
+    - status
+    - overdue
+  properties:
+    debtId:
+      type: string
+      format: uuid
+    direction:
+      $ref: ./shared.yaml#/DebtDirection
+    counterparty:
+      $ref: ./shared.yaml#/CounterpartyRef
+    originalAmount:
+      $ref: ./shared.yaml#/Amount
+    occurredOn:
+      $ref: ./shared.yaml#/Date
+    dueOn:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Date
+      nullable: true
+    remainingAmount:
+      $ref: ./shared.yaml#/NonNegativeAmount
+    status:
+      type: string
+      enum:
+        - open
+        - overdue
+        - settled
+    overdue:
+      type: boolean
 RecordRefund:
   type: object
   description: 所有紀錄中的退款列（FR-037）；金額以 selfAmount 抵減退款日期當天與當月的個人支出。
@@ -729,7 +779,7 @@ MonthlySpending:
             $ref: '#/SpendingGroup'
 ChangeImpactRequest:
   type: object
-  description: GetChangeImpact。查詢修改或刪除前會影響的關聯資料（FR-072、CP8），不改動任何資料。
+  description: GetChangeImpact。查詢刪除收支或往來前會影響的關聯資料（FR-072、CP8），不改動任何資料。
   required:
     - targetType
     - targetId
@@ -740,32 +790,35 @@ ChangeImpactRequest:
       enum:
         - transaction
         - debt
-        - settlement
-        - refund
-        - plan
     targetId:
       type: string
       format: uuid
-    parentId:
-      type: string
-      format: uuid
-      description: settlement 時為往來識別、refund 時為原消費識別。
     action:
       type: string
       enum:
-        - edit
         - delete
-    proposed:
-      type: object
-      additionalProperties: true
-      description: action = edit 時要修改的欄位，形狀同對應的修改請求。
 ChangeImpact:
   type: object
   required:
+    - targetType
+    - targetId
+    - action
     - blocked
     - blockingReasons
     - effects
   properties:
+    targetType:
+      type: string
+      enum:
+        - transaction
+        - debt
+    targetId:
+      type: string
+      format: uuid
+    action:
+      type: string
+      enum:
+        - delete
     blocked:
       type: boolean
       description: true 表示實際送出此操作會被拒絕。
@@ -784,7 +837,7 @@ ChangeImpact:
             description: 例如「已有退款，請先處理退款」。
     effects:
       type: array
-      description: 操作成功時會連帶發生的變化。
+      description: 操作成功時會連帶發生的變化；刪除往來時為空陣列。
       items:
         type: object
         required:
@@ -794,16 +847,26 @@ ChangeImpact:
           type:
             type: string
             enum:
+              - plan_period
+              - statement_row
               - refund
               - debt
-              - settlement
-              - period
-              - statement_row
-              - statistics
-          refId:
+          periodId:
             type: string
             format: uuid
-            nullable: true
+            description: type = plan_period 時才有。
+          rowId:
+            type: string
+            format: uuid
+            description: type = statement_row 時才有。
+          refundId:
+            type: string
+            format: uuid
+            description: type = refund 時才有。
+          debtId:
+            type: string
+            format: uuid
+            description: type = debt 時才有。
           message:
             type: string
-            description: 例如「2026 年 12 月那一期會回到待處理」「帳單 "書店" 這一列會回到待處理」。
+            description: 例如「2026 年 12 月那一期會回到待處理」「帳單「書店」這一列會回到待處理」。

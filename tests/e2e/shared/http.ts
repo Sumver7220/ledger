@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { send } from "./transport";
 
 // API payload fields vary by endpoint; keep the test transport generic.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,7 +44,7 @@ export async function apiRequestAt<T = ApiPayload>(
   }
   if (options.ifMatch !== undefined) headers["if-match"] = `"${String(options.ifMatch).replace(/"/g, "")}"`;
 
-  const response = await fetch(url, {
+  const response = await send(url, {
     method,
     headers,
     body: options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
@@ -68,7 +69,7 @@ export async function testEndpointAt(
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.cookie) headers.cookie = options.cookie;
-  return fetch(url, {
+  return send(url, {
     method,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

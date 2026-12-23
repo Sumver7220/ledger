@@ -19,7 +19,7 @@ const beforeSnapshots = (world: LedgerWorld) => (world.memo.beforeSnapshots ??= 
 const SCREENS: Record<string, { path: string; query?: Record<string, string> }> = {
   本月總覽: { path: "/overview", query: { month: MONTH } },
   所有紀錄: { path: "/records", query: { month: MONTH } },
-  分析: { path: "/analysis", query: { month: MONTH } },
+  分析: { path: "/analysis", query: { fromMonth: MONTH, toMonth: MONTH } },
   當月支出: { path: "/analysis/month", query: { month: MONTH } },
   月預算: { path: `/budgets/${MONTH}` },
   固定與分期: { path: "/plans", query: { month: MONTH } },

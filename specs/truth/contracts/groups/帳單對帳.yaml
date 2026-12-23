@@ -235,7 +235,7 @@ linkStatementRow:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementRowLinked
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -254,6 +254,7 @@ linkStatementRow:
       - RECORD_NOT_FOUND
       - BATCH_NOT_CONFIRMED
       - ROW_ALREADY_PROCESSED
+      - ROW_NOT_CHARGE
       - PAYMENT_SOURCE_MISMATCH
       - AMOUNT_MISMATCH
       - TRANSACTION_ALREADY_RECONCILED
@@ -280,7 +281,7 @@ backfillStatementRow:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementRowBackfilled
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -297,6 +298,7 @@ backfillStatementRow:
       - IMPORT_ROW_NOT_FOUND
       - BATCH_NOT_CONFIRMED
       - ROW_ALREADY_PROCESSED
+      - ROW_UNPROCESSABLE
       - CATEGORY_UNAVAILABLE
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、紀錄與預算。
 ignoreStatementRow:
@@ -315,7 +317,7 @@ ignoreStatementRow:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementRowReleased
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -351,7 +353,7 @@ undoStatementRow:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementRowReleased
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -390,7 +392,7 @@ resolveRefundRow:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/帳單對帳.yaml#/RowActionResult
+              $ref: ../components/schemas/帳單對帳.yaml#/StatementRowRefunded
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
@@ -409,9 +411,6 @@ resolveRefundRow:
       - RECORD_NOT_FOUND
       - BATCH_NOT_CONFIRMED
       - ROW_NOT_PENDING_REFUND
-      - REFUND_ONLY_FOR_EXPENSE
-      - REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER
+      - REFUND_TARGET_UNSUPPORTED
       - EXCEEDS_REFUNDABLE
-      - REFUND_ALLOCATION_MISMATCH
-      - REFUND_ALLOCATION_EXCEEDS_SHARE
     x-realtime-note: 此操作不需要即時通道同步；成功後前端重新取得總覽、往來與預算。

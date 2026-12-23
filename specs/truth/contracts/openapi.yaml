@@ -297,8 +297,6 @@ components:
       $ref: ./components/schemas/shared.yaml#/CounterpartyRef
     CounterpartyInput:
       $ref: ./components/schemas/shared.yaml#/CounterpartyInput
-    TransactionSummary:
-      $ref: ./components/schemas/shared.yaml#/TransactionSummary
     ErrorCode:
       $ref: ./components/schemas/shared.yaml#/ErrorCode
     ErrorResponse:
@@ -307,16 +305,12 @@ components:
       $ref: ./components/schemas/shared.yaml#/TransactionShare
     PaidByOtherPayer:
       $ref: ./components/schemas/shared.yaml#/PaidByOtherPayer
-    RefundAllocation:
-      $ref: ./components/schemas/shared.yaml#/RefundAllocation
     RefundAllocationInput:
       $ref: ./components/schemas/shared.yaml#/RefundAllocationInput
     Refund:
       $ref: ./components/schemas/shared.yaml#/Refund
     LinkedPeriodRef:
       $ref: ./components/schemas/shared.yaml#/LinkedPeriodRef
-    StatementRowRef:
-      $ref: ./components/schemas/shared.yaml#/StatementRowRef
     Transaction:
       $ref: ./components/schemas/shared.yaml#/Transaction
     DebtSide:
@@ -331,6 +325,8 @@ components:
       $ref: ./components/schemas/shared.yaml#/PeriodStatus
     PlanPeriodItem:
       $ref: ./components/schemas/shared.yaml#/PlanPeriodItem
+    PendingPeriod:
+      $ref: ./components/schemas/shared.yaml#/PendingPeriod
     RecordsFilter:
       $ref: ./components/schemas/總覽與查詢.yaml#/RecordsFilter
     MonthTotals:
@@ -367,8 +363,14 @@ components:
       $ref: ./components/schemas/總覽與查詢.yaml#/ChangeImpactRequest
     ChangeImpact:
       $ref: ./components/schemas/總覽與查詢.yaml#/ChangeImpact
+    OverviewPeriod:
+      $ref: ./components/schemas/總覽與查詢.yaml#/OverviewPeriod
+    RecordDebt:
+      $ref: ./components/schemas/總覽與查詢.yaml#/RecordDebt
     RecordTransactionRequest:
       $ref: ./components/schemas/收支.yaml#/RecordTransactionRequest
+    SplitPaymentCreated:
+      $ref: ./components/schemas/收支.yaml#/SplitPaymentCreated
     EditTransactionRequest:
       $ref: ./components/schemas/收支.yaml#/EditTransactionRequest
     SplitShareInput:
@@ -425,6 +427,8 @@ components:
       $ref: ./components/schemas/固定與分期.yaml#/Plan
     PlanDetail:
       $ref: ./components/schemas/固定與分期.yaml#/PlanDetail
+    PlanDetailPeriod:
+      $ref: ./components/schemas/固定與分期.yaml#/PlanDetailPeriod
     PlansBoard:
       $ref: ./components/schemas/固定與分期.yaml#/PlansBoard
     SchedulePreview:
@@ -467,8 +471,16 @@ components:
       $ref: ./components/schemas/帳單對帳.yaml#/BackfillRowRequest
     ResolveRefundRowRequest:
       $ref: ./components/schemas/帳單對帳.yaml#/ResolveRefundRowRequest
-    RowActionResult:
-      $ref: ./components/schemas/帳單對帳.yaml#/RowActionResult
+    StatementCandidate:
+      $ref: ./components/schemas/帳單對帳.yaml#/StatementCandidate
+    StatementRowLinked:
+      $ref: ./components/schemas/帳單對帳.yaml#/StatementRowLinked
+    StatementRowBackfilled:
+      $ref: ./components/schemas/帳單對帳.yaml#/StatementRowBackfilled
+    StatementRowReleased:
+      $ref: ./components/schemas/帳單對帳.yaml#/StatementRowReleased
+    StatementRowRefunded:
+      $ref: ./components/schemas/帳單對帳.yaml#/StatementRowRefunded
     DataImportKind:
       $ref: ./components/schemas/資料匯入與備份.yaml#/DataImportKind
     StartDataImportRequest:
@@ -487,6 +499,8 @@ components:
       $ref: ./components/schemas/資料匯入與備份.yaml#/DataImportDiffReport
     DataImport:
       $ref: ./components/schemas/資料匯入與備份.yaml#/DataImport
+    RejectedDataImport:
+      $ref: ./components/schemas/資料匯入與備份.yaml#/RejectedDataImport
     FullBackup:
       $ref: ./components/schemas/資料匯入與備份.yaml#/FullBackup
     Category:

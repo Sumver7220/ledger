@@ -135,28 +135,14 @@ DataImportPlanItem:
     - legacyKey
     - kind
     - name
-    - amount
   properties:
     legacyKey:
       type: string
-      description: 原型項目在作業內的識別，例如 `inst:0`、`rec:1`。
+      description: 在作業內識別這個項目，目前就是項目名稱。
     kind:
       $ref: ./shared.yaml#/PlanKind
     name:
       type: string
-    amount:
-      type: integer
-      description: 原型的每期金額。
-    dayOfMonth:
-      type: integer
-      nullable: true
-    totalPeriods:
-      type: integer
-      nullable: true
-    prototypeCurrentPart:
-      type: integer
-      nullable: true
-      description: 原型記錄的「目前第幾期」，只作參考。
 DataImportPreview:
   type: object
   description: 預覽內容（FR-060、FR-065）。
@@ -165,7 +151,6 @@ DataImportPreview:
     - plans
     - budget
     - unrecognized
-    - replaceSummary
   properties:
     transactions:
       type: object
@@ -188,6 +173,7 @@ DataImportPreview:
           type: integer
     plans:
       type: array
+      description: 原型的固定支出與分期。完整備份時是備份檔裡的計畫原始內容，畫面不使用。
       items:
         $ref: '#/DataImportPlanItem'
     budget:
@@ -198,8 +184,8 @@ DataImportPreview:
         total:
           type: integer
           nullable: true
-        expectedIncome:
-          type: integer
+        incomeExpected:
+          type: number
           nullable: true
         categories:
           type: object
@@ -222,7 +208,7 @@ DataImportPreview:
     replaceSummary:
       type: object
       nullable: true
-      description: 完整備份還原時，將被取代的現有資料筆數；原型接續時為 null。
+      description: 完整備份還原時，將被取代的現有資料筆數；原型接續時沒有這個欄位。
       required:
         - transactions
         - debts
@@ -241,6 +227,11 @@ DataImportPreview:
         message:
           type: string
           description: 例如「還原會取代現有的 3 筆收支」（US10-AC7）。
+    pendingChoices:
+      type: array
+      description: 與外層的 pendingChoices 相同；完整備份時沒有這個欄位。
+      items:
+        type: string
 DataImportPlanChoice:
   type: object
   required:
@@ -357,9 +348,8 @@ DataImport:
       enum:
         - previewing
         - cancelled
-        - rejected
         - completed
-      description: 預覽中／已取消／已拒絕／已完成。
+      description: 預覽中／已取消／已完成。檔案沒通過檢查的作業見 RejectedDataImport。
     fileName:
       type: string
     alreadyImported:
@@ -369,7 +359,7 @@ DataImport:
       $ref: '#/DataImportPreview'
     pendingChoices:
       type: array
-      description: 確認前仍需選擇的事項，例如 `budgetMonth`、`plans:inst:0`。
+      description: 確認前仍需選擇的事項，例如「預算套用月份」「房租 的起始月份」。
       items:
         type: string
     choices:
@@ -380,6 +370,57 @@ DataImport:
         - $ref: '#/DataImportDiffReport'
       nullable: true
       description: 完成後提供；原始備份保留於伺服器（FR-064）。
+    version:
+      $ref: ./shared.yaml#/Version
+    createdAt:
+      $ref: ./shared.yaml#/Timestamp
+    completedAt:
+      type: string
+      allOf:
+        - $ref: ./shared.yaml#/Timestamp
+      nullable: true
+RejectedDataImport:
+  type: object
+  description: 檔案沒通過檢查、狀態為已拒絕的作業。帳本沒有變動，preview 不是完整預覽，不要拿來顯示。
+  required:
+    - importId
+    - kind
+    - status
+    - fileName
+    - alreadyImported
+    - preview
+    - pendingChoices
+    - choices
+    - diffReport
+    - version
+    - createdAt
+    - completedAt
+  properties:
+    importId:
+      type: string
+      format: uuid
+    kind:
+      $ref: '#/DataImportKind'
+    status:
+      type: string
+      enum:
+        - rejected
+    fileName:
+      type: string
+    alreadyImported:
+      type: boolean
+    preview:
+      type: object
+      additionalProperties: true
+    pendingChoices:
+      type: array
+      items:
+        type: string
+    choices:
+      $ref: '#/DataImportChoices'
+    diffReport:
+      type: object
+      nullable: true
     version:
       $ref: ./shared.yaml#/Version
     createdAt:

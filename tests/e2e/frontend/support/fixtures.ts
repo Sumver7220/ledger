@@ -1,6 +1,6 @@
 import { createBdd, test as base } from "playwright-bdd";
 import { cleanupTempFiles } from "../../shared/files/temp";
-import { db, truncateAll } from "../../shared/db";
+import { db, resetDatabase } from "../../shared/db";
 import { testEndpointAt } from "../../shared/http";
 import { FrontendWorld } from "./world";
 
@@ -25,7 +25,7 @@ export const test = base.extend<ScenarioFixtures, WorkerFixtures>({
   ],
   cleanLedger: [
     async ({ baseURL }, use) => {
-      await truncateAll();
+      await resetDatabase();
       await testEndpointAt(baseURL!, "DELETE", "clock");
       await testEndpointAt(baseURL!, "DELETE", "fault");
       await use();

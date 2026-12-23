@@ -23,6 +23,8 @@ recordTransaction:
               $ref: ../components/schemas/shared.yaml#/Transaction
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/AccessDenied
       '409':
         $ref: ../components/responses.yaml#/Conflict
       '422':
@@ -173,7 +175,7 @@ recordSplitPayment:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/shared.yaml#/Transaction
+              $ref: ../components/schemas/收支.yaml#/SplitPaymentCreated
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '404':
@@ -190,6 +192,7 @@ recordSplitPayment:
       - SPLIT_SHARE_REQUIRED
       - SPLIT_SHARE_AMOUNT_INVALID
       - SPLIT_TOTAL_MISMATCH
+      - COUNTERPARTY_UNAVAILABLE
       - CATEGORY_UNAVAILABLE
       - PAYMENT_SOURCE_UNAVAILABLE
       - COUNTERPARTY_NOT_FOUND

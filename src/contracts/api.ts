@@ -309,7 +309,7 @@ export interface paths {
         };
         /**
          * 查看往來款
-         * @description GetDebtBoard。可依對象、狀態、到期日篩選。
+         * @description GetDebtBoard。可依對象、狀態篩選。
          */
         get: operations["getDebtBoard"];
         put?: never;
@@ -1804,28 +1804,6 @@ export interface components {
         } | {
             newName: string;
         };
-        /** @description 列表與候選用的收支摘要。 */
-        TransactionSummary: {
-            /** Format: uuid */
-            transactionId: string;
-            kind: components["schemas"]["TransactionKind"];
-            transactionDate: components["schemas"]["Date"];
-            title: string;
-            /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
-            trip?: components["schemas"]["TripRef"] | null;
-            /** @description 商家；沒有填時為 null。 */
-            merchant?: string | null;
-            category?: components["schemas"]["CategoryRef"] | null;
-            paymentMethod?: (string & components["schemas"]["PaymentMethod"]) | null;
-            paymentSource?: components["schemas"]["PaymentSourceRef"] | null;
-            amount: components["schemas"]["NonNegativeAmount"];
-            /** @description 代墊付款的付款合計；其他種類為 null。對帳以此比對（FR-056）。 */
-            paymentTotal?: number | null;
-            refundedTotal?: components["schemas"]["NonNegativeAmount"];
-            channel: components["schemas"]["EntryChannel"];
-            reconciliationStatus: components["schemas"]["ReconciliationStatus"];
-            version: components["schemas"]["Version"];
-        };
         /**
          * @description 業務錯誤碼。`message` 一律為下表的業務原文；標示「依操作」者由各操作描述給出原文。
          *
@@ -1876,6 +1854,7 @@ export interface components {
          *     | SPLIT_SHARE_REQUIRED | 422 | 至少需一位代墊對象 |
          *     | SPLIT_SHARE_AMOUNT_INVALID | 422 | 分攤金額不正確 |
          *     | SPLIT_TOTAL_MISMATCH | 422 | 分攤合計不等於付款合計 |
+         *     | COUNTERPARTY_UNAVAILABLE | 422 | 代墊對象不可用 |
          *     | SHARE_BELOW_SETTLED | 409 | 分攤額不可小於已結清金額 |
          *     | PAYER_REQUIRED | 422 | 缺少代付對象 |
          *     | COUNTERPARTY_OR_DIRECTION_REQUIRED | 422 | 缺少對象或方向 |
@@ -1888,6 +1867,7 @@ export interface components {
          *     | EXCEEDS_REFUNDABLE | 422 | 超過可退款金額；details.refundableRemaining 為尚可退款金額 |
          *     | REFUND_ALLOCATION_MISMATCH | 422 | 退款分配合計不等於退款金額 |
          *     | REFUND_ALLOCATION_EXCEEDS_SHARE | 422 | 分配超過該分攤額 |
+         *     | REFUND_ALLOCATION_DEBT_INVALID | 422 | 退款分配必須指向此筆代墊付款的對象 |
          *     | BUDGET_AMOUNT_INVALID | 422 | 金額不正確 |
          *     | NO_PREVIOUS_BUDGET | 409 | 上月沒有可複製的預算 |
          *     | BUDGET_ALREADY_EXISTS | 409 | 該月份已有預算設定 |
@@ -1918,9 +1898,14 @@ export interface components {
          *     | PAYMENT_SOURCE_MISMATCH | 422 | 付款來源不符 |
          *     | AMOUNT_MISMATCH | 422 | 金額不符 |
          *     | TRANSACTION_ALREADY_RECONCILED | 409 | 此交易已對帳 |
+         *     | ROW_NOT_CHARGE | 409 | 此列不是待處理消費 |
+         *     | ROW_UNPROCESSABLE | 409 | 帳單列無法補記 |
          *     | ROW_NOT_PENDING_REFUND | 409 | 此列不是待處理退款 |
+         *     | REFUND_TARGET_UNSUPPORTED | 422 | 退款目標目前不支援此退款分配 |
          *     | BACKUP_INVALID | 422 | 備份內容損壞 |
          *     | DATA_IMPORT_CLOSED | 409 | 匯入作業已結束 |
+         *     | CHOICES_UNSUPPORTED | 422 | 此匯入作業不接受選擇 |
+         *     | CHOICE_INVALID | 422 | 依操作給出哪個選擇不正確 |
          *     | BUDGET_MONTH_CHOICE_REQUIRED | 422 | 請選擇預算套用月份 |
          *     | PLAN_PROGRESS_CHOICE_REQUIRED | 422 | 請確認固定與分期的進度 |
          *     | DATA_ALREADY_IMPORTED | 409 | 此批資料已匯入 |
@@ -1953,14 +1938,14 @@ export interface components {
          *     | FOREIGN_AMOUNT_INVALID | 422 | 外幣金額需大於 0，最多兩位小數 |
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "ORDER_MISMATCH" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_PENDING_REFUND" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY" | "TRIP_NOT_FOUND" | "TRIP_READ_ONLY" | "TRIP_NOT_JOINED" | "TRIP_MANAGED" | "TRIP_SETTLED" | "TRIP_NOT_SETTLED" | "TRIP_UNSETTLED" | "TRIP_DATES_INVALID" | "TRIP_INVITE_NOT_PARTNER" | "TRIP_ALREADY_INVITED" | "TRIP_INVITE_NOT_FOUND" | "TRIP_EXCHANGE_NOT_FOUND" | "TRIP_EXPENSE_NOT_FOUND" | "TRIP_EXCHANGE_REQUIRED" | "TRIP_EXCHANGE_IN_USE" | "TRIP_CASH_PAYER_INVALID" | "TRIP_CASH_SOURCE_REQUIRED" | "FOREIGN_AMOUNT_INVALID";
+        ErrorCode: "UNAUTHENTICATED" | "ACCESS_DENIED" | "TARGET_REQUIRED" | "PRECONDITION_REQUIRED" | "VERSION_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "SERVICE_UNAVAILABLE" | "VALIDATION_FAILED" | "REQUIRED_FIELD_MISSING" | "AMOUNT_INVALID" | "MONTH_INVALID" | "FILTER_INVALID" | "RANGE_INVALID" | "RECORD_NOT_FOUND" | "DEBT_NOT_FOUND" | "SETTLEMENT_NOT_FOUND" | "REFUND_NOT_FOUND" | "CATEGORY_NOT_FOUND" | "PAYMENT_SOURCE_NOT_FOUND" | "COUNTERPARTY_NOT_FOUND" | "PLAN_NOT_FOUND" | "PERIOD_NOT_FOUND" | "IMPORT_BATCH_NOT_FOUND" | "IMPORT_ROW_NOT_FOUND" | "DATA_IMPORT_NOT_FOUND" | "DEFAULTS_UNAVAILABLE" | "CATEGORY_NAME_OR_KIND_REQUIRED" | "CATEGORY_ALREADY_ARCHIVED" | "CATEGORY_NOT_ARCHIVED" | "CATEGORY_PARENT_INVALID" | "ORDER_MISMATCH" | "CATEGORY_PARENT_ARCHIVED" | "PAYMENT_SOURCE_NOT_ARCHIVED" | "CATEGORY_UNAVAILABLE" | "PAYMENT_SOURCE_NAME_REQUIRED" | "PAYMENT_SOURCE_UNAVAILABLE" | "KIND_CHANGE_BLOCKED" | "AMOUNT_BELOW_REFUNDED" | "AMOUNT_BELOW_REPAID" | "SPLIT_PAYMENT_REQUIRES_GROUP_EDIT" | "HAS_REFUNDS" | "RELATED_DEBT_HAS_SETTLEMENTS" | "SPLIT_SHARE_REQUIRED" | "SPLIT_SHARE_AMOUNT_INVALID" | "SPLIT_TOTAL_MISMATCH" | "COUNTERPARTY_UNAVAILABLE" | "SHARE_BELOW_SETTLED" | "PAYER_REQUIRED" | "COUNTERPARTY_OR_DIRECTION_REQUIRED" | "DEBT_MANAGED_BY_SOURCE" | "PRINCIPAL_BELOW_SETTLED" | "DEBT_DELETE_BLOCKED_BY_SETTLEMENTS" | "EXCEEDS_REMAINING" | "REFUND_ONLY_FOR_EXPENSE" | "REFUND_NOT_SUPPORTED_FOR_PAID_BY_OTHER" | "EXCEEDS_REFUNDABLE" | "REFUND_ALLOCATION_MISMATCH" | "REFUND_ALLOCATION_EXCEEDS_SHARE" | "REFUND_ALLOCATION_DEBT_INVALID" | "BUDGET_AMOUNT_INVALID" | "NO_PREVIOUS_BUDGET" | "BUDGET_ALREADY_EXISTS" | "DAY_OF_MONTH_INVALID" | "PERIOD_COUNT_INVALID" | "INSTALLMENT_SUM_MISMATCH" | "PROCESSED_EXCEEDS_TOTAL" | "BACKFILL_CHOICE_REQUIRED" | "PLAN_STATUS_TRANSITION_INVALID" | "POSTED_PERIOD_AMOUNT_LOCKED" | "LAST_PERIOD_POSTED" | "LAST_PERIOD_INSUFFICIENT" | "PERIOD_ALREADY_POSTED" | "PERIOD_ALREADY_SKIPPED" | "PERIOD_OUT_OF_PLAN_RANGE" | "LINK_REQUIRES_EXPENSE" | "TRANSACTION_ALREADY_LINKED_TO_PERIOD" | "PLAN_DATES_REQUIRED" | "PLAN_DATE_DUPLICATE" | "PLAN_SCHEDULE_CONFLICT" | "PLAN_DATE_PROCESSED" | "FILE_UNREADABLE" | "STATEMENT_COLUMNS_MISSING" | "BATCH_ALREADY_CONFIRMED" | "BATCH_NOT_CONFIRMED" | "ROW_ALREADY_PROCESSED" | "ROW_NOT_PROCESSED" | "PAYMENT_SOURCE_MISMATCH" | "AMOUNT_MISMATCH" | "TRANSACTION_ALREADY_RECONCILED" | "ROW_NOT_CHARGE" | "ROW_UNPROCESSABLE" | "ROW_NOT_PENDING_REFUND" | "REFUND_TARGET_UNSUPPORTED" | "BACKUP_INVALID" | "DATA_IMPORT_CLOSED" | "CHOICES_UNSUPPORTED" | "CHOICE_INVALID" | "BUDGET_MONTH_CHOICE_REQUIRED" | "PLAN_PROGRESS_CHOICE_REQUIRED" | "DATA_ALREADY_IMPORTED" | "SHORTCUT_TOKEN_INVALID" | "SHORTCUT_TOKEN_NOT_FOUND" | "SHORTCUT_TOKEN_LIMIT" | "PARTNER_CODE_INVALID" | "PARTNER_CODE_SELF" | "PARTNER_ALREADY_PAIRED" | "PARTNER_NOT_PAIRED" | "READ_ONLY_LEDGER" | "FOREIGN_CURRENCY" | "TRIP_NOT_FOUND" | "TRIP_READ_ONLY" | "TRIP_NOT_JOINED" | "TRIP_MANAGED" | "TRIP_SETTLED" | "TRIP_NOT_SETTLED" | "TRIP_UNSETTLED" | "TRIP_DATES_INVALID" | "TRIP_INVITE_NOT_PARTNER" | "TRIP_ALREADY_INVITED" | "TRIP_INVITE_NOT_FOUND" | "TRIP_EXCHANGE_NOT_FOUND" | "TRIP_EXPENSE_NOT_FOUND" | "TRIP_EXCHANGE_REQUIRED" | "TRIP_EXCHANGE_IN_USE" | "TRIP_CASH_PAYER_INVALID" | "TRIP_CASH_SOURCE_REQUIRED" | "FOREIGN_AMOUNT_INVALID";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
                 /** @description 錯誤與系統回覆必須用業務原文句型（見 ErrorCode 表）。 */
                 message: string;
-                /** @description true 表示未提交任何資料，可原封不動重試（CP7、FR-080）。 */
-                retryable: boolean;
+                /** @description 只在可以重試時出現，值為 true：未提交任何資料，可原封不動重試（CP7、FR-080）。 */
+                retryable?: boolean;
                 /** @description 欄位層級的原因，key 為請求欄位路徑（例如 `shares[1].amount`）。 */
                 fields?: {
                     [key: string]: string;
@@ -1970,7 +1955,6 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
-            requestId: string;
         };
         /** @description 代墊付款中某對象的分攤；每個分攤恰對應一筆方向 advanced 的往來，原始金額 = 分攤額（Transaction I3）。 */
         TransactionShare: {
@@ -1993,23 +1977,6 @@ export interface components {
             settledAmount: components["schemas"]["NonNegativeAmount"];
             remainingAmount: components["schemas"]["NonNegativeAmount"];
         };
-        /**
-         * @description 代墊退款分給某對象的部分（FR-042）。offsetAmount = min(amount, 該往來當時剩餘) 抵減往來；
-         *     overpaidAmount = amount − offsetAmount，大於 0 時自動建立 refund_payable 往來（overpaidDebtId）。
-         */
-        RefundAllocation: {
-            /**
-             * Format: uuid
-             * @description 被分配的代墊分攤往來。
-             */
-            debtId: string;
-            counterparty: components["schemas"]["CounterpartyRef"];
-            amount: components["schemas"]["Amount"];
-            offsetAmount: components["schemas"]["NonNegativeAmount"];
-            overpaidAmount: components["schemas"]["NonNegativeAmount"];
-            /** Format: uuid */
-            overpaidDebtId: string | null;
-        };
         /** @description 退款分給代墊付款中某對象分攤的金額（記退款與帳單退款列共用）。 */
         RefundAllocationInput: {
             /**
@@ -2023,20 +1990,24 @@ export interface components {
         Refund: {
             /** Format: uuid */
             refundId: string;
-            /**
-             * Format: uuid
-             * @description 原消費。
-             */
-            transactionId: string;
             refundDate: components["schemas"]["Date"];
             amount: components["schemas"]["Amount"];
             /** @description 分給自己的部分，抵減個人支出。一般支出時 = amount。 */
             selfAmount: components["schemas"]["NonNegativeAmount"];
-            /** @description 代墊付款時分給各對象的部分；一般支出為空陣列。selfAmount + Σ allocations.amount = amount（Transaction I6）。 */
-            allocations: components["schemas"]["RefundAllocation"][];
-            channel: components["schemas"]["EntryChannel"];
-            createdAt: components["schemas"]["Timestamp"];
-            updatedAt: components["schemas"]["Timestamp"];
+            /**
+             * @description 代墊付款時分給各對象的部分；一般支出為空陣列。selfAmount + Σ allocations.amount = amount（Transaction I6）。
+             *     分給對象的部分先抵減往來；超過該往來剩餘金額時，自動建立 refund_payable 往來（FR-042）。
+             */
+            allocations: {
+                /**
+                 * Format: uuid
+                 * @description 被分配的代墊分攤往來。
+                 */
+                debtId: string;
+                /** @description 對象名稱。 */
+                counterparty: string;
+                amount: components["schemas"]["Amount"];
+            }[];
         };
         LinkedPeriodRef: {
             /** Format: uuid */
@@ -2046,25 +2017,13 @@ export interface components {
             sequence: number;
             periodMonth: components["schemas"]["Month"];
         };
-        StatementRowRef: {
-            /** Format: uuid */
-            batchId: string;
-            /** Format: uuid */
-            rowId: string;
-            rowNumber: number;
-            /** @description 帳單列摘要，例如「書店」。 */
-            description: string;
-            /** @enum {string} */
-            resolution: "linked" | "backfilled";
-        };
-        /** @description GetTransactionDetail。收支紀錄的完整內容與所有關聯（FR-034、FR-039）。 */
+        /** @description 一筆收支紀錄的完整內容與關聯（FR-034、FR-039）。明細、所有紀錄、總覽的近期紀錄與各種記帳結果都用同一個結構。 */
         Transaction: {
             /** Format: uuid */
             transactionId: string;
             kind: components["schemas"]["TransactionKind"];
+            /** @description 記帳日期；歸屬月份就是這一天所在的月份（Transaction I2）。 */
             transactionDate: components["schemas"]["Date"];
-            /** @description 歸屬月份 = 記帳日期在 Asia/Taipei 的月份（Transaction I2）。 */
-            month: components["schemas"]["Month"];
             title: string;
             /** @description 由旅行產生的紀錄所屬的旅行；只能在旅行中修改。其他紀錄為 null。 */
             trip?: components["schemas"]["TripRef"] | null;
@@ -2091,8 +2050,6 @@ export interface components {
             refunds: components["schemas"]["Refund"][];
             /** @description 連到的固定支出或分期的期（最多一期，FR-077）。 */
             linkedPeriod: components["schemas"]["LinkedPeriodRef"] | null;
-            /** @description 連結或補記此交易的帳單列（最多一列）。 */
-            statementRow: components["schemas"]["StatementRowRef"] | null;
             reconciliationStatus: components["schemas"]["ReconciliationStatus"];
             channel: components["schemas"]["EntryChannel"];
             createdAt: components["schemas"]["Timestamp"];
@@ -2122,10 +2079,10 @@ export interface components {
             refundOffsetAmount: components["schemas"]["NonNegativeAmount"];
             remainingAmount: components["schemas"]["NonNegativeAmount"];
             /**
-             * @description 由剩餘金額推導；settled ⇔ remainingAmount = 0（Debt I5），使用者不能直接改狀態。
+             * @description 由剩餘金額與到期日推導，使用者不能直接改；settled ⇔ remainingAmount = 0（Debt I5），overdue ⇔ 未結清且已過到期日。
              * @enum {string}
              */
-            status: "open" | "settled";
+            status: "open" | "overdue" | "settled";
             occurredOn: components["schemas"]["Date"];
             dueOn: (string & components["schemas"]["Date"]) | null;
             /** @description 有到期日、到期日早於 Asia/Taipei 今天且仍未結清。 */
@@ -2153,7 +2110,7 @@ export interface components {
          * @enum {string}
          */
         PeriodStatus: "pending" | "posted" | "skipped";
-        /** @description 固定支出或分期的一期（含所屬計畫摘要），供總覽與固定與分期頁使用。 */
+        /** @description 固定支出或分期的一期（含所屬計畫摘要），供固定與分期頁使用。 */
         PlanPeriodItem: {
             /** Format: uuid */
             periodId: string;
@@ -2176,6 +2133,17 @@ export interface components {
             transactionId: string | null;
             /** @description 已入帳交易的金額；連結既有交易時可能不同於 plannedAmount。 */
             transactionAmount: number | null;
+        };
+        /** @description 還沒記下的一期，供總覽與預算提醒使用；只有顯示需要的欄位。 */
+        PendingPeriod: {
+            /** Format: uuid */
+            planId: string;
+            planName: string;
+            sequence: number;
+            periodMonth: components["schemas"]["Month"];
+            dueDate: components["schemas"]["Date"];
+            plannedAmount: components["schemas"]["Amount"];
+            status: components["schemas"]["PeriodStatus"];
         };
         /** @description 帶入「所有紀錄」的篩選條件；欄位與 GET /records 查詢參數同名（FR-010）。 */
         RecordsFilter: {
@@ -2233,16 +2201,16 @@ export interface components {
                 /** @description 「近期」與「即將到期」的天數範圍（暫定 7 天；FR-028、FR-046 待澄清）。 */
                 windowDays: number;
                 /** @description 到期日在 Asia/Taipei 今天 + windowDays 以內、仍待處理的固定支出期（含已過期未處理者）。 */
-                fixedPeriods: components["schemas"]["PlanPeriodItem"][];
+                fixedPeriods: components["schemas"]["OverviewPeriod"][];
                 /** @description 同上規則的分期待處理期。 */
-                installmentPeriods: components["schemas"]["PlanPeriodItem"][];
+                installmentPeriods: components["schemas"]["OverviewPeriod"][];
                 statementRowsToReview: {
                     suspectedMatch: number;
                     pending: number;
                     refundPending: number;
                 };
                 /** @description 到期日在今天 + windowDays 以內、仍未結清的往來；已逾期者 overdue = true。 */
-                dueDebts: components["schemas"]["Debt"][];
+                dueDebts: components["schemas"]["DebtBoardItem"][];
             };
             /** @description 截至 asOf 的未結清本金，不隨所選月份改變（FR-027、US4-AC7）。 */
             debtSummary: {
@@ -2251,7 +2219,7 @@ export interface components {
                 payableTotal: components["schemas"]["NonNegativeAmount"];
             };
             /** @description 所選月份最近少量交易（筆數屬介面設計細節，預設 5 筆）。 */
-            recentTransactions: components["schemas"]["TransactionSummary"][];
+            recentTransactions: components["schemas"]["Transaction"][];
             /** @description 各摘要點擊後帶入明細的條件（FR-010、US2-AC3）。 */
             drillDowns: {
                 expense: components["schemas"]["RecordsFilter"];
@@ -2265,8 +2233,8 @@ export interface components {
         RecordItem: {
             /** @enum {string} */
             recordType: "income" | "expense" | "debt" | "refund";
-            transaction?: components["schemas"]["RecordTransaction"] | null;
-            debt?: components["schemas"]["Debt"] | null;
+            transaction?: components["schemas"]["Transaction"] | null;
+            debt?: components["schemas"]["RecordDebt"] | null;
             refund?: components["schemas"]["RecordRefund"] | null;
         };
         /** @description 所有紀錄中的退款列（FR-037）；金額以 selfAmount 抵減退款日期當天與當月的個人支出。 */
@@ -2496,25 +2464,22 @@ export interface components {
                 title?: components["schemas"]["SpendingGroup"][];
             };
         };
-        /** @description GetChangeImpact。查詢修改或刪除前會影響的關聯資料（FR-072、CP8），不改動任何資料。 */
+        /** @description GetChangeImpact。查詢刪除收支或往來前會影響的關聯資料（FR-072、CP8），不改動任何資料。 */
         ChangeImpactRequest: {
             /** @enum {string} */
-            targetType: "transaction" | "debt" | "settlement" | "refund" | "plan";
+            targetType: "transaction" | "debt";
             /** Format: uuid */
             targetId: string;
-            /**
-             * Format: uuid
-             * @description settlement 時為往來識別、refund 時為原消費識別。
-             */
-            parentId?: string;
             /** @enum {string} */
-            action: "edit" | "delete";
-            /** @description action = edit 時要修改的欄位，形狀同對應的修改請求。 */
-            proposed?: {
-                [key: string]: unknown;
-            };
+            action: "delete";
         };
         ChangeImpact: {
+            /** @enum {string} */
+            targetType: "transaction" | "debt";
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            action: "delete";
             /** @description true 表示實際送出此操作會被拒絕。 */
             blocked: boolean;
             blockingReasons: {
@@ -2522,15 +2487,51 @@ export interface components {
                 /** @description 例如「已有退款，請先處理退款」。 */
                 message: string;
             }[];
-            /** @description 操作成功時會連帶發生的變化。 */
+            /** @description 操作成功時會連帶發生的變化；刪除往來時為空陣列。 */
             effects: {
                 /** @enum {string} */
-                type: "refund" | "debt" | "settlement" | "period" | "statement_row" | "statistics";
-                /** Format: uuid */
-                refId?: string | null;
-                /** @description 例如「2026 年 12 月那一期會回到待處理」「帳單 "書店" 這一列會回到待處理」。 */
+                type: "plan_period" | "statement_row" | "refund" | "debt";
+                /**
+                 * Format: uuid
+                 * @description type = plan_period 時才有。
+                 */
+                periodId?: string;
+                /**
+                 * Format: uuid
+                 * @description type = statement_row 時才有。
+                 */
+                rowId?: string;
+                /**
+                 * Format: uuid
+                 * @description type = refund 時才有。
+                 */
+                refundId?: string;
+                /**
+                 * Format: uuid
+                 * @description type = debt 時才有。
+                 */
+                debtId?: string;
+                /** @description 例如「2026 年 12 月那一期會回到待處理」「帳單「書店」這一列會回到待處理」。 */
                 message: string;
             }[];
+        };
+        /** @description 總覽中還沒記下的一期；比 PendingPeriod 多了計畫種類。 */
+        OverviewPeriod: components["schemas"]["PendingPeriod"] & {
+            planKind: components["schemas"]["PlanKind"];
+        };
+        /** @description 所有紀錄中的往來列；只有列表需要的欄位，完整內容請查往來明細。 */
+        RecordDebt: {
+            /** Format: uuid */
+            debtId: string;
+            direction: components["schemas"]["DebtDirection"];
+            counterparty: components["schemas"]["CounterpartyRef"];
+            originalAmount: components["schemas"]["Amount"];
+            occurredOn: components["schemas"]["Date"];
+            dueOn: (string & components["schemas"]["Date"]) | null;
+            remainingAmount: components["schemas"]["NonNegativeAmount"];
+            /** @enum {string} */
+            status: "open" | "overdue" | "settled";
+            overdue: boolean;
         };
         /**
          * @description RecordTransaction（一般收入或支出）。支出未填 categoryId／paymentMethod／paymentSourceId 時帶入記帳預設值（US1-AC3）；
@@ -2557,6 +2558,37 @@ export interface components {
             merchant?: string;
             note?: string;
         };
+        /** @description 建立代墊付款的結果；只有這次寫入的內容，完整紀錄請用 transactionId 查交易明細。 */
+        SplitPaymentCreated: {
+            /** Format: uuid */
+            transactionId: string;
+            kind: components["schemas"]["TransactionKind"];
+            transactionDate: components["schemas"]["Date"];
+            title: string;
+            /** @description 自己的分攤，也就是個人消費金額。 */
+            selfShare: components["schemas"]["NonNegativeAmount"];
+            paymentTotal: components["schemas"]["Amount"];
+            category: {
+                /** Format: uuid */
+                categoryId: string;
+                name: string;
+            };
+            paymentSource: {
+                /** Format: uuid */
+                paymentSourceId: string;
+                name: string;
+            };
+            shares: {
+                /** Format: uuid */
+                debtId: string;
+                counterparty: {
+                    /** Format: uuid */
+                    counterpartyId: string;
+                    name: string;
+                };
+                amount: components["schemas"]["Amount"];
+            }[];
+        };
         /**
          * @description EditTransaction。只送要修改的欄位（至少一個）。
          *     - 代墊付款不可在此改金額（422 `SPLIT_PAYMENT_REQUIRES_GROUP_EDIT`），改用 PUT /split-payments/{transactionId}；其他欄位可在此修改。
@@ -2573,7 +2605,7 @@ export interface components {
             title?: string;
             transactionDate?: components["schemas"]["Date"];
             /** Format: uuid */
-            categoryId?: string;
+            categoryId?: string | null;
             paymentMethod?: (string & components["schemas"]["PaymentMethod"]) | null;
             /** Format: uuid */
             paymentSourceId?: string | null;
@@ -2661,7 +2693,16 @@ export interface components {
             refund: components["schemas"]["Refund"];
             transaction: components["schemas"]["Transaction"];
             /** @description 本次因對方多還而新建的 refund_payable 往來。 */
-            createdPayableDebts?: components["schemas"]["Debt"][];
+            createdPayableDebts?: {
+                /** Format: uuid */
+                debtId: string;
+                /** Format: uuid */
+                counterpartyId: string;
+                counterpartyName: string;
+                originalAmount: components["schemas"]["Amount"];
+                remainingAmount: components["schemas"]["Amount"];
+                direction: components["schemas"]["DebtDirection"];
+            }[];
         };
         Counterparty: {
             /** Format: uuid */
@@ -2798,7 +2839,7 @@ export interface components {
             /** @description 該月尚未入帳的分期預計支出，另列顯示、不計入預算使用（FR-051、US8-AC5）。 */
             upcomingInstallments: {
                 amount: components["schemas"]["NonNegativeAmount"];
-                periods: components["schemas"]["PlanPeriodItem"][];
+                periods: components["schemas"]["PendingPeriod"][];
             };
             /** @description 上月有預算設定且本月尚未設定時為 true。 */
             previousMonthCopyable: boolean;
@@ -2872,7 +2913,25 @@ export interface components {
         };
         PlanDetail: components["schemas"]["Plan"] & {
             /** @description 分期為全部期數；每月 N 日的固定支出為開始月份至 throughMonth 的各期（含尚未處理者）；指定日期的固定支出為全部日期，依 dueDate 排序。 */
-            periods: components["schemas"]["PlanPeriodItem"][];
+            periods: components["schemas"]["PlanDetailPeriod"][];
+        };
+        /**
+         * @description 計畫明細中的一期。除了 PlanPeriodItem，另外帶著資料庫原始欄位（id、ledgerId、createdAt、updatedAt、transaction）。
+         *     畫面沒有用到這些多的欄位，新的程式不要依賴它們。
+         */
+        PlanDetailPeriod: components["schemas"]["PlanPeriodItem"] & {
+            /**
+             * Format: uuid
+             * @description 與 periodId 相同。
+             */
+            id: string;
+            /** Format: uuid */
+            ledgerId: string;
+            createdAt: components["schemas"]["Timestamp"];
+            updatedAt: components["schemas"]["Timestamp"];
+            transaction: {
+                amount: components["schemas"]["Amount"];
+            } | null;
         };
         /** @description GetPlansBoard。 */
         PlansBoard: {
@@ -2949,11 +3008,11 @@ export interface components {
         CreateInstallmentPlanRequest: {
             name: string;
             totalAmount: components["schemas"]["Amount"];
-            /** @description 正整數，否則 422 `PERIOD_COUNT_INVALID`。 */
+            /** @description 超出範圍時 422 `PERIOD_COUNT_INVALID`。 */
             totalPeriods: number;
             /** @description 第 1 期的月份。 */
             startMonth: components["schemas"]["Month"];
-            /** @description 每期扣款日 1–31，否則 422 `DAY_OF_MONTH_INVALID`。 */
+            /** @description 每期扣款日，超出範圍時 422 `DAY_OF_MONTH_INVALID`。 */
             dayOfMonth: number;
             periodAmounts?: components["schemas"]["Amount"][];
             /** Format: uuid */
@@ -3041,7 +3100,7 @@ export interface components {
             };
             /** @description 正規化後日期（含民國日期）；非法日曆日期為 null。 */
             transactionDate: (string & components["schemas"]["Date"]) | null;
-            /** @description 正規化後金額的絕對值；含小數或無法解析時為 null。 */
+            /** @description 正規化後的金額，退款列為負數；含小數或無法解析時為 null。 */
             amount: number | null;
             /**
              * @description 負數或括號金額為 refund（FR-057），不轉成正數支出。
@@ -3071,7 +3130,7 @@ export interface components {
              */
             refundId: string | null;
             /** @description 待處理或疑似相符時，同付款來源、金額完全相等的候選交易（代墊付款以付款合計比對，FR-055、FR-056）；已對帳的交易不列入。 */
-            candidates: components["schemas"]["TransactionSummary"][];
+            candidates: components["schemas"]["StatementCandidate"][];
         };
         /** @description 各狀態的列數。 */
         StatementRowCounts: {
@@ -3122,7 +3181,8 @@ export interface components {
         };
         /**
          * @description ResolveRefundRow。列須為退款待處理（409 `ROW_NOT_PENDING_REFUND`）。
-         *     以列日期為退款日期、列金額為退款金額，依 RefundRequest 規則建立退款；代墊付款須提供 selfAmount 與 allocations。
+         *     以列日期為退款日期、列金額為退款金額建立退款，全部算自己的。
+         *     原消費只能是一般支出，其他種類 422 `REFUND_TARGET_UNSUPPORTED`；代墊付款請改在交易明細記退款。
          */
         ResolveRefundRowRequest: {
             /**
@@ -3130,14 +3190,83 @@ export interface components {
              * @description 原消費。
              */
             transactionId: string;
-            selfAmount?: components["schemas"]["NonNegativeAmount"];
-            allocations?: components["schemas"]["RefundAllocationInput"][];
         };
-        RowActionResult: {
-            row: components["schemas"]["StatementRow"];
-            batch: components["schemas"]["StatementImportSummary"];
-            /** @description 連結、補記或轉退款後的交易；忽略時為 null。 */
-            transaction: components["schemas"]["Transaction"] | null;
+        /** @description 可能對應到帳單列的交易。 */
+        StatementCandidate: {
+            /** Format: uuid */
+            transactionId: string;
+            kind: components["schemas"]["TransactionKind"];
+            transactionDate: components["schemas"]["Date"];
+            title: string;
+            category: {
+                /** Format: uuid */
+                categoryId: string;
+                name: string;
+                kind: components["schemas"]["CategoryKind"];
+                parentName: string | null;
+            } | null;
+            paymentMethod: (string & components["schemas"]["PaymentMethod"]) | null;
+            paymentSource: {
+                /** Format: uuid */
+                paymentSourceId: string;
+                name: string;
+            } | null;
+            amount: components["schemas"]["NonNegativeAmount"];
+            /** @description 代墊付款的付款合計；其他種類為 null。對帳以此比對（FR-056）。 */
+            paymentTotal: number | null;
+        };
+        /** @description 連結既有交易的結果。 */
+        StatementRowLinked: {
+            row: {
+                /** Format: uuid */
+                rowId: string;
+                status: components["schemas"]["StatementRowStatus"];
+                /** Format: uuid */
+                transactionId: string;
+            };
+            transaction: {
+                /** Format: uuid */
+                transactionId: string;
+                reconciliationStatus: components["schemas"]["ReconciliationStatus"];
+                version: components["schemas"]["Version"];
+            };
+        };
+        /** @description 補記的結果；transaction 是新建的交易。 */
+        StatementRowBackfilled: {
+            row: {
+                /** Format: uuid */
+                rowId: string;
+                status: components["schemas"]["StatementRowStatus"];
+                /** Format: uuid */
+                transactionId: string;
+            };
+            transaction: components["schemas"]["Transaction"];
+        };
+        /** @description 忽略或復原的結果；沒有交易，transaction 一律為 null。 */
+        StatementRowReleased: {
+            row: {
+                /** Format: uuid */
+                rowId: string;
+                status: components["schemas"]["StatementRowStatus"];
+            };
+            transaction: Record<string, never> | null;
+        };
+        /** @description 轉成退款的結果；transaction 是原消費。 */
+        StatementRowRefunded: {
+            row: {
+                /** Format: uuid */
+                rowId: string;
+                status: components["schemas"]["StatementRowStatus"];
+                /** Format: uuid */
+                refundId: string;
+            };
+            refund: {
+                /** Format: uuid */
+                refundId: string;
+                refundDate: components["schemas"]["Date"];
+                amount: components["schemas"]["Amount"];
+            };
+            transaction: components["schemas"]["Transaction"];
         };
         /**
          * @description prototype＝原型 index.html 匯出的備份（接續）；full_backup＝正式版完整備份（還原）。
@@ -3202,16 +3331,10 @@ export interface components {
             } | null;
         };
         DataImportPlanItem: {
-            /** @description 原型項目在作業內的識別，例如 `inst:0`、`rec:1`。 */
+            /** @description 在作業內識別這個項目，目前就是項目名稱。 */
             legacyKey: string;
             kind: components["schemas"]["PlanKind"];
             name: string;
-            /** @description 原型的每期金額。 */
-            amount: number;
-            dayOfMonth?: number | null;
-            totalPeriods?: number | null;
-            /** @description 原型記錄的「目前第幾期」，只作參考。 */
-            prototypeCurrentPart?: number | null;
         };
         /** @description 預覽內容（FR-060、FR-065）。 */
         DataImportPreview: {
@@ -3222,11 +3345,12 @@ export interface components {
                 incomeCount: number;
                 incomeTotal: number;
             };
+            /** @description 原型的固定支出與分期。完整備份時是備份檔裡的計畫原始內容，畫面不使用。 */
             plans: components["schemas"]["DataImportPlanItem"][];
             /** @description 原型共用預算；完整備份時為 null（改看 replaceSummary）。 */
             budget: {
                 total?: number | null;
-                expectedIncome?: number | null;
+                incomeExpected?: number | null;
                 categories?: {
                     [key: string]: number;
                 };
@@ -3237,8 +3361,8 @@ export interface components {
                 location: string;
                 reason: string;
             }[];
-            /** @description 完整備份還原時，將被取代的現有資料筆數；原型接續時為 null。 */
-            replaceSummary: {
+            /** @description 完整備份還原時，將被取代的現有資料筆數；原型接續時沒有這個欄位。 */
+            replaceSummary?: {
                 transactions: number;
                 debts: number;
                 plans: number;
@@ -3246,6 +3370,8 @@ export interface components {
                 /** @description 例如「還原會取代現有的 3 筆收支」（US10-AC7）。 */
                 message: string;
             } | null;
+            /** @description 與外層的 pendingChoices 相同；完整備份時沒有這個欄位。 */
+            pendingChoices?: string[];
         };
         DataImportPlanChoice: {
             legacyKey: string;
@@ -3290,19 +3416,38 @@ export interface components {
             importId: string;
             kind: components["schemas"]["DataImportKind"];
             /**
-             * @description 預覽中／已取消／已拒絕／已完成。
+             * @description 預覽中／已取消／已完成。檔案沒通過檢查的作業見 RejectedDataImport。
              * @enum {string}
              */
-            status: "previewing" | "cancelled" | "rejected" | "completed";
+            status: "previewing" | "cancelled" | "completed";
             fileName: string;
             /** @description 原型接續時，同一來源檔案指紋已完成過（預覽標示「此批資料已匯入」，US10-AC5）。 */
             alreadyImported: boolean;
             preview: components["schemas"]["DataImportPreview"];
-            /** @description 確認前仍需選擇的事項，例如 `budgetMonth`、`plans:inst:0`。 */
+            /** @description 確認前仍需選擇的事項，例如「預算套用月份」「房租 的起始月份」。 */
             pendingChoices: string[];
             choices: components["schemas"]["DataImportChoices"];
             /** @description 完成後提供；原始備份保留於伺服器（FR-064）。 */
             diffReport: components["schemas"]["DataImportDiffReport"] | null;
+            version: components["schemas"]["Version"];
+            createdAt: components["schemas"]["Timestamp"];
+            completedAt: (string & components["schemas"]["Timestamp"]) | null;
+        };
+        /** @description 檔案沒通過檢查、狀態為已拒絕的作業。帳本沒有變動，preview 不是完整預覽，不要拿來顯示。 */
+        RejectedDataImport: {
+            /** Format: uuid */
+            importId: string;
+            kind: components["schemas"]["DataImportKind"];
+            /** @enum {string} */
+            status: "rejected";
+            fileName: string;
+            alreadyImported: boolean;
+            preview: {
+                [key: string]: unknown;
+            };
+            pendingChoices: string[];
+            choices: components["schemas"]["DataImportChoices"];
+            diffReport: Record<string, never> | null;
             version: components["schemas"]["Version"];
             createdAt: components["schemas"]["Timestamp"];
             completedAt: (string & components["schemas"]["Timestamp"]) | null;
@@ -3533,7 +3678,7 @@ export interface components {
              *     Apple Pay 的卡片對應不到付款來源時，後面接「。卡片「…」沒有對應的付款來源，請到網站補上」。
              */
             message: string;
-            transaction: components["schemas"]["TransactionSummary"];
+            transaction: components["schemas"]["Transaction"];
         };
         Trip: components["schemas"]["TripListItem"] & {
             /** @description 建立者帳本中現金支出用的付款來源；兩位成員都看得到。 */
@@ -3725,37 +3870,6 @@ export interface components {
             /** @description 目前暫停中的計畫數，畫面以「另有 N 個暫停中」提示；不含已結束的計畫。 */
             pausedPlanCount: number;
         };
-        /** @description 所有紀錄列表中的收支列；在 TransactionSummary 之外帶上列表操作需要的分攤、代付與退款。 */
-        RecordTransaction: components["schemas"]["TransactionSummary"] & {
-            note: string | null;
-            refundedTotal: components["schemas"]["NonNegativeAmount"];
-            refundableAmount: components["schemas"]["NonNegativeAmount"];
-            refunds: {
-                /** Format: uuid */
-                refundId: string;
-                refundDate: components["schemas"]["Date"];
-                amount: components["schemas"]["Amount"];
-                selfAmount: components["schemas"]["NonNegativeAmount"];
-                allocations: {
-                    /** Format: uuid */
-                    debtId: string;
-                    counterparty: string;
-                    amount: components["schemas"]["Amount"];
-                }[];
-            }[];
-            shares: {
-                /** Format: uuid */
-                debtId: string;
-                counterparty: components["schemas"]["CounterpartyRef"];
-                amount: components["schemas"]["Amount"];
-                settledAmount: components["schemas"]["NonNegativeAmount"];
-                refundOffsetAmount: components["schemas"]["NonNegativeAmount"];
-                refundAllocatedAmount: components["schemas"]["NonNegativeAmount"];
-                remainingAmount: components["schemas"]["NonNegativeAmount"];
-            }[];
-            linkedPeriod: components["schemas"]["LinkedPeriodRef"] | null;
-            paidByOther: components["schemas"]["PaidByOtherPayer"] | null;
-        };
         /** @description 往來看板的一筆往來，含結清紀錄。 */
         DebtBoardItem: components["schemas"]["Debt"] & {
             settlements: {
@@ -3927,7 +4041,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description 目標資料屬於其他使用者的帳本（ACCESS_DENIED，「無權存取此資料」，CP1）。帳本內容不變。 */
+        /** @description 目標資料屬於其他使用者的帳本（ACCESS_DENIED，「無權存取此資料」，CP1），或正在查看對方的帳本（READ_ONLY_LEDGER，「對方的帳本只能查看」）。帳本內容不變。 */
         AccessDenied: {
             headers: {
                 [name: string]: unknown;
@@ -4254,6 +4368,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
@@ -4392,7 +4507,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Transaction"];
+                    "application/json": components["schemas"]["SplitPaymentCreated"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -4626,8 +4741,6 @@ export interface operations {
                 counterpartyId?: string;
                 /** @description 預設 open。 */
                 status?: "open" | "settled" | "all";
-                /** @description 只列到期日在此日期（含）之前的往來。 */
-                dueOnOrBefore?: string;
             };
             header?: never;
             path?: never;
@@ -4645,6 +4758,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };
@@ -4675,7 +4789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DebtDetail"];
+                    "application/json": components["schemas"]["DebtBoardItem"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -4964,6 +5078,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
@@ -5216,13 +5331,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 已變更。 */
+            /** @description 已變更；不含各期。 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlanDetail"];
+                    "application/json": components["schemas"]["Plan"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5643,7 +5758,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowActionResult"];
+                    "application/json": components["schemas"]["StatementRowLinked"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5677,7 +5792,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowActionResult"];
+                    "application/json": components["schemas"]["StatementRowBackfilled"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5707,7 +5822,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowActionResult"];
+                    "application/json": components["schemas"]["StatementRowReleased"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5740,7 +5855,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowActionResult"];
+                    "application/json": components["schemas"]["StatementRowRefunded"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5770,7 +5885,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowActionResult"];
+                    "application/json": components["schemas"]["StatementRowReleased"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -5823,7 +5938,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DataImport"];
+                    "application/json": components["schemas"]["DataImport"] | components["schemas"]["RejectedDataImport"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -6068,6 +6183,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AccessDenied"];
             422: components["responses"]["Unprocessable"];
         };
     };

@@ -240,11 +240,11 @@ changePlanStatus:
             $ref: ../components/schemas/固定與分期.yaml#/ChangePlanStatusRequest
     responses:
       '200':
-        description: 已變更。
+        description: 已變更；不含各期。
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/固定與分期.yaml#/PlanDetail
+              $ref: ../components/schemas/固定與分期.yaml#/Plan
       '401':
         $ref: ../components/responses.yaml#/Unauthenticated
       '403':
