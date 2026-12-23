@@ -45,7 +45,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 ## 4. 進行中與已知限制
 
-- 進行中的 change：無
+- 進行中的 change：[tidy-architecture](changes/2026-12-24-tidy-architecture.md)（進行中）
 - 尚未核准的舊草案：[記一筆與交易明細改用 @mantine/form](plans/mantine-form-entry-and-detail.md)
 - 已知問題與限制：見 [known-issues.md](known-issues.md)
 - 已廢除的規則：見 [retired-rules.md](retired-rules.md)
