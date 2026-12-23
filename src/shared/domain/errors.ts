@@ -79,10 +79,32 @@ export type ErrorCode =
   | "DEFAULTS_UNAVAILABLE"
   | "AMOUNT_INVALID"
   | "VALIDATION_FAILED"
+  | "BACKUP_INVALID"
+  | "BUDGET_MONTH_CHOICE_REQUIRED"
+  | "CATEGORY_ALREADY_ARCHIVED"
+  | "CATEGORY_NOT_ARCHIVED"
+  | "CATEGORY_NOT_FOUND"
+  | "CATEGORY_PARENT_ARCHIVED"
+  | "CATEGORY_PARENT_INVALID"
+  | "CHOICE_INVALID"
+  | "CHOICES_UNSUPPORTED"
+  | "COUNTERPARTY_UNAVAILABLE"
+  | "DATA_ALREADY_IMPORTED"
+  | "DATA_IMPORT_CLOSED"
+  | "DATA_IMPORT_NOT_FOUND"
+  | "DEBT_NOT_FOUND"
+  | "EXCEEDS_REMAINING"
+  | "FILE_UNREADABLE"
+  | "PAYMENT_SOURCE_NOT_ARCHIVED"
+  | "PAYMENT_SOURCE_NOT_FOUND"
+  | "PLAN_PROGRESS_CHOICE_REQUIRED"
+  | "PRECONDITION_REQUIRED"
+  | "SETTLEMENT_NOT_FOUND"
   | "VERSION_CONFLICT";
 
+/** publicMessage 用在文案要帶入當下數字，或同一個代碼在不同情況說法不同時。 */
 export class DomainError extends Error {
-  constructor(readonly code: ErrorCode, readonly details?: Record<string, unknown>) {
+  constructor(readonly code: ErrorCode, readonly details?: Record<string, unknown>, readonly publicMessage?: string) {
     super(code);
     this.name = "DomainError";
   }

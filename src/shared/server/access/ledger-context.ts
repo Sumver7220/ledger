@@ -56,16 +56,3 @@ async function createOrSeedLedger(userId: string) {
   }
   return ledger;
 }
-
-export function jsonError(status: number, code: string, message: string) {
-  return Response.json({ error: { code, message } }, { status });
-}
-
-export function monthRange(month: string) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return null;
-  const [year, monthNumber] = month.split("-").map(Number);
-  return {
-    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
-    end: new Date(Date.UTC(year, monthNumber, 1)),
-  };
-}

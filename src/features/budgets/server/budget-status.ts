@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/server/db/prisma";
-import { monthRange } from "@/shared/server/access/ledger-context";
+import { monthRange } from "@/shared/domain/month";
 import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "@/features/budgets/domain/budget-metrics";
 import { displayOrder } from "@/features/settings/server/settings";
 

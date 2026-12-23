@@ -84,11 +84,32 @@ const errors: Record<ErrorCode, ErrorDefinition> = {
   DEFAULTS_UNAVAILABLE: { status: 422, message: "預設值不可用" },
   AMOUNT_INVALID: { status: 422, message: "金額需為大於 0 的整數元" },
   VALIDATION_FAILED: { status: 422, message: "輸入格式不正確" },
+  BACKUP_INVALID: { status: 422, message: "備份內容損壞" },
+  BUDGET_MONTH_CHOICE_REQUIRED: { status: 422, message: "請選擇預算套用月份" },
+  CATEGORY_ALREADY_ARCHIVED: { status: 409, message: "分類不存在或已封存" },
+  CATEGORY_NOT_ARCHIVED: { status: 409, message: "分類沒有封存" },
+  CATEGORY_NOT_FOUND: { status: 404, message: "找不到分類" },
+  CATEGORY_PARENT_ARCHIVED: { status: 409, message: "所屬的大類已封存，請先恢復大類" },
+  CATEGORY_PARENT_INVALID: { status: 422, message: "只能加在使用中、同類型的大類底下" },
+  CHOICE_INVALID: { status: 422, message: "匯入選擇不正確" },
+  CHOICES_UNSUPPORTED: { status: 422, message: "此匯入作業不接受選擇" },
+  COUNTERPARTY_UNAVAILABLE: { status: 422, message: "代墊對象不可用" },
+  DATA_ALREADY_IMPORTED: { status: 409, message: "此批資料已匯入" },
+  DATA_IMPORT_CLOSED: { status: 409, message: "匯入作業已結束" },
+  DATA_IMPORT_NOT_FOUND: { status: 404, message: "匯入作業不存在" },
+  DEBT_NOT_FOUND: { status: 404, message: "往來不存在" },
+  EXCEEDS_REMAINING: { status: 422, message: "超過剩餘金額" },
+  FILE_UNREADABLE: { status: 422, message: "帳單檔案無法讀取" },
+  PAYMENT_SOURCE_NOT_ARCHIVED: { status: 409, message: "付款來源沒有封存" },
+  PAYMENT_SOURCE_NOT_FOUND: { status: 404, message: "付款來源不存在" },
+  PLAN_PROGRESS_CHOICE_REQUIRED: { status: 422, message: "請確認固定與分期的進度" },
+  PRECONDITION_REQUIRED: { status: 428, message: "缺少版本資訊，請重新載入" },
+  SETTLEMENT_NOT_FOUND: { status: 404, message: "結清紀錄不存在" },
   VERSION_CONFLICT: { status: 409, message: "資料已被其他入口更新" },
 };
 
 export function errorResponse(error: DomainError, override?: ErrorOverride): Response {
-  const definition = { ...errors[error.code], ...override };
+  const definition = { ...errors[error.code], ...(error.publicMessage ? { message: error.publicMessage } : {}), ...override };
   return Response.json(
     { error: { code: definition.code ?? error.code, message: definition.message, ...(error.details ? { details: error.details } : {}) } },
     { status: definition.status },

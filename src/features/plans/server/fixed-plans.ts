@@ -1,11 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { addMonths } from "@/shared/domain/month";
 import { monthNumber, monthSlots, monthlySequence } from "@/features/plans/domain/plan-schedule";
-
-export function addMonths(month: string, count: number) {
-  const [year, number] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, number - 1 + count, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 
 export function monthDate(month: string) { return new Date(`${month}-01T00:00:00.000Z`); }
 
@@ -45,33 +40,6 @@ function monthlyPeriods(plan: MonthlyPlan, throughMonth: string) {
 export async function materializeFixedPeriods(client: Prisma.TransactionClient, plans: MonthlyPlan[], throughMonth: string) {
   const periods = plans.flatMap((plan) => monthlyPeriods(plan, throughMonth));
   if (periods.length) await client.planPeriod.createMany({ data: periods, skipDuplicates: true });
-}
-
-export const planInclude = { category: { include: { parent: { select: { name: true } } } }, paymentSource: true, statusChanges: { orderBy: { effectiveMonth: "desc" } }, periods: { select: { status: true, plannedAmount: true } } } satisfies Prisma.PlanInclude;
-
-export function planSummary(plan: Prisma.PlanGetPayload<{ include: typeof planInclude }>) {
-  const statusEffectiveMonth = plan.statusChanges[0]?.effectiveMonth.toISOString().slice(0, 7) ?? plan.startMonth.toISOString().slice(0, 7);
-  return {
-    planId: plan.id, kind: plan.kind, name: plan.name,
-    category: { categoryId: plan.category.id, name: plan.category.name, kind: plan.category.kind, archived: !!plan.category.archivedAt, parentName: plan.category.parent?.name ?? null },
-    paymentSource: { paymentSourceId: plan.paymentSource.id, name: plan.paymentSource.name, archived: !!plan.paymentSource.archivedAt },
-    paymentMethod: plan.paymentMethod, status: plan.status, statusEffectiveMonth,
-    schedule: plan.schedule, daysOfMonth: plan.schedule === "monthly" ? plan.daysOfMonth : null, dayOfMonth: plan.schedule === "monthly" ? plan.daysOfMonth[0] ?? null : null,
-    startMonth: plan.startMonth.toISOString().slice(0, 7),
-    endMonth: plan.endMonth?.toISOString().slice(0, 7) ?? null,
-    plannedAmount: plan.plannedAmount, totalAmount: plan.totalAmount, totalPeriods: plan.totalPeriods,
-    progress: plan.kind === "installment" ? { processedPeriods: plan.periods.filter((period) => period.status === "posted").length, remainingPeriods: plan.periods.filter((period) => period.status === "pending").length, expectedRemainingAmount: plan.periods.filter((period) => period.status === "pending").reduce((sum, period) => sum + period.plannedAmount, 0) } : null,
-    version: plan.version, createdAt: plan.createdAt.toISOString(), updatedAt: plan.updatedAt.toISOString(),
-  };
-}
-
-export function periodSummary(period: { id: string; planId: string; sequence: number; periodMonth: Date; dueDate: Date; plannedAmount: number; status: string; postingMethod: string | null; transactionId: string | null; transaction: { amount: number } | null }, plan: { id: string; name: string; kind: string }) {
-  return {
-    periodId: period.id, planId: period.planId, planName: plan.name, planKind: plan.kind,
-    sequence: period.sequence, periodMonth: period.periodMonth.toISOString().slice(0, 7), dueDate: period.dueDate.toISOString().slice(0, 10),
-    plannedAmount: period.plannedAmount, status: period.status, postingMethod: period.postingMethod,
-    transactionId: period.transactionId, transactionAmount: period.transaction?.amount ?? null,
-  };
 }
 
 export function planPeriodEligibilityError(

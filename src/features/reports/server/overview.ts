@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/server/db/prisma";
-import { monthRange } from "@/shared/server/access/ledger-context";
+import { monthRange } from "@/shared/domain/month";
 import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
 import { getBudgetStatus } from "@/features/budgets/server/budget-status";
 import { debtBoard } from "@/features/debts/server/debt-board";

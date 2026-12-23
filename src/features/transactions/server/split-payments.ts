@@ -1,3 +1,4 @@
+import type { Ledger } from "@/generated/prisma/client";
 import { prisma } from "@/shared/server/db/prisma";
 import type { PaymentMethodValue } from "@/shared/domain/display-order";
 import { takeWriteFault } from "@/shared/server/fault-injection";
@@ -7,7 +8,7 @@ import { DomainError } from "@/shared/domain/errors";
 
 type CounterpartyRef = { counterpartyId: string } | { newName: string };
 
-export type CreateSplitPaymentInput = {
+type CreateSplitPaymentInput = {
   paymentTotal: number;
   selfShare: number;
   shares: Array<{ counterparty: CounterpartyRef; amount: number }>;
@@ -26,7 +27,39 @@ export type CreateSplitPaymentInput = {
  * 也要晚於代墊付款本身，兩者在所有紀錄裡的先後才固定。 */
 const shareCreatedAt = (first: number, index: number) => new Date(first + index);
 
-export async function createSplitPayment(ledgerId: string, input: CreateSplitPaymentInput, eventKey?: string) {
+type SplitPaymentRequest = Omit<CreateSplitPaymentInput, "categoryId" | "categoryName" | "paymentMethod" | "paymentSourceId" | "paymentSourceName"> & {
+  categoryId?: string;
+  paymentMethod?: PaymentMethodValue;
+  paymentSourceId?: string;
+};
+
+/** 記一筆代墊付款；沒選的分類、付款方式與付款來源用記帳預設值。 */
+export async function recordSplitPayment(ledger: Pick<Ledger, "id" | "defaultCategoryId" | "defaultPaymentMethod" | "defaultPaymentSourceId">, input: SplitPaymentRequest, eventKey?: string) {
+  const ledgerId = ledger.id;
+  const categoryId = input.categoryId ?? ledger.defaultCategoryId;
+  if (!categoryId) throw new DomainError("REQUIRED_FIELD_MISSING", undefined, "請選擇支出分類");
+  const [category, paymentSource] = await Promise.all([
+    prisma.category.findFirst({ where: { id: categoryId, ledgerId, kind: "expense", archivedAt: null } }),
+    prisma.paymentSource.findFirst({ where: { id: input.paymentSourceId ?? ledger.defaultPaymentSourceId ?? undefined, ledgerId, archivedAt: null } }),
+  ]);
+  if (!category) throw new DomainError("CATEGORY_UNAVAILABLE");
+  if (!paymentSource) throw new DomainError("PAYMENT_SOURCE_UNAVAILABLE");
+  const existingIds = input.shares.flatMap((share) => "counterpartyId" in share.counterparty ? [share.counterparty.counterpartyId] : []);
+  if (existingIds.length) {
+    const existing = await prisma.counterparty.findMany({ where: { ledgerId, id: { in: existingIds } }, select: { id: true } });
+    if (existing.length !== existingIds.length) throw new DomainError("COUNTERPARTY_UNAVAILABLE");
+  }
+  return createSplitPayment(ledgerId, {
+    ...input,
+    categoryId,
+    categoryName: category.name,
+    paymentMethod: input.paymentMethod ?? ledger.defaultPaymentMethod,
+    paymentSourceId: paymentSource.id,
+    paymentSourceName: paymentSource.name,
+  }, eventKey);
+}
+
+async function createSplitPayment(ledgerId: string, input: CreateSplitPaymentInput, eventKey?: string) {
   // 分類與來源的顯示名稱可能在重試之間改名，不算內容變更。
   const content = { ...input, categoryName: undefined, paymentSourceName: undefined };
   return writeOnce(ledgerId, eventKey, "POST /split-payments", content, async (tx) => {

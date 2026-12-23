@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/server/db/prisma";
-import { monthRange } from "@/shared/server/access/ledger-context";
+import { monthRange } from "@/shared/domain/month";
 import { previousMonth } from "./budget-status";
 import { DomainError } from "@/shared/domain/errors";
 

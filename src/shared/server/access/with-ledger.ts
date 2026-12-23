@@ -1,5 +1,6 @@
 import { DomainError, type ErrorCode } from "@/shared/domain/errors";
-import { ensureLedgerForUser, getLedgerForRequest, jsonError } from "./ledger-context";
+import { ensureLedgerForUser, getLedgerForRequest } from "./ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
 import { findPartnerUserId } from "./partner-lookup";
 import { errorResponse, type ErrorOverride } from "@/shared/server/http/error-response";
 

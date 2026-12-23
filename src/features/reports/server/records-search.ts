@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/shared/server/db/prisma";
 import { debtBalance } from "@/features/debts/domain/debt-balance";
-import { monthRange } from "@/shared/server/access/ledger-context";
+import { monthRange } from "@/shared/domain/month";
 import { currentTaipeiDate } from "@/shared/server/clock";
 import { toTransactionSummary, transactionView } from "@/features/transactions/server/transaction-view";
 import { ledgerSameNameIndexes } from "@/features/debts/server/same-name-indexes";

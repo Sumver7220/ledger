@@ -4,43 +4,6 @@ import { describe, expect, it } from "vitest";
 
 // ARCHITECTURE.md 的規範 1–5。新增例外之前，先看是不是檔案放錯位置。
 
-/** 還直接操作資料庫的 API；只能變少。 */
-const ROUTES_USING_DATABASE: string[] = [
-  "src/app/api/v1/analysis/route.ts",
-  "src/app/api/v1/backup/route.ts",
-  "src/app/api/v1/categories/[categoryId]/archive/route.ts",
-  "src/app/api/v1/categories/[categoryId]/restore/route.ts",
-  "src/app/api/v1/categories/[categoryId]/route.ts",
-  "src/app/api/v1/categories/route.ts",
-  "src/app/api/v1/counterparties/route.ts",
-  "src/app/api/v1/data-imports/[importId]/cancel/route.ts",
-  "src/app/api/v1/data-imports/[importId]/choices/route.ts",
-  "src/app/api/v1/data-imports/[importId]/route.ts",
-  "src/app/api/v1/data-imports/route.ts",
-  "src/app/api/v1/debts/[debtId]/settlements/[settlementId]/route.ts",
-  "src/app/api/v1/payment-sources/[paymentSourceId]/route.ts",
-  "src/app/api/v1/payment-sources/route.ts",
-  "src/app/api/v1/plans/[planId]/amount/route.ts",
-  "src/app/api/v1/plans/[planId]/dates/route.ts",
-  "src/app/api/v1/plans/[planId]/periods/[sequence]/link/route.ts",
-  "src/app/api/v1/plans/[planId]/periods/[sequence]/skip/route.ts",
-  "src/app/api/v1/plans/[planId]/route.ts",
-  "src/app/api/v1/plans/[planId]/status/route.ts",
-  "src/app/api/v1/plans/fixed/route.ts",
-  "src/app/api/v1/plans/installments/route.ts",
-  "src/app/api/v1/plans/route.ts",
-  "src/app/api/v1/split-payments/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/column-mapping/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/retry/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/rows/[rowId]/backfill/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/rows/[rowId]/ignore/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/rows/[rowId]/link/route.ts",
-  "src/app/api/v1/statement-imports/[batchId]/rows/[rowId]/refund/route.ts",
-  "src/app/api/v1/statement-imports/route.ts",
-  "src/app/api/v1/transactions/[transactionId]/refunds/[refundId]/route.ts",
-];
-
 const FOLDERS = ["app", "contracts", "features", "generated", "shared", "styles"];
 const LAYERS = ["domain", "server", "ui"];
 
@@ -113,10 +76,9 @@ describe("專案架構（ARCHITECTURE.md）", () => {
   });
 
   it("規範 1：API 檔案不直接操作資料庫", () => {
-    const routes = imports
-      .filter(({ from, to }) => from.startsWith("src/app/") && !from.startsWith("src/app/api/test/") && to.endsWith("/server/db/prisma.ts"))
-      .map(({ from }) => from).sort();
-    expect(routes).toEqual(ROUTES_USING_DATABASE);
+    const direct = files.filter((file) => file.startsWith("src/app/") && !file.startsWith("src/app/api/test/")).filter((file) =>
+      importsOf.get(file)!.some((target) => target.startsWith("src/shared/server/db/")) || /\bwriteOnce\b|\$transaction\b|\$queryRaw|\$executeRaw/.test(readFileSync(file, "utf8")));
+    expect(direct).toEqual([]);
   });
 
   it("規範 2：ui 和 server 互不引用", () => {

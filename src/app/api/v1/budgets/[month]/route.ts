@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { jsonError, monthRange } from "@/shared/server/access/ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
+import { monthRange } from "@/shared/domain/month";
+import { readVersion } from "@/shared/server/http/version";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { amountOrZeroSchema } from "@/shared/server/http/schemas";
 import { getBudgetStatus } from "@/features/budgets/server/budget-status";
@@ -23,8 +25,8 @@ export const PUT = withLedger(async (request, context, { params }: RouteContext)
   const { month } = await params;
   const range = monthRange(month);
   if (!range) return jsonError(422, "MONTH_INVALID", "月份不正確");
-  const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
-  if (!Number.isInteger(version) || version < 0) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const version = readVersion(request);
+  if (version === null || version < 0) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "BUDGET_AMOUNT_INVALID", "金額不正確");
   const { totalBudget, categoryBudgets, expectedIncome } = parsed.data;

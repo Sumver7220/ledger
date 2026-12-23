@@ -2,7 +2,6 @@ import { z } from "zod";
 import { amountSchema } from "@/shared/server/http/schemas";
 import { DomainError } from "@/shared/domain/errors";
 import { parseForeignCents, TRIP_CATEGORIES } from "@/features/trips/domain/trip-math";
-import { jsonError } from "@/shared/server/access/ledger-context";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { writeOnce, idempotentResponse } from "@/shared/server/idempotent-write";
 import { prisma } from "@/shared/server/db/prisma";
@@ -16,13 +15,6 @@ export const viewerOf = (context: { user: { id: string }; ledger: { id: string }
 export async function readJson(request: Request): Promise<unknown> {
   return request.json().catch(() => null);
 }
-
-export function readVersion(request: Request) {
-  const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
-  return Number.isInteger(version) ? version : null;
-}
-
-export const preconditionRequired = () => jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
 
 export const counterpartySchema = z.union([
   z.object({ counterpartyId: z.string().uuid() }).strict(),

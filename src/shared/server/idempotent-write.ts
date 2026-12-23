@@ -3,7 +3,7 @@ import { prisma } from "@/shared/server/db/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { RequestChannel } from "@/generated/prisma/enums";
 import { takeWriteFault } from "./fault-injection";
-import { jsonError } from "@/shared/server/access/ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
 
 type WriteResult = { body: Prisma.InputJsonValue; targetType: string; targetId: string };
 

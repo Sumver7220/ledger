@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonError } from "@/shared/server/access/ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
 import { recordTransaction } from "@/features/transactions/server/transactions";

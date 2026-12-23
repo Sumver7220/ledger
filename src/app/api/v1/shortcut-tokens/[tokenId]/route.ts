@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonError } from "@/shared/server/access/ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { revokeShortcutToken } from "@/features/shortcut/server/shortcut-tokens";
 

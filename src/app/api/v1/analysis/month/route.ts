@@ -1,4 +1,4 @@
-import { jsonError } from "@/shared/server/access/ledger-context";
+import { jsonError } from "@/shared/server/http/json-error";
 import { withLedger } from "@/shared/server/access/with-ledger";
 import { currentTaipeiDate } from "@/shared/server/clock";
 import { getMonthlySpending } from "@/features/reports/server/monthly-spending";

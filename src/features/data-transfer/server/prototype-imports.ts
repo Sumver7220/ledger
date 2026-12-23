@@ -1,3 +1,12 @@
+import type { Prisma } from "@/generated/prisma/client";
+import type { PaymentMethodValue } from "@/shared/domain/display-order";
+import { DomainError } from "@/shared/domain/errors";
+import { addMonths } from "@/shared/domain/month";
+import { takeWriteFault } from "@/shared/server/fault-injection";
+import { importDifferences } from "@/features/data-transfer/domain/import-diff";
+import { distributeInstallmentAmount } from "@/features/plans/domain/installment-financials";
+import { dueDate, materializeFixedPeriods, monthDate } from "@/features/plans/server/fixed-plans";
+
 type PrototypePlan = { title?: unknown; amount?: unknown; kind?: unknown; [key: string]: unknown };
 export type PrototypeContent = {
   schemaVersion?: unknown;
@@ -83,14 +92,6 @@ export function prototypeChoiceError(content: PrototypeContent, choices: unknown
   }
   return null;
 }
-import type { Prisma } from "@/generated/prisma/client";
-import type { PaymentMethodValue } from "@/shared/domain/display-order";
-import { takeWriteFault } from "@/shared/server/fault-injection";
-import { addMonths, dueDate, materializeFixedPeriods, monthDate } from "@/features/plans/server/fixed-plans";
-import { distributeInstallmentAmount } from "@/features/plans/domain/installment-financials";
-import { DomainError } from "@/shared/domain/errors";
-import { importDifferences } from "@/features/data-transfer/domain/import-diff";
-
 
 export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: string, dataImport: {
   id: string; sourceFingerprint: string; originalContent: Prisma.JsonValue; choices: Prisma.JsonValue;
@@ -98,12 +99,12 @@ export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: st
   const duplicate = await tx.dataImport.findFirst({ where: {
     ledgerId, kind: "prototype", status: "completed", sourceFingerprint: dataImport.sourceFingerprint, id: { not: dataImport.id },
   }, select: { id: true } });
-  if (duplicate) return { error: { status: 409, code: "DATA_ALREADY_IMPORTED", message: "此批資料已匯入" } } as const;
+  if (duplicate) throw new DomainError("DATA_ALREADY_IMPORTED");
 
   const content = dataImport.originalContent as unknown as PrototypeContent;
   const choices = dataImport.choices as unknown as { budgetMonth?: string; plans?: Array<{ legacyKey: string; include?: boolean; startMonth: string; processedPeriods?: number }> };
   const choiceError = prototypeChoiceError(content, choices);
-  if (choiceError) return { error: { status: 422, code: choiceError === "請選擇預算套用月份" ? "BUDGET_MONTH_CHOICE_REQUIRED" : "PLAN_PROGRESS_CHOICE_REQUIRED", message: choiceError } } as const;
+  if (choiceError) throw new DomainError(choiceError === "請選擇預算套用月份" ? "BUDGET_MONTH_CHOICE_REQUIRED" : "PLAN_PROGRESS_CHOICE_REQUIRED");
 
   const categoryFor = async (name: string, kind: "expense" | "income") => {
     const existing = await tx.category.findFirst({ where: { ledgerId, name, kind } });
@@ -178,8 +179,7 @@ export async function importPrototype(tx: Prisma.TransactionClient, ledgerId: st
   }
 
   const diffReport = prototypeDiffReport(content, { transactionCount, transactionTotal });
-  const completed = await tx.dataImport.update({ where: { id: dataImport.id }, data: {
+  return tx.dataImport.update({ where: { id: dataImport.id }, data: {
     status: "completed", completedAt: new Date(), version: { increment: 1 }, diffReport: diffReport as unknown as Prisma.InputJsonValue,
   } });
-  return { dataImport: completed } as const;
 }
