@@ -1,0 +1,160 @@
+{
+  "specRoot": "specs",
+  "rules": {
+    "carrier": "gherkin",
+    "files": [
+      "specs/truth/features/**/*.feature"
+    ]
+  },
+  "modules": {
+    "TX": {
+      "name": "收支",
+      "paths": [
+        "**/收支/**"
+      ]
+    },
+    "RF": {
+      "name": "退款",
+      "paths": [
+        "**/退款/**"
+      ]
+    },
+    "LN": {
+      "name": "往來",
+      "paths": [
+        "**/往來/**"
+      ]
+    },
+    "PL": {
+      "name": "固定與分期",
+      "paths": [
+        "**/固定與分期/**"
+      ]
+    },
+    "BL": {
+      "name": "帳單對帳",
+      "paths": [
+        "**/帳單對帳/**"
+      ]
+    },
+    "BG": {
+      "name": "預算",
+      "paths": [
+        "**/預算/**"
+      ]
+    },
+    "OV": {
+      "name": "總覽與查詢",
+      "paths": [
+        "**/總覽與查詢/**"
+      ]
+    },
+    "PT": {
+      "name": "互相查看",
+      "paths": [
+        "**/互相查看/**"
+      ]
+    },
+    "TR": {
+      "name": "旅行",
+      "paths": [
+        "**/旅行/**"
+      ]
+    },
+    "SC": {
+      "name": "捷徑",
+      "paths": [
+        "**/捷徑/**"
+      ]
+    },
+    "ST": {
+      "name": "設定",
+      "paths": [
+        "**/設定/**"
+      ]
+    },
+    "IM": {
+      "name": "資料匯入與備份",
+      "paths": [
+        "**/資料匯入與備份/**"
+      ]
+    },
+    "NV": {
+      "name": "導覽與版面",
+      "paths": [
+        "**/導覽與版面/**"
+      ]
+    },
+    "LG": {
+      "name": "登入",
+      "paths": [
+        "**/登入/**"
+      ]
+    },
+    "SU": {
+      "name": "註冊",
+      "paths": [
+        "**/註冊/**"
+      ]
+    }
+  },
+  "layers": {
+    "B": {
+      "name": "後端",
+      "paths": [
+        "specs/truth/features/backend/**"
+      ]
+    },
+    "F": {
+      "name": "前端",
+      "paths": [
+        "specs/truth/features/frontend/**"
+      ]
+    }
+  },
+  "tests": [
+    "tests/**/*.test.ts",
+    "src/**/*.test.ts"
+  ],
+  "contracts": [
+    {
+      "name": "OpenAPI",
+      "generate": "npx openapi-typescript specs/truth/contracts/openapi.yaml -o {out}",
+      "generated": "src/contracts/api.ts"
+    }
+  ],
+  "schema": {
+    "source": "prisma/schema.prisma",
+    "checks": [
+      "npx prisma validate"
+    ]
+  },
+  "commands": {
+    "fast": [
+      "npm run lint",
+      "npm run typecheck",
+      "npm run test:unit",
+      "npm run check:specs"
+    ],
+    "rules": {
+      "B": "npm run test:backend -- --tags \"{tags}\"",
+      "F": "npm run test:frontend -- --grep \"{grep}\""
+    },
+    "full": [
+      "npm run test:backend",
+      "npm run test:frontend",
+      "npm run test:verification"
+    ]
+  },
+  "git": {
+    "base": "main"
+  },
+  "release": {
+    "changelog": "CHANGELOG.md",
+    "versionFiles": [
+      "package.json",
+      "package-lock.json"
+    ],
+    "tag": true
+  }
+}

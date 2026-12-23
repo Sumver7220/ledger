@@ -1,0 +1,60 @@
+<!-- 由 spec-rule-index.mjs 產生，不要手改；改規則請改規則檔後重新產生 -->
+
+# TR 旅行：規則索引
+
+| ID | 規則 | 規則檔 | 例子 | 單元測試 |
+| --- | --- | --- | --- | --- |
+| TR-B01 | 修改金額時兩邊的紀錄與往來一起更新 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B02 | 修改商家時兩邊的紀錄一起更新 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B03 | 改成個人的東西時，另一邊的紀錄與往來移除 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B04 | 改付款的人時，兩邊的紀錄種類跟著對調 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B05 | 刪除旅行支出時兩邊的紀錄與往來一起刪除 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B06 | 換匯改變時，所有現金支出用新的平均匯率重算 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 2 | 0 |
+| TR-B07 | 旅行產生的紀錄不能從旅行以外的地方修改 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 4 | 0 |
+| TR-B08 | 同行的人可以修改或刪除任何一筆，包括建立者記的 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 2 | 0 |
+| TR-B09 | 同行的人記的換匯也算進共用的現金 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B10 | 修改基於舊版本時拒絕，避免蓋掉別處的修改 | [修改與刪除同步.feature](../truth/features/backend/旅行/修改與刪除同步.feature) | 1 | 0 |
+| TR-B11 | 建立旅行時同行的人是自己帳本裡的一位對象 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 2 | 0 |
+| TR-B12 | 旅行分類預設對應到帳本裡同名的支出分類，沒有同名時用記帳預設分類 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B13 | 只能邀請互相查看的對象 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 2 | 0 |
+| TR-B14 | 接受邀請後，旅行之前記的支出全部補記進對方的帳本 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B15 | 拒絕邀請後對方的帳本不變，建立者仍可再邀請 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B16 | 加入後同行的人和建立者一樣可以記錄，記下的支出同樣記進兩邊帳本 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 3 | 0 |
+| TR-B17 | 還沒接受邀請時只能查看 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B18 | 現金付款來源掛在建立者的帳本，只有建立者可以改 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B19 | 同行的人可以調整自己這邊的分類對應，已記進帳本的紀錄跟著改分類 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B20 | 看不到別人的旅行 | [建立與邀請.feature](../truth/features/backend/旅行/建立與邀請.feature) | 1 | 0 |
+| TR-B21 | 自己刷卡平分時，自己記代墊付款，對方記他人代付 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B22 | 平分遇到奇數時，付錢的人多負擔 1 元 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B23 | 現金用全部換匯的平均匯率換算成台幣，四捨五入到元 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 3 | 0 |
+| TR-B24 | 現金支出只能由建立旅行的人付 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 2 | 0 |
+| TR-B25 | 還沒有換匯時不能記現金支出 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B26 | 對方付的平分支出，自己記他人代付，對方記代墊付款 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B27 | 付款來源選付錢那個人的卡，不論是誰記的 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 3 | 0 |
+| TR-B28 | 個人的東西只記進那個人的帳本 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 3 | 0 |
+| TR-B29 | 各自帳本的分類依各自的旅行分類對應 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B30 | 商家同步記進兩邊的紀錄 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B31 | 付款方式決定要填哪些金額 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 2 | 0 |
+| TR-B32 | 支出日期不限旅行期間，出發前的機票也可以記 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B33 | 同行的人還沒加入時，只記進建立者的帳本 | [旅行支出記帳.feature](../truth/features/backend/旅行/旅行支出記帳.feature) | 1 | 0 |
+| TR-B34 | 總花費與每人負擔 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 1 | 0 |
+| TR-B35 | 依分類與日期加總，金額為整筆台幣 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 4 | 0 |
+| TR-B36 | 現金顯示換到、花掉與剩下的外幣，剩下的不算成欠款 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 1 | 0 |
+| TR-B37 | 結算金額是兩邊往來相抵後的差額 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 2 | 0 |
+| TR-B38 | 結清時兩邊這趟旅行的往來全部結清 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 2 | 0 |
+| TR-B39 | 結清後不能新增、修改或刪除支出與換匯，取消結清後才能改 | [統計與結算.feature](../truth/features/backend/旅行/統計與結算.feature) | 2 | 0 |
+| TR-B40 | 只有建立旅行的人可以刪除旅行，同行的人可以退出 | [退出與刪除.feature](../truth/features/backend/旅行/退出與刪除.feature) | 1 | 0 |
+| TR-B41 | 還沒結清時不能退出或刪除 | [退出與刪除.feature](../truth/features/backend/旅行/退出與刪除.feature) | 2 | 0 |
+| TR-B42 | 退出後自己帳本的紀錄保留，可以自己修改 | [退出與刪除.feature](../truth/features/backend/旅行/退出與刪除.feature) | 1 | 0 |
+| TR-B43 | 刪除旅行後兩邊帳本的紀錄都保留 | [退出與刪除.feature](../truth/features/backend/旅行/退出與刪除.feature) | 1 | 0 |
+| TR-B44 | 解除互相查看時同行的人自動退出，未結清的往來留在兩邊 | [退出與刪除.feature](../truth/features/backend/旅行/退出與刪除.feature) | 2 | 0 |
+| TR-F01 | 建立旅行後進入旅行頁 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F02 | 記一筆的金額欄位隨付款方式改變 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 3 | 0 |
+| TR-F03 | 記下後統計與結算立刻更新 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F04 | 旅行支出可以記下商家 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F05 | 分類對應可以選到子類別 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F06 | 旅行產生的紀錄在所有紀錄標示旅行，修改時帶到旅行頁 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F07 | 收到邀請時設定往來對象與分類對應後加入 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F08 | 付款來源列出付錢那個人的卡，換付款的人時跟著換 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 2 | 0 |
+| TR-F09 | 等待回覆時只能查看 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
+| TR-F10 | 結清前確認金額，結清後鎖住支出 | [旅行頁.feature](../truth/features/frontend/旅行/旅行頁.feature) | 1 | 0 |
