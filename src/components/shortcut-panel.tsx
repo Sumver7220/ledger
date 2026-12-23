@@ -4,14 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal } from "@mantine/core";
 import type { Schemas } from "@/contracts";
 import { api } from "@/lib/api";
+import { taipeiDateTime } from "@/lib/format";
 import { copyText, selectContents } from "@/lib/copy-text";
 
 type Setup = Schemas["ShortcutSetup"];
 type Created = Schemas["CreatedShortcutToken"];
-
-const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-}).format(new Date(iso));
 
 const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
@@ -149,10 +146,10 @@ export function ShortcutPanel() {
     {tokens.length > 0 && <ul className="shortcut-token-list" aria-label="已連結的捷徑">
       {tokens.map((token) => <li key={token.tokenId} className="shortcut-token-row">
         <span>
-          <span className="shortcut-token-created">建立於 {formatTime(token.createdAt)}</span>
-          <span className="shortcut-token-used">{token.lastUsedAt ? `最後使用 ${formatTime(token.lastUsedAt)}` : "尚未使用"}</span>
+          <span className="shortcut-token-created">建立於 {taipeiDateTime(token.createdAt)}</span>
+          <span className="shortcut-token-used">{token.lastUsedAt ? `最後使用 ${taipeiDateTime(token.lastUsedAt)}` : "尚未使用"}</span>
         </span>
-        <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setRevoking(token.tokenId)} aria-label={`撤銷建立於 ${formatTime(token.createdAt)} 的捷徑`}>撤銷</Button>
+        <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setRevoking(token.tokenId)} aria-label={`撤銷建立於 ${taipeiDateTime(token.createdAt)} 的捷徑`}>撤銷</Button>
       </li>)}
     </ul>}
 

@@ -2,9 +2,8 @@ import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { prisma } from "@/server/db/prisma";
 import { refundMonth } from "@/domain/refund-balance";
-import { now } from "@/server/clock";
+import { currentTaipeiDate } from "@/server/clock";
 import { ledgerTotals } from "@/domain/ledger-totals";
-import { taipeiDate } from "@/domain/spending-periods";
 import { changePercent } from "@/domain/change-percent";
 
 type Breakdown = { key: string | null; label: string; grossExpense: number; refunds: number; expense: number };
@@ -55,7 +54,7 @@ function categoryOutput({ childMap, ...entry }: CategoryBreakdown) {
 export const GET = withLedger(async (request, context) => {
   const params = new URL(request.url).searchParams;
   // asOf：伺服器台北今天（N01），趨勢判定結束月份是否已過完以此為準；原本的預設月份與數字口徑不變。
-  const asOf = taipeiDate(now());
+  const asOf = currentTaipeiDate();
   const today = asOf.slice(0, 7);
   const toMonth = params.get("toMonth") ?? today;
   const fromMonth = params.get("fromMonth") ?? shiftMonth(toMonth, -5);

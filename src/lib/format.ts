@@ -1,3 +1,5 @@
+import { taipeiDate } from "../domain/taipei-date";
+
 const numberFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
 
 // 測試伺服器的時鐘是固定的（src/server/clock.ts）。伺服器端渲染時要用同一個時間，
@@ -5,7 +7,11 @@ const numberFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 }
 // 正式環境不登記，伺服器與瀏覽器都用真實時間。
 const serverClock = () => typeof window === "undefined" ? (globalThis as { __ledgerServerNow?: () => Date }).__ledgerServerNow : undefined;
 
-export const taipeiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(serverClock()?.() ?? new Date());
+export const taipeiToday = () => taipeiDate(serverClock()?.() ?? new Date());
+
+const dateTimeFormat = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+/** 台北時間的月日與時分，用在到期時間、最近使用時間。 */
+export const taipeiDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 
 /** 只有數字（絕對值、千分位）；畫面上的金額請用 money，這個留給月曆格與需要純數字的地方。 */
 export const plainAmount = (value: number) => numberFormat.format(Math.abs(value));

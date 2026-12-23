@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountOrZeroSchema, amountSchema, paymentMethodSchema } from "@/server/http/schemas";
 import { prisma } from "@/server/db/prisma";
 import { idempotentResponse } from "@/server/idempotent-write";
 import { createSplitPayment } from "@/server/services/split-payments";
@@ -10,10 +11,10 @@ const counterparty = z.union([
   z.object({ newName: z.string().trim().min(1).max(80) }).strict(),
 ]);
 const schema = z.object({
-  paymentTotal: z.number().int().min(1).max(2_000_000_000), selfShare: z.number().int().min(0).max(2_000_000_000),
-  shares: z.array(z.object({ counterparty, amount: z.number().int().min(1).max(2_000_000_000) })).min(1),
+  paymentTotal: amountSchema, selfShare: amountOrZeroSchema,
+  shares: z.array(z.object({ counterparty, amount: amountSchema })).min(1),
   title: z.string().trim().min(1).max(120), transactionDate: z.iso.date(), categoryId: z.string().uuid().optional(),
-  paymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).optional(),
+  paymentMethod: paymentMethodSchema.optional(),
   paymentSourceId: z.string().uuid().optional(), merchant: z.string().trim().max(120).optional(), note: z.string().max(500).optional(),
 });
 

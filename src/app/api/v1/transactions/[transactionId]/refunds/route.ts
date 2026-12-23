@@ -2,6 +2,7 @@ import { z } from "zod";
 import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
 import { refundableTotal, remainingRefundable } from "@/domain/refund-balance";
@@ -12,9 +13,9 @@ import type { Prisma } from "@/generated/prisma/client";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const schema = z.object({
-  refundDate: z.iso.date(), amount: z.number().int().min(1).max(2_000_000_000),
-  selfAmount: z.number().int().min(0).max(2_000_000_000).optional(),
-  allocations: z.array(z.object({ debtId: z.string().uuid(), amount: z.number().int().min(1).max(2_000_000_000) })).optional(),
+  refundDate: z.iso.date(), amount: amountSchema,
+  selfAmount: amountOrZeroSchema.optional(),
+  allocations: z.array(z.object({ debtId: z.string().uuid(), amount: amountSchema })).optional(),
 });
 
 export const POST = withLedger(async (request, context, { params }: RouteContext) => {

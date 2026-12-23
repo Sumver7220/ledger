@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountOrZeroSchema } from "@/server/http/schemas";
 import { getBudgetStatus } from "@/server/budget-status";
 import { saveMonthlyBudget } from "@/server/services/budgets";
 
 type RouteContext = { params: Promise<{ month: string }> };
-const amount = z.number().int().min(0).max(2_000_000_000);
 const requestSchema = z.object({
-  totalBudget: amount.nullable(),
-  categoryBudgets: z.array(z.object({ categoryId: z.string().uuid(), amount })).max(100),
-  expectedIncome: z.number().int().min(0).max(2_000_000_000).nullable(),
+  totalBudget: amountOrZeroSchema.nullable(),
+  categoryBudgets: z.array(z.object({ categoryId: z.string().uuid(), amount: amountOrZeroSchema })).max(100),
+  expectedIncome: amountOrZeroSchema.nullable(),
 });
 
 export const GET = withLedger(async (request, context, { params }: RouteContext) => {

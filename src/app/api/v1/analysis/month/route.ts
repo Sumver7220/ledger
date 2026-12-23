@@ -1,8 +1,8 @@
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
-import { now } from "@/server/clock";
+import { currentTaipeiDate } from "@/server/clock";
 import { getMonthlySpending } from "@/server/monthly-spending";
-import { isMonth, spendingPeriods, taipeiDate } from "@/domain/spending-periods";
+import { isMonth, spendingPeriods } from "@/domain/spending-periods";
 import { SPENDING_MODES, type SpendingMode } from "@/domain/monthly-spending";
 
 /** groups 參數：逗號分隔、不得為空或重複；省略時三種都回傳。不合法時回傳 null。 */
@@ -19,7 +19,7 @@ function parseModes(params: URLSearchParams): readonly SpendingMode[] | null {
 // GET /api/v1/analysis/month（N01）：單月花費去向。asOf 為伺服器台北今天，比較期間與未來日期的唯一基準。
 export const GET = withLedger(async (request, context) => {
   const params = new URL(request.url).searchParams;
-  const asOf = taipeiDate(now());
+  const asOf = currentTaipeiDate();
   const months = params.getAll("month");
   const month = months[0] ?? asOf.slice(0, 7);
   const modes = parseModes(params);

@@ -1,11 +1,7 @@
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
 import { getOverview } from "@/server/overview";
-import { now } from "@/server/clock";
-
-function currentTaipeiMonth() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
-}
+import { currentTaipeiMonth } from "@/server/clock";
 
 export const GET = withLedger(async (request, context) => {
   const month = new URL(request.url).searchParams.get("month") ?? currentTaipeiMonth();

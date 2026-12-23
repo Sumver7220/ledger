@@ -1,6 +1,7 @@
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiMonth, previewPlanSchedule } from "@/server/fixed-plans";
+import { currentTaipeiMonth } from "@/server/clock";
+import { previewPlanSchedule } from "@/server/fixed-plans";
 import { normalizeDays, validDay } from "@/domain/plan-schedule";
 
 export const GET = withLedger(async (request) => {

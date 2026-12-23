@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Category, CategoryKind, Ledger, PaymentSource } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
-import { now } from "@/server/clock";
+import { currentTaipeiDate } from "@/server/clock";
+import type { PaymentMethodValue } from "@/domain/display-order";
 import { writeOnce } from "@/server/idempotent-write";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import { displayOrder } from "@/server/services/settings";
@@ -11,7 +12,6 @@ import {
   numberedLabels,
   parseShortcutAmount,
   paymentMethodForSource,
-  type ShortcutPaymentMethod,
 } from "@/domain/shortcut-entry";
 
 type Labelled<T> = { item: T; label: string };
@@ -155,7 +155,7 @@ export async function recordShortcutEntry(ledger: Ledger, body: unknown, eventKe
 
   // 付款來源（只用於支出）：選單標籤；Apple Pay 以卡片名稱對應，對應不到就記成信用卡、不指定來源；都沒有時用記帳預設付款來源。
   let source: Labelled<PaymentSource> | undefined;
-  let paymentMethod: ShortcutPaymentMethod | null = null;
+  let paymentMethod: PaymentMethodValue | null = null;
   let unmatchedCard: string | undefined;
   if (kind === "expense") {
     if (input.paymentSource) {
@@ -175,7 +175,7 @@ export async function recordShortcutEntry(ledger: Ledger, body: unknown, eventKe
   }
 
   const message = entryMessage({ kind, amount: amount.amount, categoryLabel: category.label, unmatchedCard });
-  const transactionDate = input.transactionDate ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(now());
+  const transactionDate = input.transactionDate ?? currentTaipeiDate();
   const categoryId = category.item.id;
 
   const result = await writeOnce(ledger.id, eventKey, "POST /shortcut/entries", input, async (tx) => {

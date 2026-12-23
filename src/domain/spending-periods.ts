@@ -27,11 +27,6 @@ const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export const isMonth = (value: string) => MONTH_PATTERN.test(value);
 
-/** 某一瞬間在 Asia/Taipei 的日期（YYYY-MM-DD）。 */
-export function taipeiDate(instant: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(instant);
-}
-
 export function shiftMonth(month: string, offset: number): string {
   const [year, value] = month.split("-").map(Number);
   const date = new Date(Date.UTC(year!, value! - 1 + offset, 1));

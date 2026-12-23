@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { debtBalance } from "@/domain/debt-balance";
 import { monthRange } from "@/server/ledger-context";
-import { now } from "@/server/clock";
+import { currentTaipeiDate } from "@/server/clock";
 import { toTransactionSummary, transactionView } from "@/server/transaction-view";
 import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
 import { z } from "zod";
@@ -145,7 +145,7 @@ export async function searchRecords(ledgerId: string, params: URLSearchParams, {
     const transactionById = new Map(transactions.map((row) => [row.id, row]));
     const refundById = new Map(refunds.map((row) => [row.id, row]));
     const debtById = new Map(debts.map((row) => [row.id, row]));
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(now());
+    const today = currentTaipeiDate();
     const items = page.map((row) => {
       if (row.kind === "transaction") {
         const transaction = transactionById.get(row.id)!;

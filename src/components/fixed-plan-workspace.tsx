@@ -17,6 +17,7 @@ import type { Schemas } from "@/contracts";
 import { api, failureText, type ApiOptions } from "@/lib/api";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
+import { MAX_AMOUNT } from "@/domain/amount";
 import { distributeInstallmentAmount } from "@/domain/installment-financials";
 import { money, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
@@ -357,7 +358,7 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
   const days = form.useWatchValue("days");
   const dates = form.useWatchValue("dates");
   const dayValue = days.length ? days.join(",") : null;
-  const plannedCheck = checkWholeNumber(form.useWatchValue("plannedAmount"), { min: 1, max: 2_000_000_000, label: "每期預計金額" });
+  const plannedCheck = checkWholeNumber(form.useWatchValue("plannedAmount"), { min: 1, max: MAX_AMOUNT, label: "每期預計金額" });
   const [preview, setPreview] = useState<Array<{ month: string; dueDate: string; movedToMonthEnd: boolean }>>([]);
 
   useEffect(() => {
@@ -369,7 +370,7 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
     return () => { active = false; };
   }, [installment, schedule, dayValue, startMonth]);
 
-  const totalCheck = checkWholeNumber(form.useWatchValue("totalAmount"), { min: 1, max: 2_000_000_000, label: "分期總額" });
+  const totalCheck = checkWholeNumber(form.useWatchValue("totalAmount"), { min: 1, max: MAX_AMOUNT, label: "分期總額" });
   const periodsCheck = checkWholeNumber(form.useWatchValue("totalPeriods"), { min: 1, max: 360, label: "總期數" });
   const amounts = installment && totalCheck.ok && periodsCheck.ok && periodsCheck.value <= totalCheck.value ? distributeInstallmentAmount(totalCheck.value, periodsCheck.value) : null;
 

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
-import { currentTaipeiMonth, monthDate, planInclude, planSummary } from "@/server/fixed-plans";
+import { currentTaipeiMonth } from "@/server/clock";
+import { monthDate, planInclude, planSummary } from "@/server/fixed-plans";
 import { prisma } from "@/server/db/prisma";
 import { DomainError } from "@/domain/errors";
 

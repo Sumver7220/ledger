@@ -4,18 +4,14 @@ import { toTransactionSummary, transactionView } from "@/server/transaction-view
 import { getBudgetStatus } from "@/server/budget-status";
 import { debtBoard } from "@/server/debt-board";
 import { ledgerTotals } from "@/domain/ledger-totals";
-import { now } from "@/server/clock";
+import { currentTaipeiDate, currentTaipeiMonth } from "@/server/clock";
 import { getMonthlyCommitment } from "@/server/monthly-commitment";
-
-function currentTaipeiMonth() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
-}
 
 /** excludeDebts：查看對方帳本時不含往來款（到期往來為空、待收回與待歸還為 0）。 */
 export async function getOverview(ledgerId: string, month: string, { excludeDebts = false }: { excludeDebts?: boolean } = {}) {
   const range = monthRange(month);
   if (!range) return null;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(now());
+  const today = currentTaipeiDate();
   const dueThrough = new Date(`${today}T00:00:00.000Z`);
   dueThrough.setUTCDate(dueThrough.getUTCDate() + 7);
   const dueThroughText = dueThrough.toISOString().slice(0, 10);

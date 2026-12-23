@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkAmount, checkOptionalAmount, checkWholeNumber, MAX_AMOUNT } from "../../src/lib/amount-input";
+import { MAX_AMOUNT } from "../../src/domain/amount";
+import { checkAmount, checkOptionalAmount, checkWholeNumber } from "../../src/lib/amount-input";
 
 // F01：金額驗證只回報錯誤或原值，不會把非法輸入換成另一個合法金額。
 describe("checkAmount", () => {

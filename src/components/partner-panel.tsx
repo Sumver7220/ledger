@@ -5,13 +5,10 @@ import { useRouter } from "next/navigation";
 import { Button, Modal, TextInput } from "@mantine/core";
 import type { Schemas } from "@/contracts";
 import { api } from "@/lib/api";
+import { taipeiDateTime } from "@/lib/format";
 import { CopyRow } from "./invite-panel";
 
 type PartnerStatus = Schemas["PartnerStatus"];
-
-const formatTime = (iso: string) => new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-}).format(new Date(iso));
 
 // 設定頁的「互相查看帳本」：產生配對邀請碼給對方，或輸入對方的邀請碼；配對後可以解除。
 export function PartnerPanel() {
@@ -66,7 +63,7 @@ export function PartnerPanel() {
     {!status && !loadFailed && <p className="settings-loading">載入中…</p>}
 
     {partner && <div className="invite-card">
-      <p>正和 <strong>{partner.name}</strong>（{partner.email}）互相查看，自 {formatTime(partner.pairedAt)} 起。</p>
+      <p>正和 <strong>{partner.name}</strong>（{partner.email}）互相查看，自 {taipeiDateTime(partner.pairedAt)} 起。</p>
       <div className="settings-form-actions">
         <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => setConfirmUnpair(true)}>解除互相查看</Button>
       </div>
@@ -75,7 +72,7 @@ export function PartnerPanel() {
     {status && !partner && <>
       {invite ? <div className="invite-card">
         <CopyRow label="配對邀請碼" value={invite.code} />
-        <p className="settings-help">{formatTime(invite.expiresAt)} 到期。把邀請碼給對方，對方在自己的設定頁輸入後就完成配對。</p>
+        <p className="settings-help">{taipeiDateTime(invite.expiresAt)} 到期。把邀請碼給對方，對方在自己的設定頁輸入後就完成配對。</p>
         <div className="settings-form-actions">
           <Button type="button" variant="light" color="ledger" loading={busy} onClick={() => void send("POST", "/api/v1/partner/invite", undefined, "目前無法產生邀請碼，請稍後再試。")}>重新產生</Button>
           <Button type="button" variant="subtle" color="brick" disabled={busy} onClick={() => void send("DELETE", "/api/v1/partner/invite", undefined, "目前無法作廢邀請碼，請稍後再試。")}>作廢邀請碼</Button>

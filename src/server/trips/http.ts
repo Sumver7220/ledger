@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { amountSchema } from "@/server/http/schemas";
 import { DomainError } from "@/domain/errors";
 import { parseForeignCents, TRIP_CATEGORIES } from "@/domain/trip-math";
 import { jsonError } from "@/server/ledger-context";
@@ -30,7 +31,6 @@ export const counterpartySchema = z.union([
 export const tripCategorySchema = z.enum(TRIP_CATEGORIES as [typeof TRIP_CATEGORIES[number], ...typeof TRIP_CATEGORIES[number][]]);
 export const mappingItemSchema = z.object({ tripCategory: tripCategorySchema, categoryId: z.string().uuid() });
 
-const amountSchema = z.number().int().min(1).max(2_000_000_000);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const has = (body: Record<string, unknown>, key: string) => body[key] !== undefined && body[key] !== null && body[key] !== "";
 

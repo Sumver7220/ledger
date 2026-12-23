@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/prisma";
+import type { PaymentMethodValue } from "@/domain/display-order";
 import { takeWriteFault } from "@/server/fault-injection";
 import { writeOnce } from "@/server/idempotent-write";
 import { transactionView } from "@/server/transaction-view";
@@ -14,7 +15,7 @@ export type CreateSplitPaymentInput = {
   transactionDate: string;
   categoryId: string;
   categoryName: string;
-  paymentMethod: "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other" | null;
+  paymentMethod: PaymentMethodValue | null;
   paymentSourceId: string;
   paymentSourceName: string;
   merchant?: string;

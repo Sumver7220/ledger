@@ -40,7 +40,7 @@ function isSupportedFixedPlan(item: PrototypePlan): boolean {
 
 export function prototypeTransactionFields(item: Record<string, unknown>, categoryId: string, paymentSourceId: string | null) {
   const kind: "income" | "expense" = item.kind === "income" ? "income" : "expense";
-  const methods: Record<string, "cash" | "credit_card" | "line_pay" | "bank_transfer" | "other"> = {
+  const methods: Record<string, PaymentMethodValue> = {
     現金: "cash", 信用卡: "credit_card", LINE_Pay: "line_pay", 銀行轉帳: "bank_transfer",
   };
   return {
@@ -84,6 +84,7 @@ export function prototypeChoiceError(content: PrototypeContent, choices: unknown
   return null;
 }
 import type { Prisma } from "@/generated/prisma/client";
+import type { PaymentMethodValue } from "@/domain/display-order";
 import { takeWriteFault } from "@/server/fault-injection";
 import { addMonths, dueDate, materializeFixedPeriods, monthDate } from "@/server/fixed-plans";
 import { distributeInstallmentAmount } from "@/domain/installment-financials";

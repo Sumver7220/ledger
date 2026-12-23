@@ -1,6 +1,6 @@
-// 金額與整數欄位的前端驗證。只判斷使用者實際輸入的文字，不夾值、不四捨五入；
-// 上限與 API schema（z.number().int().max(2_000_000_000)）一致，後端仍會再驗一次。
-export const MAX_AMOUNT = 2_000_000_000;
+import { MAX_AMOUNT } from "../domain/amount";
+
+// 金額與整數欄位的前端驗證。只判斷使用者實際輸入的文字，不夾值、不四捨五入；後端仍會再驗一次。
 
 export type AmountCheck = { ok: true; value: number } | { ok: false; message: string };
 type Parsed = { kind: "empty" } | { kind: "invalid" } | { kind: "number"; value: number; negative: boolean };

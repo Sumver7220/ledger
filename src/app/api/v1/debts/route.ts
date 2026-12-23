@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { debtBoard, filterDebtBoard } from "@/server/debt-board";
 import { idempotentResponse } from "@/server/idempotent-write";
 import { recordLoan } from "@/server/services/debts";
 
 const counterpartySchema = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);
-const schema = z.object({ counterparty: counterpartySchema, direction: z.enum(["lent", "borrowed"]), originalAmount: z.number().int().min(1).max(2_000_000_000), occurredOn: z.iso.date(), dueOn: z.iso.date().optional(), description: z.string().trim().max(200).optional() });
+const schema = z.object({ counterparty: counterpartySchema, direction: z.enum(["lent", "borrowed"]), originalAmount: amountSchema, occurredOn: z.iso.date(), dueOn: z.iso.date().optional(), description: z.string().trim().max(200).optional() });
 
 export const GET = withLedger(async (request, context) => {
   const params = new URL(request.url).searchParams;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonError, monthRange } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
 import { dueDate, monthDate, planInclude, planSummary } from "@/server/fixed-plans";
 import { prisma } from "@/server/db/prisma";
 import { idempotentResponse, writeOnce } from "@/server/idempotent-write";
@@ -8,10 +9,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { distributeInstallmentAmount, isCarriedOverPeriod } from "@/domain/installment-financials";
 
 const schema = z.object({
-  name: z.string().trim().min(1).max(80), totalAmount: z.number().int().min(1).max(2_000_000_000),
+  name: z.string().trim().min(1).max(80), totalAmount: amountSchema,
   totalPeriods: z.number().int().min(1).max(360), startMonth: z.string(), dayOfMonth: z.number().int().min(1).max(31),
   categoryId: z.string().uuid(), paymentSourceId: z.string().uuid(),
-  paymentMethod: z.enum(["cash", "credit_card", "line_pay", "bank_transfer", "other"]).optional(),
+  paymentMethod: paymentMethodSchema.optional(),
   periodAmounts: z.array(z.number().int().min(1)).optional(),
   carryOver: z.object({ processedPeriods: z.number().int().min(0), backfillTransactions: z.boolean().optional() }).optional(),
 }).refine((value) => !!value.periodAmounts || value.totalPeriods <= value.totalAmount, { path: ["totalPeriods"], message: "每期金額須大於零" });

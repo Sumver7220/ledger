@@ -1,6 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { monthNumber, monthSlots, monthlySequence } from "@/domain/plan-schedule";
-import { now } from "@/server/clock";
 
 export function addMonths(month: string, count: number) {
   const [year, number] = month.split("-").map(Number);
@@ -24,10 +23,6 @@ export function previewPlanSchedule(startMonth: string, days: number[], count: n
     for (const slot of monthSlots(month, days)) if (dates.length < count) dates.push({ month, dueDate: slot.dueDate, movedToMonthEnd: slot.movedToMonthEnd });
   }
   return dates;
-}
-
-export function currentTaipeiMonth() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(now());
 }
 
 type MonthlyPlan = { id: string; ledgerId: string; schedule: "monthly" | "dates"; startMonth: Date; endMonth: Date | null; daysOfMonth: number[]; plannedAmount: number | null };

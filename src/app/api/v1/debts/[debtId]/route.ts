@@ -2,13 +2,14 @@ import { z } from "zod";
 import { assertNotTripManaged } from "@/server/trips/service";
 import { jsonError } from "@/server/ledger-context";
 import { withLedger } from "@/server/http/with-ledger";
+import { amountSchema } from "@/server/http/schemas";
 import { debtDetail } from "@/server/debt-detail";
 import { deleteManualDebt, updateManualDebt } from "@/server/services/debts";
 
 type RouteContext = { params: Promise<{ debtId: string }> };
 const editSchema = z.object({
   counterpartyId: z.string().uuid().optional(),
-  originalAmount: z.number().int().min(1).max(2_000_000_000).optional(),
+  originalAmount: amountSchema.optional(),
   occurredOn: z.iso.date().optional(),
   dueOn: z.iso.date().nullable().optional(),
   description: z.string().trim().max(200).nullable().optional(),

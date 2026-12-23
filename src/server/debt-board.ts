@@ -2,7 +2,7 @@ import { prisma } from "@/server/db/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { debtBalance } from "@/domain/debt-balance";
 import { ledgerSameNameIndexes } from "@/server/same-name-indexes";
-import { now } from "@/server/clock";
+import { currentTaipeiDate, now } from "@/server/clock";
 
 type DebtBoard = Awaited<ReturnType<typeof debtBoard>>;
 
@@ -45,7 +45,7 @@ export async function debtBoard(ledgerId: string, client: Prisma.TransactionClie
       settlements: debt.settlements.map((item) => ({ settlementId: item.id, debtId: debt.id, settledOn: item.settledOn.toISOString().slice(0, 10), amount: item.amount, channel: item.createdVia, createdAt: item.createdAt.toISOString() })),
     };
   });
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(now());
+  const today = currentTaipeiDate();
   const receivable = items.filter((item) => item.side === "receivable");
   const payable = items.filter((item) => item.side === "payable");
   return { asOf: today, receivable: { total: receivable.reduce((s, x) => s + x.remainingAmount, 0), items: receivable }, payable: { total: payable.reduce((s, x) => s + x.remainingAmount, 0), items: payable } };
