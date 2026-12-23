@@ -1599,6 +1599,30 @@ async function submitEntry(world: FrontendWorld, userName: string, fields: { tit
   else await expect(form.getByRole("status")).toContainText(`已儲存「${fields.title}」`);
 }
 
+// 不合法的金額：保留原文、顯示錯誤、不送出（TX-F46）。
+When("{string} 在記帳表單填入支出 {string}、金額輸入 {string} 並嘗試儲存", async ({ world }: { world: FrontendWorld }, userName: string, title: string, amountText: string) => {
+  const page = await world.pageFor(userName);
+  world.beforeSnapshot = await world.snapshot(userName);
+  const form = page.locator('[aria-label="記一筆"]');
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/transactions") writes.push(request.url());
+  });
+  world.memo["invalidAmountWrites"] = writes;
+  await form.getByLabel("項目", { exact: true }).fill(title);
+  const amountField = form.getByLabel("金額（元）", { exact: true });
+  await amountField.fill(amountText);
+  await form.getByRole("button", { name: "儲存", exact: true }).click();
+  await expect(amountField).toHaveAttribute("aria-invalid", "true");
+});
+
+Then("金額欄位仍是 {string}，並顯示錯誤 {string}", async ({ world }: { world: FrontendWorld }, amountText: string, message: string) => {
+  const form = world.page.locator('[aria-label="記一筆"]');
+  await expect(form.getByText(message, { exact: true })).toBeVisible();
+  await expect(form.getByLabel("金額（元）", { exact: true })).toHaveValue(amountText);
+  assert.deepEqual(world.memo["invalidAmountWrites"], [], "金額不合法時不應送出新增交易");
+});
+
 When("{string} 在記帳表單填入支出 {string} {int} 並儲存", async ({ world }: { world: FrontendWorld }, userName: string, title: string, amount: number) => {
   await submitEntry(world, userName, { title, amount }, "儲存");
 });

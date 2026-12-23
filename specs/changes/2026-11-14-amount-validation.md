@@ -39,7 +39,7 @@
 | ---- | -- | ---- |
 | 不變 | TX-B09、TX-F34、LN-B07、PL-B06、BG-B05、BG-F18 | 畫面改為確實遵守 |
 
-「不合法的輸入保留原文、顯示錯誤、不送出」由 `tests/verification/amount-validation.spec.ts` 與 `adjacent-amounts.spec.ts` 守住，當時沒有寫成獨立的規則。
+「不合法的輸入保留原文、顯示錯誤、不送出」由 `tests/verification/amount-validation.spec.ts` 與 `adjacent-amounts.spec.ts` 守住，當時沒有寫成獨立的規則；2026-12-23 補成 TX-F46，行為不變。
 
 ## 作法
 

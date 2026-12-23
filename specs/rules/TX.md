@@ -123,3 +123,4 @@
 | TX-F43 | 按「存並記下一筆」時表單不關，只清空項目與商家，可以接著記下一筆 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
 | TX-F44 | 按「儲存」照舊存完就關 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
 | TX-F45 | 按過「存並記下一筆」後「取消」改成「完成」，按了就關閉表單，不留草稿 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 2 | 0 |
+| TX-F46 | 不合法的金額保留原本輸入的內容，顯示錯誤，不送出 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
