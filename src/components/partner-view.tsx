@@ -3,12 +3,13 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@mantine/core";
+import { setViewingLedger } from "@/lib/api";
 import { PARTNER_VIEW_COOKIE } from "@/lib/partner-view-cookie";
 
 // 互相查看帳本的唯讀模式。查看狀態記在 session cookie（關閉瀏覽器即失效），由版面在伺服器讀取，
 // 重新整理與換頁都維持；進入與離開時整頁重新載入，所有頁面從一開始就讀到正確的帳本。
 // 查看期間：
-// - 對 /api/v1 的請求自動帶 ledgerId（讀取拿到對方的帳本；萬一有寫入漏擋，伺服器會以「對方的帳本只能查看」拒絕，不會寫進自己的帳本）。
+// - 請求由 lib/api.ts 帶上對方的帳本（讀取拿到對方的帳本；萬一有寫入漏擋，伺服器會以「對方的帳本只能查看」拒絕，不會寫進自己的帳本）。
 // - 各頁以 useReadOnly() 隱藏記帳、修改、刪除等操作。
 
 /** 查看對方帳本時開放的頁面；其他頁面導回本月總覽。 */
@@ -27,34 +28,12 @@ type PartnerViewState = {
 const noop = () => {};
 const PartnerViewContext = createContext<PartnerViewState>({ partner: null, viewing: false, lostNotice: "", dismissLostNotice: noop, enter: noop, exit: noop });
 
-// fetch 攔截讀的帳本；由 useLayoutEffect 設定，它比子元件第一次載入資料的 useEffect 先執行。
-let viewingLedgerId: string | null = null;
-let patched = false;
-
 function isViewablePath(pathname: string) {
   return VIEWABLE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 function setViewCookie(on: boolean) {
   document.cookie = on ? `${PARTNER_VIEW_COOKIE}=partner; path=/; samesite=lax` : `${PARTNER_VIEW_COOKIE}=; path=/; max-age=0; samesite=lax`;
-}
-
-function installFetchPatch() {
-  if (patched) return;
-  patched = true;
-  const originalFetch = window.fetch.bind(window);
-  window.fetch = (input, init) => {
-    const ledgerId = viewingLedgerId;
-    if (!ledgerId) return originalFetch(input, init);
-    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    const url = new URL(raw, window.location.origin);
-    // 互相查看本身的端點屬於自己的帳號，不帶 ledgerId。
-    if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/v1/") || url.pathname.startsWith("/api/v1/partner")) {
-      return originalFetch(input, init);
-    }
-    url.searchParams.set("ledgerId", ledgerId);
-    return originalFetch(input instanceof Request ? new Request(url, input) : url.toString(), init);
-  };
 }
 
 export function PartnerViewProvider({ partner, viewing, lostPartnerName, children }: {
@@ -69,10 +48,8 @@ export function PartnerViewProvider({ partner, viewing, lostPartnerName, childre
   const router = useRouter();
   const [lostNotice, setLostNotice] = useState("");
 
-  useLayoutEffect(() => {
-    installFetchPatch();
-    viewingLedgerId = viewing && partner ? partner.ledgerId : null;
-  }, [viewing, partner]);
+  // 用 useLayoutEffect：它比子元件第一次載入資料的 useEffect 先執行。
+  useLayoutEffect(() => { setViewingLedger(viewing && partner ? partner.ledgerId : null); }, [viewing, partner]);
 
   useEffect(() => {
     if (lostPartnerName === null) return;

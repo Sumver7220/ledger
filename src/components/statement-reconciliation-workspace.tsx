@@ -8,6 +8,7 @@ import { Button, FileInput, Select, Skeleton, Stack } from "@mantine/core";
 import { isNotEmpty } from "@mantine/form";
 import { useLedgerForm } from "@/lib/use-ledger-form";
 import type { Schemas } from "@/contracts";
+import { api, CONNECTION_FAILED_MESSAGE, failureText } from "@/lib/api";
 import { money, shortDate, signedMoney } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { CategoryTiles } from "@/components/category-tiles";
@@ -21,7 +22,6 @@ type StatementBatch = Schemas["StatementImport"];
 type BatchSummary = Schemas["StatementImportSummary"];
 type RecordTransaction = Schemas["Transaction"];
 
-const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
 const STATUS_LABELS: Record<string, string> = {
   pending: "待處理", suspected_match: "疑似相符", linked: "已連結", backfilled: "已補記",
   ignored: "已忽略", refund_pending: "退款待處理", refund_resolved: "已轉退款",
@@ -72,23 +72,12 @@ function StatementRowItem({ batch, row, mapping, categories, defaultCategoryId, 
   async function act(action: "link" | "backfill" | "ignore" | "refund" | "undo", body?: object) {
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch(`/api/v1/statement-imports/${batch.batchId}/rows/${row.rowId}/${action}`, {
-        method: "POST",
-        ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
-      }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        setError(result?.error?.message ?? "目前無法處理這一列，請稍後再試。");
-      } else {
-        setPanel(null);
-      }
-      // 失敗也重新讀取：這一列可能已經在別處處理過了。
-      await onChanged();
-    } finally {
-      setBusy(false);
-    }
+    const result = await api(`/api/v1/statement-imports/${batch.batchId}/rows/${row.rowId}/${action}`, { method: "POST", body });
+    if (result.ok) setPanel(null);
+    else setError(failureText(result, "目前無法處理這一列，請稍後再試。"));
+    // 失敗也重新讀取：這一列可能已經在別處處理過了。
+    if (result.status !== 0) await onChanged();
+    setBusy(false);
   }
 
   async function openPicker(kind: "link" | "refund") {
@@ -99,10 +88,9 @@ function StatementRowItem({ batch, row, mapping, categories, defaultCategoryId, 
       setPanel("link");
       return;
     }
-    const response = await fetch(`/api/v1/records?recordType=expense&paymentSourceId=${batch.paymentSource.paymentSourceId}`, { cache: "no-store" }).catch(() => null);
-    const result = await response?.json().catch(() => null);
-    if (!response?.ok || !Array.isArray(result?.items)) { setError(result?.error?.message ?? "目前無法讀取紀錄，請稍後再試。"); return; }
-    const transactions = (result.items as Array<{ transaction?: RecordTransaction }>).flatMap((item) => (item.transaction ? [item.transaction] : []));
+    const result = await api<{ items: Array<{ transaction?: RecordTransaction }> }>(`/api/v1/records?recordType=expense&paymentSourceId=${batch.paymentSource.paymentSourceId}`);
+    if (!result.ok || !result.data) { setError((!result.ok && result.message) || "目前無法讀取紀錄，請稍後再試。"); return; }
+    const transactions = result.data.items.flatMap((item) => (item.transaction ? [item.transaction] : []));
     const eligible = kind === "link"
       ? transactions.filter((item) => item.reconciliationStatus !== "reconciled" && (item.kind === "expense" ? item.amount === rowAmount : item.kind === "split_payment" && item.paymentTotal === rowAmount))
       : transactions.filter((item) => item.kind === "expense" && item.refundableAmount >= rowAmount);
@@ -166,19 +154,17 @@ function BatchView({ batchId }: { batchId: string }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/v1/statement-imports/${batchId}`, { cache: "no-store" }).catch(() => null);
-    if (response?.status === 404) { setLoadState("missing"); return; }
-    const result = response?.ok ? await response.json().catch(() => null) as StatementBatch | null : null;
-    if (!result) { setLoadState("failed"); return; }
-    setBatch(result);
+    const result = await api<StatementBatch>(`/api/v1/statement-imports/${batchId}`);
+    if (!result.ok || !result.data) { setLoadState(result.status === 404 ? "missing" : "failed"); return; }
+    setBatch(result.data);
     setLoadState("ready");
   }, [batchId]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
-    void fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null).then(async (response) => {
-      if (!response?.ok) return;
-      const settings = await response.json() as Schemas["Settings"];
+    void api<Schemas["Settings"]>("/api/v1/settings").then((result) => {
+      if (!result.ok || !result.data) return;
+      const settings = result.data;
       setCategories(settings.categories.filter((category) => category.kind === "expense" && !category.archived));
       setDefaultCategoryId(settings.defaults.category && !settings.defaults.category.archived ? settings.defaults.category.categoryId : null);
     });
@@ -202,49 +188,35 @@ function BatchView({ batchId }: { batchId: string }) {
     if (new Set(Object.values(next)).size !== 3) { setError("日期、金額、摘要要對應到不同的欄位。"); return; }
     setError("");
     setBusy(true);
-    try {
-      const response = await fetch(`/api/v1/statement-imports/${batch.batchId}/column-mapping`, {
-        method: "PUT",
-        headers: { "content-type": "application/json", "if-match": String(batch.version) },
-        body: JSON.stringify(next),
-      }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) { setError(result?.error?.message ?? "目前無法更新欄位對應，請稍後再試。"); return; }
-      setBatch(result);
-    } finally {
-      setBusy(false);
-    }
+    const result = await api<StatementBatch>(`/api/v1/statement-imports/${batch.batchId}/column-mapping`, { method: "PUT", version: batch.version, body: next });
+    if (result.ok) setBatch(result.data);
+    else setError(failureText(result, "目前無法更新欄位對應，請稍後再試。"));
+    setBusy(false);
   }
 
   async function confirmImport() {
     if (!batch) return;
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch(`/api/v1/statement-imports/${batch.batchId}/confirm`, { method: "POST", headers: { "idempotency-key": confirmKey.keyFor(`confirm:${batch.batchId}`) } }).catch(() => null);
-      if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "目前無法確認匯入，請稍後再試。");
-        if (response.status === 409) await load();
-        return;
-      }
+    const result = await api<StatementBatch>(`/api/v1/statement-imports/${batch.batchId}/confirm`, { method: "POST", idempotencyKey: confirmKey.keyFor(`confirm:${batch.batchId}`) });
+    if (result.ok) {
       confirmKey.clear();
-      setBatch(result);
-    } finally {
-      setBusy(false);
+      setBatch(result.data);
+    } else {
+      setError(failureText(result, "目前無法確認匯入，請稍後再試。", CONNECTION_LOST_MESSAGE));
+      if (result.status === 409) await load();
     }
+    setBusy(false);
   }
 
   async function cancelPreview() {
     if (!batch) return;
     setBusy(true);
     setError("");
-    const response = await fetch(`/api/v1/statement-imports/${batch.batchId}`, { method: "DELETE" }).catch(() => null);
-    if (response?.ok) { router.push("/reconcile"); return; }
+    const result = await api(`/api/v1/statement-imports/${batch.batchId}`, { method: "DELETE" });
+    if (result.ok) { router.push("/reconcile"); return; }
     setBusy(false);
-    setError(response ? "目前無法取消，請稍後再試。" : CONNECTION_FAILED);
+    setError(result.status === 0 ? CONNECTION_FAILED_MESSAGE : "目前無法取消，請稍後再試。");
   }
 
   const backLink = <Link className="debt-back-link" href="/reconcile"><ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />帳單對帳</Link>;
@@ -356,18 +328,16 @@ function ImportHome() {
   const HISTORY_LIMIT = 5;
 
   const load = useCallback(async () => {
-    const [settingsResponse, batchesResponse] = await Promise.all([
-      fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null),
-      fetch("/api/v1/statement-imports", { cache: "no-store" }).catch(() => null),
+    const [settings, list] = await Promise.all([
+      api<Schemas["Settings"]>("/api/v1/settings"),
+      api<Schemas["StatementImportList"]>("/api/v1/statement-imports"),
     ]);
-    if (!settingsResponse?.ok || !batchesResponse?.ok) { setLoadFailed(true); return; }
-    const settings = await settingsResponse.json() as Schemas["Settings"];
-    const list = await batchesResponse.json() as Schemas["StatementImportList"];
-    const cards = settings.paymentSources.filter((source) => source.sourceType === "credit_card" && !source.archived);
+    if (!settings.ok || !list.ok || !settings.data || !list.data) { setLoadFailed(true); return; }
+    const cards = settings.data.paymentSources.filter((source) => source.sourceType === "credit_card" && !source.archived);
     setSources(cards);
     // 使用者還沒選時才帶入第一張信用卡。
     if (!form.getValues().paymentSourceId && cards[0]) form.setFieldValue("paymentSourceId", cards[0].paymentSourceId);
-    setBatches(list.items);
+    setBatches(list.data.items);
     setLoadFailed(false);
   // useForm 回傳的物件每次 render 都不同，放進相依會讓 load 每次都重建、一直重新載入；這裡只用它帶入預設的信用卡。
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -394,11 +364,9 @@ function ImportHome() {
     body.set("paymentSourceId", values.paymentSourceId!);
     body.set("file", chosenFile);
     if (unknownColumns) body.set("columnMapping", JSON.stringify(mapping));
-    const response = await fetch("/api/v1/statement-imports", { method: "POST", body }).catch(() => null);
-    if (!response) { setError(CONNECTION_FAILED); return; }
-    const result = await response.json().catch(() => null);
-    if (response.ok) { router.push(`/reconcile?batch=${encodeURIComponent(result.batchId)}`); return; }
-    if (result?.error?.code === "STATEMENT_COLUMNS_MISSING" && !unknownColumns) {
+    const result = await api<StatementBatch>("/api/v1/statement-imports", { method: "POST", body });
+    if (result.ok) { router.push(`/reconcile?batch=${encodeURIComponent(result.data!.batchId)}`); return; }
+    if (result.code === "STATEMENT_COLUMNS_MISSING" && !unknownColumns) {
       // 銀行的欄位名稱各不相同：認不出來時讓使用者自己對應，而不是直接拒絕。
       const firstLine = (await chosenFile.text()).replace(/^﻿/, "").split(/\r?\n/)[0] ?? "";
       const columns = firstLine.split(/[,;]/).map((column) => column.trim().replace(/^"|"$/g, "")).filter(Boolean);
@@ -408,7 +376,7 @@ function ImportHome() {
         return;
       }
     }
-    setError(result?.error?.message ?? "目前無法上傳帳單，請稍後再試。");
+    setError(failureText(result, "目前無法上傳帳單，請稍後再試。"));
   }
 
   if (loadFailed && !sources) {

@@ -11,6 +11,7 @@ import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
+import { api, CONNECTION_FAILED_MESSAGE, failureText, type ApiOptions } from "@/lib/api";
 import { SettlementForm } from "@/components/debt-settlement-form";
 import { counterpartyLabel, debtKindLabel, debtStatusLabel, settleVerb } from "@/lib/debt-labels";
 import { money, shortDate, taipeiToday } from "@/lib/format";
@@ -19,8 +20,6 @@ import { detailHref } from "@/lib/detail-return";
 type Debt = Schemas["DebtDetail"];
 type Settlement = Debt["settlements"][number];
 type DeleteImpact = { blocked: boolean; blockingReasons: Array<{ message: string }> };
-
-const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
 
 /** 修改一筆結清（@mantine/form）：每次按「修改」重新掛載，初始值就是這筆結清。送出、忙碌與錯誤由所在的列處理。 */
 function SettlementEditForm({ settlement, verb, busy, error, onSave, onCancel }: {
@@ -64,31 +63,23 @@ function SettlementRow({ debt, settlement, verb, onChanged, onStale }: {
   const endpoint = `/api/v1/debts/${debt.debtId}/settlements/${settlement.settlementId}`;
   const label = `${shortDate(settlement.settledOn)} ${verb}`;
 
-  async function send(init: RequestInit, onDone: () => void) {
+  async function send(options: ApiOptions, onDone: () => void) {
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch(endpoint, { ...init, headers: { ...init.headers, "if-match": String(debt.version) } }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "目前無法儲存，請稍後再試。");
-        if (response.status === 409) await onStale();
-        return;
-      }
+    const result = await api<Debt>(endpoint, { ...options, version: debt.version });
+    if (result.ok) {
       onDone();
-      onChanged(result);
-    } finally {
-      setBusy(false);
+      onChanged(result.data!);
+    } else {
+      setError(failureText(result, "目前無法儲存，請稍後再試。"));
+      if (result.status === 409) await onStale();
     }
+    setBusy(false);
   }
 
   function save(amount: number, settledOn: string) {
     if (busy) return Promise.resolve();
-    return send(
-      { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount, settledOn }) },
-      () => setEditing(false),
-    );
+    return send({ method: "PATCH", body: { amount, settledOn } }, () => setEditing(false));
   }
 
   return <li>
@@ -129,19 +120,17 @@ function DebtEditForm({ debt, onSaved, onCancel, onStale }: {
     if (form.submitting) return;
     const originalAmount = ruleValue(amountRule(1), values.originalAmount);
     setError("");
-    const response = await fetch(`/api/v1/debts/${debt.debtId}`, {
+    const result = await api<Debt>(`/api/v1/debts/${debt.debtId}`, {
       method: "PATCH",
-      headers: { "content-type": "application/json", "if-match": String(debt.version) },
-      body: JSON.stringify({ originalAmount, occurredOn: values.occurredOn, dueOn: values.dueOn, description: values.description.trim() || null }),
-    }).catch(() => null);
-    if (!response) { setError(CONNECTION_FAILED); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) {
-      setError(result?.error?.message ?? "目前無法儲存，請稍後再試。");
-      if (response.status === 409) await onStale();
+      version: debt.version,
+      body: { originalAmount, occurredOn: values.occurredOn, dueOn: values.dueOn, description: values.description.trim() || null },
+    });
+    if (!result.ok) {
+      setError(failureText(result, "目前無法儲存，請稍後再試。"));
+      if (result.status === 409) await onStale();
       return;
     }
-    onSaved(result);
+    onSaved(result.data!);
   }
 
   return <form className="debt-edit-form" aria-label="修改往來款" noValidate onSubmit={form.onSubmit(submit, () => form.getInputNode("originalAmount")?.focus())}>
@@ -171,12 +160,9 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const [deleteError, setDeleteError] = useState("");
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/v1/debts/${id}`, { cache: "no-store" }).catch(() => null);
-    if (!response) { setLoadState("failed"); return; }
-    if (response.status === 403 || response.status === 404) { setLoadState("missing"); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result) { setLoadState("failed"); return; }
-    setDebt(result as Debt);
+    const result = await api<Debt>(`/api/v1/debts/${id}`);
+    if (!result.ok || !result.data) { setLoadState(result.status === 403 || result.status === 404 ? "missing" : "failed"); return; }
+    setDebt(result.data);
     setLoadState("ready");
   }, [id]);
 
@@ -186,13 +172,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     if (!debt) return;
     setActionError("");
     setDeleteError("");
-    const response = await fetch("/api/v1/change-impact", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ targetType: "debt", targetId: debt.debtId, action: "delete" }),
-    }).catch(() => null);
-    const result = await response?.json().catch(() => null);
-    if (response?.ok) setDeleteImpact(result);
+    const result = await api<DeleteImpact>("/api/v1/change-impact", { method: "POST", body: { targetType: "debt", targetId: debt.debtId, action: "delete" } });
+    if (result.ok) setDeleteImpact(result.data);
     else setActionError("目前無法確認刪除影響，請稍後再試。");
   }
 
@@ -200,15 +181,14 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     if (!debt) return;
     setDeleting(true);
     setDeleteError("");
-    const response = await fetch(`/api/v1/debts/${debt.debtId}`, { method: "DELETE", headers: { "if-match": String(debt.version) } }).catch(() => null);
-    if (response?.ok) {
+    const result = await api(`/api/v1/debts/${debt.debtId}`, { method: "DELETE", version: debt.version });
+    if (result.ok) {
       router.push("/balances");
       return;
     }
     setDeleting(false);
-    const result = await response?.json().catch(() => null);
-    setDeleteError(result?.error?.message ?? CONNECTION_FAILED);
-    if (response?.status === 409) await load();
+    setDeleteError(result.message ?? CONNECTION_FAILED_MESSAGE);
+    if (result.status === 409) await load();
   }
 
   if (loadState === "missing") return <main id="main-content" tabIndex={-1} className="page-wrap"><section role="alert" className="panel debt-missing"><h1>無權存取此資料</h1><p>這筆往來款不存在，或不在你的帳本裡。</p><Link className="text-link" href="/balances">回到往來款</Link></section></main>;

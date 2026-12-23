@@ -7,6 +7,8 @@ import { Button, Menu, Modal, TextInput } from "@mantine/core";
 import { ChevronLeft, Ellipsis, Plus } from "lucide-react";
 import { CategoryTile } from "@/components/category-tile";
 import { LedgerEmpty } from "@/components/ledger-empty";
+import type { Schemas } from "@/contracts";
+import { api, type ApiOptions } from "@/lib/api";
 import { ntd, plainAmount, taipeiToday } from "@/lib/format";
 import { foreign, monthDay, partyName, splitLabel, tripCategoryLabel, tripMethodLabel, type Trip, type TripCategory, type TripExpense } from "@/lib/trip-format";
 import { TripExchangeForm, TripExpenseForm } from "./trip-expense-form";
@@ -31,12 +33,6 @@ function groupByDay(trip: Trip) {
   return groups.sort((a, b) => (a.key === "before" ? 1 : b.key === "before" ? -1 : b.key.localeCompare(a.key)));
 }
 
-async function send(url: string, init: RequestInit) {
-  const response = await fetch(url, init).catch(() => null);
-  const body = await response?.json().catch(() => null);
-  return { ok: Boolean(response?.ok), status: response?.status ?? 0, body };
-}
-
 export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editExpenseId?: string }) {
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -52,15 +48,15 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
   const [openedEdit, setOpenedEdit] = useState(false);
 
   const load = useCallback(async () => {
-    const result = await send(`/api/v1/trips/${tripId}`, { cache: "no-store" });
+    const result = await api<Trip>(`/api/v1/trips/${tripId}`);
     if (!result.ok) { setLoadError(result.status === 404 ? "找不到這趟旅行" : "目前無法載入旅行"); return; }
     setLoadError("");
-    setTrip(result.body as Trip);
+    setTrip(result.data);
   }, [tripId]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useEffect(() => {
-    void send("/api/v1/partner", { cache: "no-store" }).then((result) => setPartnerReady(result.ok ? Boolean(result.body?.partner) : false));
+    void api<Schemas["PartnerStatus"]>("/api/v1/partner").then((result) => setPartnerReady(result.ok && Boolean(result.data?.partner)));
   }, []);
 
   // 從所有紀錄的「到旅行中修改」進來時，直接打開那一筆的修改表單。
@@ -99,18 +95,14 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
 
   const applyTrip = (next: Trip, message = "") => { setTrip(next); setSheet(null); setNotice(message); setActionError(""); window.dispatchEvent(new Event("ledger:updated")); };
 
-  async function act(url: string, init: RequestInit, message: string, after?: (body: unknown) => void) {
+  async function act(path: string, options: ApiOptions, message: string, after?: () => void) {
     setBusy(true); setActionError("");
-    const result = await send(url, init);
+    const result = await api<Trip>(path, options);
     setBusy(false);
-    if (!result.ok) { setActionError(result.body?.error?.message ?? "操作失敗，請稍後再試"); return; }
-    if (after) after(result.body);
-    else applyTrip(result.body as Trip, message);
+    if (!result.ok) { setActionError(result.message ?? "操作失敗，請稍後再試"); return; }
+    if (after) after();
+    else applyTrip(result.data!, message);
   }
-
-  const json = (method: string, body?: unknown, headers: Record<string, string> = {}): RequestInit => ({
-    method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body),
-  });
 
   // 畫面上用「你」稱呼看的人自己；確認面板與統計的權威文字仍用名字。
   const viewerName = (party: "owner" | "companion") => (party === trip.viewerRole ? "你" : partyName(trip, party));
@@ -254,7 +246,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         <p className="trip-field-hint">結清後支出會鎖住，要修改請先取消結清。</p>
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         <div className="transaction-edit-actions">
-          <Button type="button" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, json("POST", { settledOn: settleOn }, { "idempotency-key": crypto.randomUUID() }), "已結清，兩邊帳本的往來一起結清了")}>確認結清</Button>
+          <Button type="button" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}/settlement`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: { settledOn: settleOn } }, "已結清，兩邊帳本的往來一起結清了")}>確認結清</Button>
           <Button type="button" variant="default" disabled={busy} onClick={() => setSheet(null)}>取消</Button>
         </div>
       </div>
@@ -265,7 +257,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         <MappingFields categories={settings.categories} value={mapping ?? Object.fromEntries(trip.myCategoryMapping.map((item) => [item.tripCategory, item.category.categoryId])) as Record<TripCategory, string>} onChange={setMapping} />
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         <div className="transaction-edit-actions">
-          <Button type="button" loading={busy} disabled={!mapping} onClick={() => mapping && void act(`/api/v1/trips/${trip.tripId}/category-mapping`, json("PUT", { items: Object.entries(mapping).map(([tripCategory, categoryId]) => ({ tripCategory, categoryId })) }), "分類對應已更新")}>儲存</Button>
+          <Button type="button" loading={busy} disabled={!mapping} onClick={() => mapping && void act(`/api/v1/trips/${trip.tripId}/category-mapping`, { method: "PUT", body: { items: Object.entries(mapping).map(([tripCategory, categoryId]) => ({ tripCategory, categoryId })) } }, "分類對應已更新")}>儲存</Button>
           <Button type="button" variant="default" disabled={busy} onClick={() => setSheet(null)}>取消</Button>
         </div>
       </div>}
@@ -278,7 +270,7 @@ export function TripWorkspace({ tripId, editExpenseId }: { tripId: string; editE
         <p>兩邊帳本已記下的紀錄和往來款都會保留，只是不再跟這趟旅行連動。要先結清才能刪除。</p>
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         <div className="transaction-edit-actions">
-          <Button type="button" color="brick" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}`, { method: "DELETE", headers: { "if-match": `"${trip.version}"` } }, "", () => router.push("/trips"))}>確認刪除</Button>
+          <Button type="button" color="brick" loading={busy} onClick={() => void act(`/api/v1/trips/${trip.tripId}`, { method: "DELETE", version: trip.version }, "", () => router.push("/trips"))}>確認刪除</Button>
           <Button type="button" variant="default" disabled={busy} onClick={() => setSheet(null)}>取消</Button>
         </div>
       </div>

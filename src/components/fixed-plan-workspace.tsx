@@ -3,7 +3,6 @@
 import { useReadOnly } from "@/components/partner-view";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { ActionIcon, Button, Checkbox, Input, Menu, Modal, Radio, SegmentedControl, Select, TextInput } from "@mantine/core";
 import { isNotEmpty } from "@mantine/form";
@@ -15,6 +14,7 @@ import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-nu
 import { checkWholeNumber } from "@/lib/amount-input";
 import { DatePicker, MonthPickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
+import { api, failureText, type ApiOptions } from "@/lib/api";
 import { PeriodPostForm } from "@/components/period-post-form";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { distributeInstallmentAmount } from "@/domain/installment-financials";
@@ -39,7 +39,6 @@ type ExpenseRecord = { transactionId: string; kind: string; title: string; amoun
 type Commitment = Schemas["MonthlyCommitment"];
 type ForecastMonth = Schemas["CommitmentForecastMonth"];
 
-const CONNECTION_FAILED = "連線失敗，這次沒有存到。請再試一次。";
 const monthPickerProps = { valueFormat: "YYYY年M月", defaultLevel: "year", maxLevel: "year", monthsListFormat: "M月", yearLabelFormat: "YYYY年", ariaLabels: { nextYear: "下一年", previousYear: "上一年" } } as const;
 const daysLate = (due: string, today: string) => Math.round((Date.parse(today) - Date.parse(due)) / 86_400_000);
 
@@ -54,10 +53,9 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
 
   async function openLink() {
     setError("");
-    const response = await fetch("/api/v1/records?recordType=expense", { cache: "no-store" }).catch(() => null);
-    const result = await response?.json().catch(() => null);
-    if (!response?.ok || !Array.isArray(result?.items)) { setError(result?.error?.message ?? "目前無法讀取支出紀錄，請稍後再試。"); return; }
-    const expenses = (result.items as Array<{ transaction?: ExpenseRecord }>).flatMap((item) => item.transaction?.kind === "expense" ? [item.transaction] : []);
+    const result = await api<{ items: Array<{ transaction?: ExpenseRecord }> }>("/api/v1/records?recordType=expense");
+    if (!result.ok || !result.data) { setError((!result.ok && result.message) || "目前無法讀取支出紀錄，請稍後再試。"); return; }
+    const expenses = result.data.items.flatMap((item) => item.transaction?.kind === "expense" ? [item.transaction] : []);
     // 同一個月的排前面，通常要連的就是它。
     const sameMonth = (item: ExpenseRecord) => item.transactionDate.startsWith(period.periodMonth);
     setCandidates([...expenses.filter(sameMonth), ...expenses.filter((item) => !sameMonth(item))]);
@@ -65,19 +63,15 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
     setPanel("link");
   }
 
-  async function send(action: "link" | "skip", init: RequestInit, message: string) {
+  async function send(action: "link" | "skip", body: object | undefined, message: string) {
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch(`/api/v1/plans/${period.planId}/periods/${period.sequence}/${action}`, { method: "POST", ...init }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) { setError(result?.error?.message ?? "目前無法處理這一期，請稍後再試。"); return; }
+    const result = await api(`/api/v1/plans/${period.planId}/periods/${period.sequence}/${action}`, { method: "POST", body });
+    if (result.ok) {
       setPanel(null);
       await onChanged(message);
-    } finally {
-      setBusy(false);
-    }
+    } else setError(failureText(result, "目前無法處理這一期，請稍後再試。"));
+    setBusy(false);
   }
 
   return <article className="plan-period-row" data-period-month={period.periodMonth}>
@@ -98,7 +92,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
       {candidates.length === 0 && <small>目前沒有可連結的支出。</small>}
       <div className="plan-form-actions">
         <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
-        <Button type="button" loading={busy} disabled={!selected} onClick={() => void send("link", { headers: { "content-type": "application/json" }, body: JSON.stringify({ transactionId: selected }) }, `已把既有支出連到「${period.planName}」這一期，沒有新增支出。`)}>確認連結</Button>
+        <Button type="button" loading={busy} disabled={!selected} onClick={() => void send("link", { transactionId: selected }, `已把既有支出連到「${period.planName}」這一期，沒有新增支出。`)}>確認連結</Button>
       </div>
     </div>}
     {error && panel !== "skip" && <p className="form-error plan-row-error" role="alert">{error}</p>}
@@ -107,7 +101,7 @@ function PeriodRow({ period, onChanged }: { period: Period; onChanged: (message:
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="plan-modal-actions">
         <Button type="button" variant="default" onClick={() => setPanel(null)}>取消</Button>
-        <Button type="button" loading={busy} onClick={() => void send("skip", {}, `已略過「${period.planName}」這一期，沒有新增支出。`)}>確認略過</Button>
+        <Button type="button" loading={busy} onClick={() => void send("skip", undefined, `已略過「${period.planName}」這一期，沒有新增支出。`)}>確認略過</Button>
       </div>
     </Modal>
   </article>;
@@ -191,12 +185,11 @@ function PlanDatesForm({ plan, busy, onSave, onCancel }: {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    void fetch(`/api/v1/plans/${plan.planId}`, { cache: "no-store" }).catch(() => null).then(async (response) => {
-      const result = response?.ok ? await response.json() as { periods: Array<{ dueDate: string; status: string }> } : null;
+    void api<{ periods: Array<{ dueDate: string; status: string }> }>(`/api/v1/plans/${plan.planId}`).then((result) => {
       if (!active) return;
-      if (!result) { setError("目前無法讀取日期，請稍後再試。"); return; }
-      setPeriods(result.periods);
-      setSelected(result.periods.map((period) => period.dueDate));
+      if (!result.ok || !result.data) { setError("目前無法讀取日期，請稍後再試。"); return; }
+      setPeriods(result.data.periods);
+      setSelected(result.data.periods.map((period) => period.dueDate));
     });
     return () => { active = false; };
   }, [plan.planId]);
@@ -229,31 +222,25 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
   const installment = plan.kind === "installment";
   const progress = plan.progress;
 
-  async function send(path: string, init: RequestInit, message: string) {
+  async function send(path: string, options: ApiOptions, message: string) {
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch(`/api/v1/plans/${plan.planId}${path}`, { ...init, headers: { ...init.headers, "if-match": String(plan.version) } }).catch(() => null);
-      if (!response) { setError(CONNECTION_FAILED); return; }
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "目前無法更新計畫，請稍後再試。");
-        if (response.status === 409) await onChanged("");
-        return;
-      }
+    const result = await api(`/api/v1/plans/${plan.planId}${path}`, { ...options, version: plan.version });
+    if (result.ok) {
       setPanel(null);
       await onChanged(message);
-    } finally {
-      setBusy(false);
+    } else {
+      setError(failureText(result, "目前無法更新計畫，請稍後再試。"));
+      if (result.status === 409) await onChanged("");
     }
+    setBusy(false);
   }
-  const json = { "content-type": "application/json" };
   const changeStatus = (targetStatus: "active" | "paused" | "ended", message: string) =>
-    send("/status", { method: "POST", headers: json, body: JSON.stringify({ targetStatus, effectiveMonth: month }) }, message);
+    send("/status", { method: "POST", body: { targetStatus, effectiveMonth: month } }, message);
 
   function saveAmount(newAmount: number, scope: "this_period" | "future") {
     if (!nextPeriod || busy) return Promise.resolve();
-    return send("/amount", { method: "POST", headers: json, body: JSON.stringify({ scope: installment ? "this_period" : scope, sequence: nextPeriod.sequence, newAmount }) }, `已調整「${plan.name}」的金額。`);
+    return send("/amount", { method: "POST", body: { scope: installment ? "this_period" : scope, sequence: nextPeriod.sequence, newAmount } }, `已調整「${plan.name}」的金額。`);
   }
 
   return <article className={`plan-row${plan.status === "active" ? "" : " plan-row-inactive"}`}>
@@ -282,7 +269,7 @@ function PlanRow({ plan, nextPeriod, month, onChanged }: { plan: Plan; nextPerio
         </Menu.Dropdown>
       </Menu>}
     </div>
-    {panel === "dates" && <PlanDatesForm plan={plan} busy={busy} onSave={(body) => send("/dates", { method: "POST", headers: json, body: JSON.stringify(body) }, `已調整「${plan.name}」的日期。`)} onCancel={() => setPanel(null)} />}
+    {panel === "dates" && <PlanDatesForm plan={plan} busy={busy} onSave={(body) => send("/dates", { method: "POST", body }, `已調整「${plan.name}」的日期。`)} onCancel={() => setPanel(null)} />}
     {plan.schedule === "dates" && !nextPeriod && !readOnly && plan.status !== "ended" && panel !== "dates" && <Button className="plan-row-extra" type="button" variant="light" color="ledger" size="compact-sm" onClick={() => { setError(""); setPanel("dates"); }}>調整日期</Button>}
     {panel === "amount" && nextPeriod && <PlanAmountForm plan={plan} nextPeriod={nextPeriod} busy={busy} onSave={saveAmount} onCancel={() => setPanel(null)} />}
     {error && panel !== "end" && panel !== "delete" && <p className="form-error plan-row-error" role="alert">{error}</p>}
@@ -376,9 +363,8 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
   useEffect(() => {
     if (installment || schedule !== "monthly" || dayValue === null) return;
     let active = true;
-    void fetch(`/api/v1/plans/schedule-preview?daysOfMonth=${dayValue}&startMonth=${startMonth}&count=4`).catch(() => null).then(async (response) => {
-      const result = response?.ok ? await response.json() as Schemas["SchedulePreview"] : null;
-      if (active && result) setPreview(result.dates);
+    void api<Schemas["SchedulePreview"]>(`/api/v1/plans/schedule-preview?daysOfMonth=${dayValue}&startMonth=${startMonth}&count=4`).then((result) => {
+      if (active && result.ok && result.data) setPreview(result.data.dates);
     });
     return () => { active = false; };
   }, [installment, schedule, dayValue, startMonth]);
@@ -405,10 +391,8 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
         ? { ...common, plannedAmount, dates: [...values.dates].sort(), active: values.active }
         : { ...common, plannedAmount, daysOfMonth: values.days, startMonth, endMonth: values.endMonth?.slice(0, 7) || undefined, active: values.active });
     }
-    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": saveKey.keyFor(endpoint + payload) }, body: payload }).catch(() => null);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "目前無法建立計畫，請稍後再試。"); return; }
+    const result = await api(endpoint, { method: "POST", idempotencyKey: saveKey.keyFor(endpoint + payload), body: payload });
+    if (!result.ok) { setError(failureText(result, "目前無法建立計畫，請稍後再試。", CONNECTION_LOST_MESSAGE)); return; }
     saveKey.clear();
     await onCreated(`${installment ? "分期" : "固定支出"}計畫已建立${backfilled ? "，並補建了前面的支出。" : "，還沒有新增支出紀錄。"}`);
   }
@@ -461,7 +445,6 @@ function CreatePlanForm({ kind, categories, sources, methodOrder, onCancel, onCr
 }
 
 export function FixedPlanWorkspace() {
-  const router = useRouter();
   const readOnly = useReadOnly();
   const [month, setMonth] = useState(() => taipeiToday().slice(0, 7));
   const [board, setBoard] = useState<Board | null>(null);
@@ -476,25 +459,21 @@ export function FixedPlanWorkspace() {
 
   const load = useCallback(async () => {
     const loadId = ++latestLoad.current;
-    const [plansResponse, settingsResponse] = await Promise.all([
-      fetch(`/api/v1/plans?month=${month}`, { cache: "no-store" }).catch(() => null),
-      fetch("/api/v1/settings", { cache: "no-store" }).catch(() => null),
+    const [plans, settings] = await Promise.all([
+      api<Board>(`/api/v1/plans?month=${month}`),
+      api<Schemas["Settings"]>("/api/v1/settings"),
     ]);
-    if (loadId !== latestLoad.current) return;
-    if (plansResponse?.status === 401) { router.replace("/sign-in?expired=1"); return; }
-    const plans = plansResponse?.ok ? await plansResponse.json().catch(() => null) as Board | null : null;
-    if (loadId !== latestLoad.current) return;
-    if (!plans) { setLoadFailed(true); return; }
+    // 登入過期由版面導回登入頁，不必再顯示載入失敗。
+    if (loadId !== latestLoad.current || plans.status === 401) return;
+    if (!plans.ok || !plans.data) { setLoadFailed(true); return; }
     setLoadFailed(false);
-    setBoard(plans);
-    if (settingsResponse?.ok) {
-      const settings = await settingsResponse.json() as Schemas["Settings"];
-      if (loadId !== latestLoad.current) return;
-      setCategories(settings.categories.filter((item) => item.kind === "expense" && !item.archived));
-      setSources(settings.paymentSources.filter((item) => !item.archived));
-      setMethodOrder(settings.paymentMethodOrder);
+    setBoard(plans.data);
+    if (settings.ok && settings.data) {
+      setCategories(settings.data.categories.filter((item) => item.kind === "expense" && !item.archived));
+      setSources(settings.data.paymentSources.filter((item) => !item.archived));
+      setMethodOrder(settings.data.paymentMethodOrder);
     }
-  }, [month, router]);
+  }, [month]);
 
   useEffect(() => {
     void Promise.resolve().then(load);

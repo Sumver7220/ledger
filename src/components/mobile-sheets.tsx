@@ -11,6 +11,7 @@ import { amountRule } from "@/components/use-number-field";
 import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-number-field";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
+import { api, failureText } from "@/lib/api";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { CounterpartyField, useCounterparties } from "@/components/counterparty-field";
 import { counterpartyFromValue, emptyCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
@@ -144,11 +145,11 @@ export function EntrySheet({
   const [methodChoice, setMethodChoice] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    void fetch("/api/v1/settings", { cache: "no-store" }).then(async (response) => {
-      if (!response.ok) throw new Error("無法載入分類與付款來源");
-      const result = await response.json() as EntrySettings;
-      if (active) setSettings(result);
-    }).catch(() => { if (active) setError("無法載入分類與付款來源，請重新開啟表單"); });
+    void api<EntrySettings>("/api/v1/settings").then((result) => {
+      if (!active) return;
+      if (result.ok && result.data) setSettings(result.data);
+      else setError("無法載入分類與付款來源，請重新開啟表單");
+    });
     return () => { active = false; };
   }, []);
 
@@ -198,17 +199,8 @@ export function EntrySheet({
       body = { title, amount, transactionDate, payer: counterpartyFromValue(counterparties.items, values.counterparty) };
     }
     const payload = JSON.stringify(body);
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": saveKey.keyFor(endpoint + payload) },
-      body: payload,
-    }).catch(() => null);
-    if (!response) {
-      setError(CONNECTION_LOST_MESSAGE);
-      return;
-    }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "儲存失敗，請檢查資料後重試"); return; }
+    const result = await api(endpoint, { method: "POST", idempotencyKey: saveKey.keyFor(endpoint + payload), body: payload });
+    if (!result.ok) { setError(failureText(result, "儲存失敗，請檢查資料後重試", CONNECTION_LOST_MESSAGE)); return; }
     window.dispatchEvent(new Event("ledger:updated"));
     const entry = { title: title || values.counterparty.text.trim(), amount };
     if (next) {

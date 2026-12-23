@@ -7,6 +7,7 @@ import { Button, Collapse, Menu, RingProgress, SegmentedControl, Skeleton, Stack
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight } from "lucide-react";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { money, signedMoney } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
 import { analysisHref, type MonthAnalysis, type SpendingBy, type SpendingSort } from "@/lib/analysis-url";
@@ -47,11 +48,10 @@ export function useMonthlySpending(month: string | null, enabled: boolean, group
       if (key) params.set("month", key);
       if (groups) params.set("groups", groups);
       const query = params.toString();
-      const response = await fetch(`/api/v1/analysis/month${query ? `?${query}` : ""}`, { cache: "no-store" }).catch(() => null);
+      const response = await api<Spending>(`/api/v1/analysis/month${query ? `?${query}` : ""}`);
       if (stale()) return;
-      if (response?.status === 422) { setResult({ key, error: "range" }); return; }
-      const body = response?.ok ? await response.json().catch(() => null) as Spending | null : null;
-      if (stale()) return;
+      if (response.status === 422) { setResult({ key, error: "range" }); return; }
+      const body = response.ok ? response.data : null;
       if (!body || (key && body.month !== key)) { setResult({ key, error: "load" }); return; }
       if (!key) resolved.current = body.month;
       setResult({ key, data: body });

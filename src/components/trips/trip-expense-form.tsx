@@ -5,6 +5,7 @@ import { Button, NativeSelect, SegmentedControl, TextInput, Textarea } from "@ma
 import { Lock, Trash2 } from "lucide-react";
 import { CategoryTile } from "@/components/category-tile";
 import { ntd, taipeiToday } from "@/lib/format";
+import { api, failureText } from "@/lib/api";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 import { cashPreview, partyName, sharesOf, TRIP_CATEGORIES, TRIP_METHODS, type Trip, type TripCategory, type TripExpense, type TripMethod, type TripParty, type TripSplit } from "@/lib/trip-format";
 
@@ -99,26 +100,20 @@ export function TripExpenseForm({ trip, expense, defaultSourceId, onSaved, onCan
     };
     setBusy(true); setError("");
     const url = expense ? `/api/v1/trips/${trip.tripId}/expenses/${expense.expenseId}` : `/api/v1/trips/${trip.tripId}/expenses`;
-    const headers: Record<string, string> = { "content-type": "application/json" };
-    if (expense) headers["if-match"] = `"${expense.version}"`;
-    else headers["idempotency-key"] = key.keyFor(JSON.stringify(body));
-    const response = await fetch(url, { method: expense ? "PUT" : "POST", headers, body: JSON.stringify(body) }).catch(() => null);
+    const result = await api<Trip>(url, expense ? { method: "PUT", version: expense.version, body } : { method: "POST", idempotencyKey: key.keyFor(JSON.stringify(body)), body });
     setBusy(false);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "儲存失敗，請稍後再試"); return; }
+    if (!result.ok) { setError(failureText(result, "儲存失敗，請稍後再試", CONNECTION_LOST_MESSAGE)); return; }
     key.clear();
-    onSaved(result as Trip);
+    onSaved(result.data!);
   }
 
   async function remove() {
     if (!expense) return;
     setBusy(true); setError("");
-    const response = await fetch(`/api/v1/trips/${trip.tripId}/expenses/${expense.expenseId}`, { method: "DELETE", headers: { "if-match": `"${expense.version}"` } }).catch(() => null);
+    const result = await api<Trip>(`/api/v1/trips/${trip.tripId}/expenses/${expense.expenseId}`, { method: "DELETE", version: expense.version });
     setBusy(false);
-    const result = await response?.json().catch(() => null);
-    if (!response?.ok) { setError(result?.error?.message ?? "刪除失敗，請稍後再試"); return; }
-    onSaved(result as Trip);
+    if (!result.ok) { setError(result.message ?? "刪除失敗，請稍後再試"); return; }
+    onSaved(result.data!);
   }
 
   const parties = [{ value: "owner", label: trip.owner.name }, { value: "companion", label: trip.companion.name }];
@@ -207,16 +202,15 @@ export function TripExchangeForm({ trip, exchange, onSaved, onCancel }: {
     if (method !== "DELETE" && (!/^\d+$/.test(digits(twd)) || !/^\d+(\.\d{1,2})?$/.test(digits(amount)))) { setError("請填寫付出的台幣與換到的外幣"); return; }
     setBusy(true); setError("");
     const url = exchange ? `/api/v1/trips/${trip.tripId}/exchanges/${exchange.exchangeId}` : `/api/v1/trips/${trip.tripId}/exchanges`;
-    const headers: Record<string, string> = { "content-type": "application/json" };
-    if (exchange) headers["if-match"] = `"${exchange.version}"`;
-    else headers["idempotency-key"] = key.keyFor(JSON.stringify(body));
-    const response = await fetch(url, { method, headers, body: method === "DELETE" ? undefined : JSON.stringify(body) }).catch(() => null);
+    const result = await api<Trip>(url, {
+      method,
+      ...(exchange ? { version: exchange.version } : { idempotencyKey: key.keyFor(JSON.stringify(body)) }),
+      body: method === "DELETE" ? undefined : body,
+    });
     setBusy(false);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "儲存失敗，請稍後再試"); return; }
+    if (!result.ok) { setError(failureText(result, "儲存失敗，請稍後再試", CONNECTION_LOST_MESSAGE)); return; }
     key.clear();
-    onSaved(result as Trip);
+    onSaved(result.data!);
   }
 
   return <form className="form-stack" aria-label="換匯表單" noValidate onSubmit={(event) => { event.preventDefault(); void send(exchange ? "PUT" : "POST"); }}>

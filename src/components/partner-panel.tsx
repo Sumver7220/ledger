@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, TextInput } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { CopyRow } from "./invite-panel";
 
 type PartnerStatus = Schemas["PartnerStatus"];
@@ -23,28 +24,24 @@ export function PartnerPanel() {
   const [confirmUnpair, setConfirmUnpair] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/partner", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as PartnerStatus | null : null;
-    setLoadFailed(!result);
-    if (result) setStatus(result);
+    const result = await api<PartnerStatus>("/api/v1/partner");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setStatus(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
-  async function send(method: "POST" | "DELETE", path: string, body?: unknown, fallback = "目前無法完成，請稍後再試。") {
+  async function send(method: "POST" | "DELETE", path: string, body?: object, fallback = "目前無法完成，請稍後再試。") {
     setBusy(true);
     setError("");
-    const response = await fetch(path, {
-      method,
-      ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
-    }).catch(() => null);
-    const result = response ? await response.json().catch(() => null) : null;
+    const result = await api<PartnerStatus>(path, { method, body });
     setBusy(false);
-    if (!response?.ok) {
-      setError(result?.error?.message ?? fallback);
+    if (!result.ok) {
+      setError(result.message ?? fallback);
       return false;
     }
-    setStatus(result as PartnerStatus);
+    setStatus(result.data);
     // 導覽的「查看對方的帳本」由版面決定，配對狀態改變後重新取得。
     router.refresh();
     return true;

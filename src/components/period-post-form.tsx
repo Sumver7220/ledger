@@ -9,6 +9,7 @@ import { numberFieldProps, ruleValidator, ruleValue } from "@/components/form-nu
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
 import { money } from "@/lib/format";
+import { api, failureText } from "@/lib/api";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
 
 type Period = Pick<Schemas["PlanPeriodItem"], "planId" | "planName" | "planKind" | "sequence" | "dueDate" | "plannedAmount">;
@@ -35,16 +36,10 @@ export function PeriodPostForm<Result>({ period, onCancel, onPosted }: {
     const endpoint = `/api/v1/plans/${period.planId}/periods/${period.sequence}/post`;
     const payload = JSON.stringify({ actualAmount, transactionDate: values.date });
     // 回應遺失時可能已入帳：內容沒變就沿用同一把鍵，重按會拿到前次結果，不會出現「本期已入帳」（004 FR-005）。
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": postKey.keyFor(endpoint + payload) },
-      body: payload,
-    }).catch(() => null);
-    if (!response) { setError(CONNECTION_LOST_MESSAGE); return; }
-    const result = await response.json().catch(() => null) as (Result & { error?: { message?: string } }) | null;
-    if (!response.ok) { setError(result?.error?.message ?? "入帳失敗，請重試"); return; }
+    const result = await api<Result>(endpoint, { method: "POST", idempotencyKey: postKey.keyFor(endpoint + payload), body: payload });
+    if (!result.ok) { setError(failureText(result, "入帳失敗，請重試", CONNECTION_LOST_MESSAGE)); return; }
     postKey.clear();
-    onPosted(`已記下「${period.planName}」${money(actualAmount)}`, result as Result);
+    onPosted(`已記下「${period.planName}」${money(actualAmount)}`, result.data!);
   }
 
   return <form className="action-row-form" noValidate onSubmit={form.onSubmit(confirm, () => form.getInputNode("amount")?.focus())} aria-label={`記下${period.planName}本次`}>

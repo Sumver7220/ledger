@@ -10,6 +10,7 @@ import { MonthPickerInput } from "@mantine/dates";
 import { useMediaQuery } from "@mantine/hooks";
 import { CalendarDays, ChevronDown, Plus } from "lucide-react";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { money, plusMoney, signedMoney, taipeiToday } from "@/lib/format";
 import { formatLedgerMonth } from "@/lib/ledger-month";
 import { paymentMethodLabel } from "@/lib/payment-methods";
@@ -188,13 +189,10 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
     let cancelled = false;
     const params = range ? new URLSearchParams({ fromMonth: range.from, toMonth: range.to }) : null;
     async function load() {
-      const response = await fetch(`/api/v1/analysis${params ? `?${params}` : ""}`, { cache: "no-store" }).catch(() => null);
+      const result = await api<Analysis>(`/api/v1/analysis${params ? `?${params}` : ""}`);
       if (cancelled) return;
-      if (response?.status === 422) { setData(null); setFailure({ key: rangeKey, type: "range" }); return; }
-      const result = response?.ok ? await response.json().catch(() => null) as Analysis | null : null;
-      if (cancelled) return;
-      if (!result) { setData(null); setFailure({ key: rangeKey, type: "load" }); return; }
-      setData(result);
+      if (!result.ok || !result.data) { setData(null); setFailure({ key: rangeKey, type: result.status === 422 ? "range" : "load" }); return; }
+      setData(result.data);
       setFailure(null);
     }
     void load();

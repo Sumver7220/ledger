@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Skeleton, Stack } from "@mantine/core";
 import { LedgerEmpty } from "@/components/ledger-empty";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { RecordRow, recordKey } from "@/components/record-row";
 import { RecordsPager } from "@/components/records-pager";
 
@@ -35,26 +36,20 @@ export function RecordsDayList({ filterKey, selected, onAddEntry, onLoaded }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    let timedOut = false;
-    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15_000);
     void Promise.resolve().then(async () => {
       if (controller.signal.aborted) return;
       setBusy(true); setError("");
-      try {
-        const response = await fetch(`/api/v1/records?${key}`, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const result = await response.json() as Schemas["RecordsPage"];
-        if (controller.signal.aborted) return;
-        setData(result); setDataKey(key); loadedRef.current?.(result.count);
-        if (shouldScroll.current) { ref.current?.scrollIntoView({ block: "start" }); shouldScroll.current = false; }
-      } catch {
-        if (!controller.signal.aborted || timedOut) setError(timedOut ? "讀取當天紀錄逾時，請重試。" : "目前無法載入當天紀錄，請重試。");
-      } finally {
-        if (!controller.signal.aborted || timedOut) setBusy(false);
-        window.clearTimeout(timer);
+      const result = await api<Schemas["RecordsPage"]>(`/api/v1/records?${key}`, { signal: controller.signal, timeoutMs: 15_000 });
+      if (controller.signal.aborted) return;
+      setBusy(false);
+      if (!result.ok || !result.data) {
+        setError(!result.ok && result.timedOut ? "讀取當天紀錄逾時，請重試。" : "目前無法載入當天紀錄，請重試。");
+        return;
       }
+      setData(result.data); setDataKey(key); loadedRef.current?.(result.data.count);
+      if (shouldScroll.current) { ref.current?.scrollIntoView({ block: "start" }); shouldScroll.current = false; }
     });
-    return () => { controller.abort(); window.clearTimeout(timer); };
+    return () => controller.abort();
   }, [key, retry]);
 
   const navigate = (next: number) => { shouldScroll.current = true; setPage(next); };

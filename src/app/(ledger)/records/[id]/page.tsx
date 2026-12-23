@@ -13,6 +13,7 @@ import { ChevronLeft, Trash2 } from "lucide-react";
 import { AmountInput } from "@/components/amount-input";
 import { DatePickerInput } from "@mantine/dates";
 import type { Schemas } from "@/contracts";
+import { api, failureText } from "@/lib/api";
 import { paymentMethods } from "@/lib/payment-methods";
 import { money, shortDate, taipeiToday } from "@/lib/format";
 import { CONNECTION_LOST_MESSAGE, useIdempotencyKey } from "@/lib/idempotency-key";
@@ -31,6 +32,7 @@ type Transaction = Schemas["Transaction"];
 type Refund = Transaction["refunds"][number];
 type Draft = DetailsDraft;
 
+const REQUEST_TIMEOUT = 15_000;
 const SAVE_CONNECTION_ERROR = "連線失敗，無法確認是否已儲存。修改內容已保留，可以重試；若資料已更新，請重新載入確認。";
 const SAVE_RESPONSE_ERROR = "無法確認儲存結果。修改內容已保留，請重新載入確認後再操作。";
 const DELETE_CONNECTION_ERROR = "連線失敗，這筆還沒刪除。請檢查連線後再試一次。";
@@ -287,50 +289,48 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     setError("");
     setNotice("");
     if (current.kind === "paid_by_other") return;
-    void fetch("/api/v1/settings", { cache: "no-store" })
-      .then(async (response) => { if (response.ok) setSettings(await response.json() as Schemas["Settings"]); });
+    void api<Schemas["Settings"]>("/api/v1/settings").then((result) => { if (result.ok) setSettings(result.data); });
   }
 
   useEffect(() => {
     let active = true;
-    void fetch(`/api/v1/transactions/${id}`, { cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(result?.error?.message ?? "讀取交易明細失敗");
-        if (!isTransactionResult(result)) throw new Error("讀取交易明細失敗，請重新載入。");
-        if (active) {
-          const loaded = result as Transaction;
-          applyTransaction(loaded);
-          setDraft(null);
-          setEditingShares(false);
-          setError("");
-          setErrorStatus(null);
-          setNotice("");
-          let stored: StoredTransactionDraft | null = null;
-          try { stored = readTransactionDraft(window.sessionStorage.getItem(transactionDraftKey(userId, loaded.transactionId)), loaded); } catch { /* 裝置可能禁止暫存。 */ }
-          const requestedEdit = new URLSearchParams(window.location.search).get("edit") === "1";
-          // 只拿掉 edit，返回目標 from 要留著。
-          if (requestedEdit) {
-            const query = new URLSearchParams(window.location.search);
-            query.delete("edit");
-            window.history.replaceState(null, "", `${window.location.pathname}${query.size ? `?${query}` : ""}`);
-          }
-          const restore = !readOnly && stored && (stored.editor === "details" ? hasUnsavedDetails(loaded, stored.value) : sharesChanged(loaded, stored.value.selfShare, stored.value.amounts));
-          if (stored && restore) {
-            if (stored.editor === "details") setDraft(stored.value);
-            else { sharesVersion.current = stored.value.baseVersion; setSelfShare(stored.value.selfShare); setShareAmounts(stored.value.amounts); setEditingShares(true); }
-            setNotice("已恢復這個分頁中尚未儲存的修改，確認後可繼續儲存或取消。");
-            if (stored.value.baseVersion !== loaded.version) { setError("這筆資料已更新。草稿仍保留原版本，請先核對；重新載入會放棄這份草稿。"); setErrorStatus(409); }
-          } else if (requestedEdit && !readOnly) {
-            if (loaded.kind === "expense" || loaded.kind === "income") startEditing(loaded);
-          }
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "讀取交易明細失敗");
-      });
+    void api(`/api/v1/transactions/${id}`).then((result) => {
+      if (!active) return;
+      if (!result.ok) { setError(result.message ?? "讀取交易明細失敗"); return; }
+      const loaded = result.data;
+      if (!isTransactionResult(loaded)) { setError("讀取交易明細失敗，請重新載入。"); return; }
+      applyTransaction(loaded);
+      setDraft(null);
+      setEditingShares(false);
+      setError("");
+      setErrorStatus(null);
+      setNotice("");
+      let stored: StoredTransactionDraft | null = null;
+      try { stored = readTransactionDraft(window.sessionStorage.getItem(transactionDraftKey(userId, loaded.transactionId)), loaded); } catch { /* 裝置可能禁止暫存。 */ }
+      const requestedEdit = new URLSearchParams(window.location.search).get("edit") === "1";
+      // 只拿掉 edit，返回目標 from 要留著。
+      if (requestedEdit) {
+        const query = new URLSearchParams(window.location.search);
+        query.delete("edit");
+        window.history.replaceState(null, "", `${window.location.pathname}${query.size ? `?${query}` : ""}`);
+      }
+      const restore = !readOnly && stored && (stored.editor === "details" ? hasUnsavedDetails(loaded, stored.value) : sharesChanged(loaded, stored.value.selfShare, stored.value.amounts));
+      if (stored && restore) {
+        if (stored.editor === "details") setDraft(stored.value);
+        else { sharesVersion.current = stored.value.baseVersion; setSelfShare(stored.value.selfShare); setShareAmounts(stored.value.amounts); setEditingShares(true); }
+        setNotice("已恢復這個分頁中尚未儲存的修改，確認後可繼續儲存或取消。");
+        if (stored.value.baseVersion !== loaded.version) { setError("這筆資料已更新。草稿仍保留原版本，請先核對；重新載入會放棄這份草稿。"); setErrorStatus(409); }
+      } else if (requestedEdit && !readOnly) {
+        if (loaded.kind === "expense" || loaded.kind === "income") startEditing(loaded);
+      }
+    });
     return () => { active = false; };
   }, [id, userId, readOnly]);
+
+  function showError(message: string, status: number) {
+    setError(message);
+    setErrorStatus(status);
+  }
 
   // 數字已由分攤表單驗證（F01）。
   async function saveShares(validSelfShare: number, validShares: number[]) {
@@ -340,69 +340,39 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     setErrorStatus(null);
     setRefundError("");
     setNotice("");
-    try {
-      const response = await fetch(`/api/v1/split-payments/${transaction.transactionId}`, {
-        method: "PUT",
-        signal: AbortSignal.timeout(15_000),
-        headers: { "content-type": "application/json", "if-match": String(sharesVersion.current ?? transaction.version) },
-        body: JSON.stringify({
-          paymentTotal: transaction.paymentTotal,
-          selfShare: validSelfShare,
-          shares: transaction.shares.map((share, index) => ({ debtId: share.debtId, amount: validShares[index] })),
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "儲存失敗，請稍後重試");
-        setErrorStatus(response.status);
-        return;
-      }
-      if (!isTransactionResult(result)) {
-        setError(SAVE_RESPONSE_ERROR);
-        setErrorStatus(0);
-        return;
-      }
-      applyTransaction(result);
-      forgetDraft(result.transactionId);
-      setEditingShares(false);
-      setNotice("已儲存");
-    } catch {
-      setError(SAVE_CONNECTION_ERROR);
-      setErrorStatus(0);
-    } finally {
-      setBusy(false);
-    }
+    const result = await api(`/api/v1/split-payments/${transaction.transactionId}`, {
+      method: "PUT",
+      timeoutMs: REQUEST_TIMEOUT,
+      version: sharesVersion.current ?? transaction.version,
+      body: {
+        paymentTotal: transaction.paymentTotal,
+        selfShare: validSelfShare,
+        shares: transaction.shares.map((share, index) => ({ debtId: share.debtId, amount: validShares[index] })),
+      },
+    });
+    setBusy(false);
+    if (!result.ok) { showError(failureText(result, "儲存失敗，請稍後重試", SAVE_CONNECTION_ERROR), result.status); return; }
+    if (!isTransactionResult(result.data)) { showError(SAVE_RESPONSE_ERROR, 0); return; }
+    applyTransaction(result.data);
+    forgetDraft(result.data.transactionId);
+    setEditingShares(false);
+    setNotice("已儲存");
   }
 
   async function reloadTransaction() {
     if (!transaction || busy) return;
     setBusy(true);
-    try {
-      const response = await fetch(`/api/v1/transactions/${transaction.transactionId}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "重新載入失敗");
-        setErrorStatus(response.status);
-        return;
-      }
-      if (!isTransactionResult(result)) {
-        setError("目前無法讀取儲存結果，修改內容已保留，請再試一次。");
-        setErrorStatus(0);
-        return;
-      }
-      applyTransaction(result);
-      forgetDraft(result.transactionId);
-      setDraft(null);
-      setEditingShares(false);
-      setError("");
-      setErrorStatus(null);
-      setNotice("");
-    } catch {
-      setError("重新載入失敗，修改內容已保留。請檢查連線後再試一次。");
-      setErrorStatus(0);
-    } finally {
-      setBusy(false);
-    }
+    const result = await api(`/api/v1/transactions/${transaction.transactionId}`, { timeoutMs: REQUEST_TIMEOUT });
+    setBusy(false);
+    if (!result.ok) { showError(failureText(result, "重新載入失敗", "重新載入失敗，修改內容已保留。請檢查連線後再試一次。"), result.status); return; }
+    if (!isTransactionResult(result.data)) { showError("目前無法讀取儲存結果，修改內容已保留，請再試一次。", 0); return; }
+    applyTransaction(result.data);
+    forgetDraft(result.data.transactionId);
+    setDraft(null);
+    setEditingShares(false);
+    setError("");
+    setErrorStatus(null);
+    setNotice("");
   }
 
   // 項目與金額已由明細表單驗證。
@@ -418,82 +388,38 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     setError("");
     setErrorStatus(null);
     setNotice("");
-    try {
-      const response = await fetch(`/api/v1/transactions/${transaction.transactionId}`, {
-        method: "PATCH",
-        signal: AbortSignal.timeout(15_000),
-        headers: { "content-type": "application/json", "if-match": String(draft.baseVersion) },
-        body: JSON.stringify(changes),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error?.message ?? "儲存失敗");
-        setErrorStatus(response.status);
-        return;
-      }
-      if (!isTransactionResult(result)) {
-        setError(SAVE_RESPONSE_ERROR);
-        setErrorStatus(0);
-        return;
-      }
-      applyTransaction(result);
-      forgetDraft(result.transactionId);
-      setDraft(null);
-      setNotice("已儲存");
-    } catch {
-      setError(SAVE_CONNECTION_ERROR);
-      setErrorStatus(0);
-    } finally {
-      setBusy(false);
-    }
+    const result = await api(`/api/v1/transactions/${transaction.transactionId}`, { method: "PATCH", timeoutMs: REQUEST_TIMEOUT, version: draft.baseVersion, body: changes });
+    setBusy(false);
+    if (!result.ok) { showError(failureText(result, "儲存失敗", SAVE_CONNECTION_ERROR), result.status); return; }
+    if (!isTransactionResult(result.data)) { showError(SAVE_RESPONSE_ERROR, 0); return; }
+    applyTransaction(result.data);
+    forgetDraft(result.data.transactionId);
+    setDraft(null);
+    setNotice("已儲存");
   }
 
   async function openDeleteConfirmation() {
     if (!transaction || busy) return;
     setDeleteError("");
     setBusy(true);
-    try {
-      const response = await fetch("/api/v1/change-impact", {
-        method: "POST",
-        signal: AbortSignal.timeout(15_000),
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ targetType: "transaction", targetId: transaction.transactionId, action: "delete" }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setDeleteError(result?.error?.message ?? "無法載入刪除影響，請稍後再試。");
-        return;
-      }
-      setDeleteImpact(result as DeleteImpact);
-    } catch {
-      // 斷線時不能毫無反應：留在明細頁並說明還沒刪除。
-      setDeleteError(DELETE_CONNECTION_ERROR);
-    } finally {
-      setBusy(false);
-    }
+    const result = await api<DeleteImpact>("/api/v1/change-impact", {
+      method: "POST",
+      timeoutMs: REQUEST_TIMEOUT,
+      body: { targetType: "transaction", targetId: transaction.transactionId, action: "delete" },
+    });
+    setBusy(false);
+    // 斷線時不能毫無反應：留在明細頁並說明還沒刪除。
+    if (!result.ok) { setDeleteError(failureText(result, "無法載入刪除影響，請稍後再試。", DELETE_CONNECTION_ERROR)); return; }
+    setDeleteImpact(result.data);
   }
 
   async function confirmDelete() {
     if (!transaction || deleteImpact?.blocked || busy) return;
     setDeleteError("");
     setBusy(true);
-    try {
-      const response = await fetch(`/api/v1/transactions/${transaction.transactionId}`, {
-        method: "DELETE",
-        signal: AbortSignal.timeout(15_000),
-        headers: { "if-match": String(transaction.version) },
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        setDeleteError(result?.error?.message ?? "刪除失敗，請稍後再試。");
-        return;
-      }
-    } catch {
-      setDeleteError(DELETE_CONNECTION_ERROR);
-      return;
-    } finally {
-      setBusy(false);
-    }
+    const result = await api(`/api/v1/transactions/${transaction.transactionId}`, { method: "DELETE", timeoutMs: REQUEST_TIMEOUT, version: transaction.version });
+    setBusy(false);
+    if (!result.ok) { setDeleteError(failureText(result, "刪除失敗，請稍後再試。", DELETE_CONNECTION_ERROR)); return; }
     forgetDraft();
     setDeleteImpact(null);
     window.dispatchEvent(new CustomEvent("ledger:notice", { detail: { message: `已刪除「${transaction.title}」${transaction.kind === "income" ? "+" : "−"}${money(transaction.amount)}` } }));
@@ -529,25 +455,19 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
         ? transaction.shares.flatMap((share, index) => validAllocations[index]! > 0 ? [{ debtId: share.debtId, amount: validAllocations[index]! }] : [])
         : [],
     });
-    const response = await fetch(endpoint, {
+    const result = await api<{ transaction: Transaction }>(endpoint, {
       method: editing ? "PATCH" : "POST",
-      headers: { "content-type": "application/json", ...(editing ? { "if-match": String(transaction.version) } : { "idempotency-key": refundKey.keyFor(endpoint + payload) }) },
+      ...(editing ? { version: transaction.version } : { idempotencyKey: refundKey.keyFor(endpoint + payload) }),
       body: payload,
-    }).catch(() => null);
-    if (!response) {
+    });
+    if (!result.ok) {
       setBusy(false);
-      setRefundError(CONNECTION_LOST_MESSAGE);
-      return;
-    }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) {
-      setBusy(false);
-      setRefundError(result?.error?.message ?? "儲存退款失敗");
+      setRefundError(failureText(result, "儲存退款失敗", CONNECTION_LOST_MESSAGE));
       return;
     }
     if (!editing) refundKey.clear();
     // 退款會改變交易版本，用回應裡的最新交易，之後的修改才不會版本衝突。
-    applyTransaction(result.transaction as Transaction);
+    applyTransaction(result.data!.transaction);
     setBusy(false);
     setEditingRefund(false);
     setRefundTarget(null);
@@ -560,17 +480,10 @@ export default function Page({ params, searchParams }: { params: Promise<{ id: s
     setBusy(true);
     setRefundError("");
     setRefundNotice("");
-    const response = await fetch(`/api/v1/transactions/${transaction.transactionId}/refunds/${refundId}`, {
-      method: "DELETE",
-      headers: { "if-match": String(transaction.version) },
-    }).catch(() => null);
-    const result = response && await response.json().catch(() => null);
+    const result = await api<Transaction>(`/api/v1/transactions/${transaction.transactionId}/refunds/${refundId}`, { method: "DELETE", version: transaction.version });
     setBusy(false);
-    if (!response?.ok) {
-      setRefundError(response ? result?.error?.message ?? "刪除退款失敗" : CONNECTION_LOST_MESSAGE);
-      return;
-    }
-    applyTransaction(result as Transaction);
+    if (!result.ok) { setRefundError(failureText(result, "刪除退款失敗", CONNECTION_LOST_MESSAGE)); return; }
+    applyTransaction(result.data!);
     setDeletingRefundId(null);
     setRefundNotice("退款已刪除");
   }

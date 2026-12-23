@@ -2,7 +2,6 @@
 
 import { useReadOnly } from "@/components/partner-view";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useLedgerForm } from "@/lib/use-ledger-form";
 import { Button } from "@mantine/core";
 import { LedgerEmpty } from "@/components/ledger-empty";
@@ -12,6 +11,7 @@ import { numberFieldProps, ruleValidator } from "@/components/form-number-field"
 import { MonthSwitcher } from "@/components/month-switcher";
 import { money, signedMoney, taipeiToday } from "@/lib/format";
 import type { Schemas } from "@/contracts";
+import { api, failureText } from "@/lib/api";
 import { CategoryTile } from "@/components/category-tile";
 import { InfoTip } from "@/components/info-tip";
 
@@ -125,14 +125,12 @@ function BudgetEditForm({ month, current, categories, onCancel, onStart, onError
       return amount === null ? [] : [{ categoryId: category.categoryId, amount }];
     });
     onStart();
-    const response = await fetch(`/api/v1/budgets/${month}`, {
-      method: "PUT", headers: { "content-type": "application/json", "if-match": `"${current.version ?? 0}"` },
-      body: JSON.stringify({ totalBudget: readOptional(values.totalBudget), categoryBudgets, expectedIncome: readOptional(values.expectedIncome) }),
-    }).catch(() => null);
-    if (!response) { onError("連線失敗，預算可能還沒存。內容都還在，可以再按一次儲存。"); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { onError(result?.error?.message ?? "儲存預算失敗"); return; }
-    onSaved(result);
+    const result = await api<BudgetStatus>(`/api/v1/budgets/${month}`, {
+      method: "PUT", version: current.version ?? 0,
+      body: { totalBudget: readOptional(values.totalBudget), categoryBudgets, expectedIncome: readOptional(values.expectedIncome) },
+    });
+    if (!result.ok) { onError(failureText(result, "儲存預算失敗", "連線失敗，預算可能還沒存。內容都還在，可以再按一次儲存。")); return; }
+    onSaved(result.data!);
   }
 
   // 空白合法，所以不顯示必填星號。
@@ -150,7 +148,6 @@ function BudgetEditForm({ month, current, categories, onCancel, onStart, onError
 }
 
 export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
-  const router = useRouter();
   const [month, setMonth] = useState(initialMonth);
   const [status, setStatus] = useState<BudgetStatus | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -170,25 +167,18 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
   const load = useCallback(async () => {
     const loadId = ++latestLoad.current;
     setError("");
-    try {
-      const [budgetResponse, settingsResponse] = await Promise.all([
-        fetch(`/api/v1/budgets/${month}`, { cache: "no-store" }),
-        fetch("/api/v1/settings", { cache: "no-store" }),
-      ]);
-      if (loadId !== latestLoad.current) return;
-      if (budgetResponse.status === 401) { router.replace("/sign-in?expired=1"); return; }
-      const result = await budgetResponse.json();
-      if (!budgetResponse.ok) { setError(result.error?.message ?? "目前無法載入預算。"); return; }
-      setStatus(result);
-      if (settingsResponse.ok) {
-        const settings = await settingsResponse.json();
-        // 預算只設在大類，子類別的支出會併入大類。
-        setCategories(settings.categories.filter((item: Category) => item.kind === "expense" && !item.archived && !item.parentCategoryId));
-      }
-    } catch {
-      if (loadId === latestLoad.current) setError("目前無法載入預算。");
-    }
-  }, [month, router]);
+    const [budget, settings] = await Promise.all([
+      api<BudgetStatus>(`/api/v1/budgets/${month}`),
+      api<Schemas["Settings"]>("/api/v1/settings"),
+    ]);
+    // 登入過期由版面導回登入頁，不必再顯示載入失敗。
+    if (loadId !== latestLoad.current || budget.status === 401) return;
+    if (!budget.ok) { setError(budget.message ?? "目前無法載入預算。"); return; }
+    if (!budget.data || settings.status === 0) { setError("目前無法載入預算。"); return; }
+    setStatus(budget.data);
+    // 預算只設在大類，子類別的支出會併入大類。
+    if (settings.ok && settings.data) setCategories(settings.data.categories.filter((item) => item.kind === "expense" && !item.archived && !item.parentCategoryId));
+  }, [month]);
   useEffect(() => {
     void Promise.resolve().then(load);
     window.addEventListener("ledger:updated", load);
@@ -202,12 +192,10 @@ export function BudgetWorkspace({ initialMonth }: { initialMonth: string }) {
 
   async function copyPrevious() {
     setBusy(true); setError(""); setNotice("");
-    const response = await fetch(`/api/v1/budgets/${month}/copy-previous`, { method: "POST" }).catch(() => null);
+    const result = await api<BudgetStatus>(`/api/v1/budgets/${month}/copy-previous`, { method: "POST" });
     setBusy(false);
-    if (!response) { setError("連線失敗，無法確認是否已複製。請重新載入確認。"); return; }
-    const result = await response.json().catch(() => null);
-    if (!response.ok) { setError(result?.error?.message ?? "複製上月預算失敗"); return; }
-    setStatus(result); setNotice("已複製上月預算，可再依本月調整。");
+    if (!result.ok) { setError(failureText(result, "複製上月預算失敗", "連線失敗，無法確認是否已複製。請重新載入確認。")); return; }
+    setStatus(result.data); setNotice("已複製上月預算，可再依本月調整。");
   }
 
   // 切換月份時舊資料還留在 state，只有月份相符才能顯示，否則會把別月的數字掛在新月份底下。

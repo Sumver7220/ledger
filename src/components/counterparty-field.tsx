@@ -3,6 +3,7 @@
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
 import { Autocomplete } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { counterpartyLabel } from "@/lib/debt-labels";
 import { emptyCounterparty, matchCounterparty, type CounterpartyValue } from "@/lib/counterparty-choice";
 
@@ -15,10 +16,9 @@ export function useCounterparties() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    void fetch("/api/v1/counterparties", { cache: "no-store" }).catch(() => null).then(async (response) => {
-      const result = response?.ok ? await response.json() as Schemas["CounterpartyList"] : null;
+    void api<Schemas["CounterpartyList"]>("/api/v1/counterparties").then((result) => {
       if (!active) return;
-      if (result) setItems(result.items);
+      if (result.ok && result.data) setItems(result.data.items);
       else setFailed(true);
     });
     return () => { active = false; };

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { copyText, selectContents } from "@/lib/copy-text";
 
 type Setup = Schemas["ShortcutSetup"];
@@ -19,9 +20,7 @@ const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Ma
  * 再等伺服器回應；瀏覽器不支援或拒絕時回傳 copied = false，讓使用者自己按「複製」。
  */
 async function createAndCopy(): Promise<{ created: Created | null; copied: boolean }> {
-  const request = fetch("/api/v1/shortcut-tokens", { method: "POST" })
-    .then(async (response) => response.ok ? await response.json() as Created : null)
-    .catch(() => null);
+  const request = api<Created>("/api/v1/shortcut-tokens", { method: "POST" }).then((result) => result.ok ? result.data : null);
   let copy: Promise<boolean> = Promise.resolve(false);
   try {
     if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
@@ -51,10 +50,10 @@ export function ShortcutPanel() {
   const [onIPhone, setOnIPhone] = useState(true);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/shortcut-tokens", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Setup | null : null;
-    setLoadFailed(!result);
-    if (result) setSetup(result);
+    const result = await api<Setup>("/api/v1/shortcut-tokens");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setSetup(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(() => { setOnIPhone(isAppleMobile()); return load(); }); }, [load]);
@@ -89,8 +88,8 @@ export function ShortcutPanel() {
   async function revoke(tokenId: string) {
     setBusy(true);
     setError("");
-    const response = await fetch(`/api/v1/shortcut-tokens/${tokenId}`, { method: "DELETE" }).catch(() => null);
-    if (response?.ok) await load();
+    const result = await api(`/api/v1/shortcut-tokens/${tokenId}`, { method: "DELETE" });
+    if (result.ok) await load();
     else setError("目前無法撤銷，請稍後再試。");
     setBusy(false);
     setRevoking(null);

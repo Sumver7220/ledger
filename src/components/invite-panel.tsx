@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal } from "@mantine/core";
 import type { Schemas } from "@/contracts";
+import { api } from "@/lib/api";
 import { copyText, selectContents } from "@/lib/copy-text";
 
 type Invite = Schemas["Invite"];
@@ -43,10 +44,10 @@ export function InvitePanel() {
   const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/v1/invite", { cache: "no-store" }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Invite | null : null;
-    setLoadFailed(!result);
-    if (result) setInvite(result);
+    const result = await api<Invite>("/api/v1/invite");
+    const next = result.ok ? result.data : null;
+    setLoadFailed(!next);
+    if (next) setInvite(next);
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
@@ -54,9 +55,8 @@ export function InvitePanel() {
   async function run(method: "POST" | "DELETE") {
     setBusy(true);
     setError("");
-    const response = await fetch("/api/v1/invite", { method }).catch(() => null);
-    const result = response?.ok ? await response.json().catch(() => null) as Invite | null : null;
-    if (result) setInvite(result);
+    const result = await api<Invite>("/api/v1/invite", { method });
+    if (result.ok && result.data) setInvite(result.data);
     else setError(method === "POST" ? "目前無法產生邀請，請稍後再試。" : "目前無法作廢邀請，請稍後再試。");
     setBusy(false);
     setConfirmRevoke(false);
