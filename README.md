@@ -57,6 +57,10 @@ npm run test:verification -- --grep "calendar"
 
 `--` 會把選項傳進測試命令。只有某些測試失敗時，修正後優先重跑相應情境。
 
+## Commit
+
+訊息依 [git-cz](https://github.com/streamich/git-cz) 格式：`type(scope): emoji 標題`，例如 `feat(transactions): 🎸 補記可選任意日期`。執行 `npm run commit` 逐項填寫；type 與 scope 清單在 `changelog.config.js`，跨模組的改動不填 scope。
+
 ## iPhone 捷徑記帳
 
 設定頁的「iPhone 捷徑」產生設定碼（每支 iPhone 一組、只顯示一次、可撤銷）。捷徑以設定碼呼叫 `/api/v1/shortcut/*`：手動記帳讀選單後記一筆支出；Apple Pay 刷卡的自動化送來金額、商家與卡片後直接記下。設定碼只能記帳與讀選單，不能讀帳本內容。
@@ -72,7 +76,6 @@ npm run test:verification -- --grep "calendar"
 - `tests/fixtures/prototype/index.html`：匯入測試用唯讀原型；僅由測試瀏覽器在獨立 origin 提供。
 - `prisma/`：資料模型與遷移。
 - `src/styles/ledger-theme.ts`、`tokens.css`、`interface.css`：共用色票與介面規則。
-- `docs/ux-audit-2026-11-08/`：操作盤點、分輪修正與畫面證據。
 
 規格與原型來源及本專案的調整記於 [來源說明](specs/SOURCES.md)。
 

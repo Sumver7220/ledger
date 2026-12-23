@@ -1,0 +1,38 @@
+// git-cz 設定：npm run commit。格式與 emoji 沿用 git-cz 預設，標題用中文。
+module.exports = {
+  format: "{type}{scope}: {emoji}{subject}",
+  list: ["feat", "fix", "refactor", "perf", "style", "test", "docs", "chore", "ci"],
+  maxMessageLength: 72,
+  minMessageLength: 3,
+  questions: ["type", "scope", "subject", "body", "breaking", "issues"],
+  // 對應規格的模組；跨模組的改動不填 scope
+  scopes: [
+    "",
+    "transactions",
+    "refunds",
+    "balances",
+    "plans",
+    "statements",
+    "budgets",
+    "overview",
+    "partner",
+    "trips",
+    "shortcut",
+    "settings",
+    "backup",
+    "layout",
+    "auth",
+    "spec",
+  ],
+  types: {
+    feat: { description: "新功能", emoji: "🎸", value: "feat" },
+    fix: { description: "修正錯誤", emoji: "🐛", value: "fix" },
+    refactor: { description: "重構，不改行為", emoji: "💡", value: "refactor" },
+    perf: { description: "改善效能", emoji: "⚡️", value: "perf" },
+    style: { description: "排版、格式，不影響邏輯", emoji: "💄", value: "style" },
+    test: { description: "新增或調整測試", emoji: "💍", value: "test" },
+    docs: { description: "只改文件或規格", emoji: "✏️", value: "docs" },
+    chore: { description: "建置、工具與雜項", emoji: "🤖", value: "chore" },
+    ci: { description: "CI 設定", emoji: "🎡", value: "ci" },
+  },
+};
