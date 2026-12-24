@@ -4,10 +4,12 @@ const monthNames = ["一月", "二月", "三月", "四月", "五月", "六月", 
 
 export async function selectMantineDate(page: Page, picker: Page | Locator, label: string, value: string) {
   const trigger = picker.getByRole("button", { name: label, exact: true });
-  const initialValue = await trigger.innerText();
+  // 記帳表單的日期寫成「今天」「11 月 3 日」，看不出年月時改讀送出用的隱藏欄位。
+  const hidden = picker.locator('input[name="transactionDate"]');
+  const initialDate = (await trigger.innerText()).match(/(\d{4})年(\d{1,2})月/)
+    ?? (await hidden.count() === 1 ? (await hidden.inputValue()).match(/(\d{4})-(\d{2})/) : null);
   await trigger.click();
   const target = new Date(`${value}T00:00:00`);
-  const initialDate = initialValue.match(/(\d{4})年(\d{1,2})月/);
   if (initialDate) {
     const delta = (target.getFullYear() - Number(initialDate[1])) * 12 + target.getMonth() + 1 - Number(initialDate[2]);
     const dialog = page.getByRole("dialog").last();
@@ -48,12 +50,6 @@ export async function selectMantineOption(page: Page, control: Locator, optionNa
   await page.getByRole("option", { name: optionName, exact: true }).click();
   await expect(field).toHaveValue(optionName);
   if (await field.getAttribute("aria-expanded") === "true") await field.press("Escape");
-}
-
-// 支出與收入的日期、分類、付款來源收在摘要裡；要操作前先展開。
-export async function expandEntryDetails(form: Locator) {
-  const summary = form.locator(".entry-defaults");
-  if (await summary.count() && await summary.getAttribute("aria-expanded") === "false") await summary.click();
 }
 
 // radio 的實際點擊／觸控目標。Mantine SegmentedControl 的 input 為 0×0、opacity 0，

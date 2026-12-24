@@ -1,0 +1,148 @@
+/* 記支出與收入的表單（2026-12-24）。金額、名稱與付款在一張跟著分類換底色的卡片裡；手機下方是固定的數字鍵盤。
+   所有列的高度都固定，換分類、填欄位都不會推動下面的鍵盤（NV-F21）。 */
+/* Mantine 會把內容區改成 block、高度限制在 90dvh，這裡改回 flex，底部按鈕才能固定。 */
+.entry-sheet.entry-sheet-quick { display: flex; max-height: calc(100dvh - 12px - env(safe-area-inset-top)); padding: 0; overflow: hidden; }
+.entry-sheet-quick .mantine-Input-input { border: 0; }
+.entry-quick { position: relative; --entry-key: clamp(44px, calc((100svh - 476px) / 4), 72px); }
+.entry-quick-head { display: flex; flex: none; align-items: center; gap: 4px; padding: 4px 8px 4px 24px; }
+.entry-quick-tabs { display: flex; gap: 24px; }
+.entry-quick-tabs .mantine-Tabs-tab { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 17px; cursor: pointer; }
+.entry-quick-tabs .mantine-Tabs-tab[data-active] { color: var(--color-ink); font-weight: 600; }
+.entry-quick .entry-transaction-date { margin-inline-start: auto; }
+.entry-quick .entry-transaction-date .mantine-Input-input { min-height: 44px; padding-inline: 28px 24px; color: var(--color-muted-strong); font-size: 15px; font-weight: 500; }
+.entry-quick .entry-transaction-date .mantine-Input-section { width: 24px; color: var(--color-muted-strong); }
+.entry-quick .entry-transaction-date .mantine-Input-input:focus { box-shadow: none; }
+.entry-quick .entry-transaction-date .mantine-Input-input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.entry-close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--color-muted-strong); cursor: pointer; }
+.entry-close:hover { background: var(--color-bg); }
+.entry-quick > .form-error { flex: none; margin: 0; padding: 0 16px 8px; }
+.entry-quick-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+.entry-card { --entry-line: color-mix(in srgb, var(--tile-ink) 24%, transparent); --entry-field-line: color-mix(in srgb, var(--tile-ink) 72%, var(--tile-bg)); position: relative; z-index: 1; display: flex; flex-direction: column; margin: 0 12px; padding: 12px 16px 0; border-radius: 16px; background: var(--tile-bg); transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.entry-card .category-tile { width: 44px; height: 44px; background: var(--tile-ink); color: var(--tile-bg); }
+.entry-card input, .entry-card textarea { color: var(--color-ink); font: inherit; }
+.entry-card ::placeholder { color: var(--tile-ink); font-weight: 400; opacity: 1; }
+.entry-card label, .entry-card .mantine-InputWrapper-label { color: var(--tile-ink); font-size: 13px; font-weight: 400; line-height: 20px; }
+
+/* 金額：畫面上的字由下面兩個元素畫，輸入框疊在上面、文字透明。 */
+.entry-amount { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; height: 64px; font-variant-numeric: tabular-nums; }
+.entry-amount > input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: transparent; caret-color: transparent; font-size: 16px; cursor: text; }
+.entry-amount > input::selection { background: transparent; color: transparent; }
+.entry-amount-expression { display: flex; flex: 1; min-width: 0; overflow: hidden; color: var(--tile-ink); font-size: 16px; line-height: 24px; white-space: nowrap; }
+.entry-amount-expression[data-long] { justify-content: flex-end; }
+.entry-amount-error { flex: 1; min-width: 0; margin: 0; color: var(--color-error); font-size: 14px; line-height: 20px; }
+.entry-amount-total { flex: none; max-width: 100%; overflow: hidden; color: var(--color-ink); font-size: 48px; font-weight: 500; line-height: 64px; letter-spacing: -0.03em; text-overflow: ellipsis; white-space: nowrap; }
+.entry-amount-total[data-size="medium"] { font-size: 36px; }
+.entry-amount-total[data-size="small"] { font-size: 28px; letter-spacing: -0.02em; }
+.entry-amount[data-empty] .entry-amount-total { color: var(--tile-ink); }
+.entry-amount[data-selected]:focus-within .entry-amount-total { background: var(--color-selection); }
+
+.entry-name { display: grid; order: -1; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+.entry-text { display: block; min-width: 0; }
+.entry-text > input { display: block; width: 100%; height: 28px; padding: 0; border: 0; border-bottom: 1px solid var(--entry-field-line); border-radius: 0; outline: 0; background: none; font-size: 17px; font-weight: 600; text-overflow: ellipsis; }
+.entry-text > input:focus { border-bottom: 2px solid var(--tile-ink); }
+
+.entry-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; height: 56px; padding-top: 4px; border-top: 1px solid var(--entry-line); }
+.entry-meta .mantine-InputWrapper-label { display: block; margin: 0; }
+.entry-meta .mantine-Input-input { height: 24px; min-height: 24px; padding: 0 20px 0 0; background: none; color: var(--color-ink); font-weight: 600; line-height: 24px; text-overflow: ellipsis; cursor: pointer; }
+.entry-meta .mantine-Input-section { width: 16px; color: var(--tile-ink); }
+/* 標籤也是可點範圍，整格 44px 以上。 */
+.entry-meta .mantine-Input-input::before { content: none; }
+.entry-select { position: relative; }
+.entry-select .mantine-InputWrapper-label { position: relative; z-index: 1; pointer-events: none; }
+.entry-select .mantine-Input-wrapper { margin-top: -20px; }
+.entry-select .mantine-Input-input { height: 44px; min-height: 44px; padding-top: 20px; }
+.entry-select .mantine-Input-section { top: 20px; height: 24px; }
+.entry-meta .mantine-Input-wrapper .mantine-Input-input:focus { box-shadow: none; }
+.entry-meta .mantine-Input-wrapper:focus-within { border-radius: 4px; outline: 2px solid var(--tile-ink); outline-offset: 2px; }
+.entry-note { min-width: 0; }
+.entry-note > textarea { display: block; width: 100%; height: 24px; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; font-size: 16px; line-height: 24px; resize: none; overflow: hidden; }
+
+.entry-categories { padding: 12px 0 0; }
+.entry-sheet .entry-categories .category-tiles { display: grid; grid-template-rows: 72px minmax(44px, auto); gap: 0; padding: 0; }
+.entry-categories .category-tiles-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.entry-categories .category-tiles-grid { display: flex; gap: 0; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+.entry-categories .category-tiles-option { flex: 0 0 68px; height: 72px; padding: 0; font-size: 13px; line-height: 20px; }
+.entry-categories .category-tile { width: 44px; height: 44px; transition: background-color 150ms, color 150ms; }
+.entry-categories .category-tiles-option[aria-checked="true"] { font-weight: 600; }
+.entry-categories .category-tiles-option[aria-checked="true"] .category-tile { outline: 0; background: var(--tile-ink); color: var(--tile-bg); }
+.entry-categories .category-tiles-option:focus-visible { outline-offset: -2px; }
+.entry-categories .category-tiles-children { flex-wrap: nowrap; align-items: center; gap: 0; padding: 0 12px; border-radius: 0; background: none; overflow-x: auto; scrollbar-width: none; }
+.entry-categories .category-tiles-chip { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--color-muted-strong); font-size: 15px; }
+.entry-categories .category-tiles-chip[aria-checked="true"] { background: var(--color-primary-soft); color: var(--color-ink); font-weight: 600; }
+.entry-categories .category-tiles-chip:focus-visible { outline-offset: -2px; }
+.entry-categories .category-tiles-error { align-self: center; padding-inline: 16px; }
+.entry-categories ::-webkit-scrollbar { display: none; }
+/* 分類還沒到之前先畫出格子的位置（NV-F23）。 */
+.entry-categories[data-loading] .category-tiles-grid { margin-inline: 8px; background: repeating-linear-gradient(90deg, transparent 0 12px, var(--color-bg) 12px 56px, transparent 56px 68px) 0 0 / 100% 44px no-repeat; }
+
+.entry-keypad { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--entry-key); padding: 8px 12px 0; }
+.entry-keypad::before { grid-area: 1 / 4 / 5 / 5; border-radius: 16px; background: var(--color-bg); content: ""; }
+.entry-key { display: grid; place-items: center; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--color-ink); font: inherit; font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.entry-key:active { background: var(--color-primary-soft); }
+.entry-key-operator { color: var(--color-primary-strong); }
+.entry-key-text { color: var(--color-muted-strong); font-size: 15px; }
+.entry-key svg { width: 24px; height: 24px; color: var(--color-muted-strong); }
+/* 明確指定位置：上面的底色方塊佔了第四欄，不能讓按鍵自動繞開。 */
+.entry-key:nth-child(4n + 1) { grid-column: 1; } .entry-key:nth-child(4n + 2) { grid-column: 2; } .entry-key:nth-child(4n + 3) { grid-column: 3; } .entry-key:nth-child(4n) { grid-column: 4; }
+.entry-key:nth-child(-n + 16) { grid-row: 4; } .entry-key:nth-child(-n + 12) { grid-row: 3; } .entry-key:nth-child(-n + 8) { grid-row: 2; } .entry-key:nth-child(-n + 4) { grid-row: 1; }
+
+.entry-quick-actions { position: relative; z-index: 2; display: flex; flex: none; gap: 8px; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: var(--color-paper); }
+.entry-quick-actions .mantine-Button-root { min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+.entry-quick-actions .entry-save-next { flex: 1; padding-inline: 8px; }
+.entry-quick-actions .mantine-Button-root[type="submit"] { flex: 1.5; }
+.entry-notice { position: absolute; z-index: 3; inset: 8px 12px auto; margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--color-ink); color: var(--color-paper); font-weight: 500; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
+
+@media (max-width: 920px) {
+  /* 系統鍵盤開著時，儲存移到鍵盤上方；用 transform 不會推動其他內容（NV-F05）。 */
+  .entry-quick-actions { transform: translateY(calc(var(--keyboard-inset, 0px) * -1)); }
+  .entry-quick[data-keyboard] .entry-quick-actions { padding-bottom: 12px; }
+  /* 備註點進去時往下展開，蓋在分類上面；付款欄位先收起來，才不會看成是付款來源的內容。 */
+  .entry-meta:has(textarea:focus) .entry-select { display: none; }
+  .entry-note > textarea:focus { position: absolute; z-index: 1; inset: calc(100% - 36px) 0 auto; height: 136px; padding: 8px 16px 12px; border-radius: 0 0 16px 16px; background: var(--tile-bg); overflow-y: auto; }
+}
+/* 矮的手機：每一列收緊一點；再不夠高時內容可以捲動，儲存固定看得到（NV-F20）。 */
+@media (max-width: 920px) and (max-height: 640px) {
+  .entry-quick-head { padding-block: 0; }
+  .entry-amount { height: 48px; }
+  .entry-amount-total { font-size: 40px; line-height: 48px; }
+  .entry-categories { padding-top: 8px; }
+  .entry-keypad { padding-top: 0; }
+  .entry-quick-actions { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+  .entry-quick-actions .mantine-Button-root { min-height: 44px; }
+}
+@media (max-width: 920px) and (max-height: 480px) {
+  .entry-sheet.entry-sheet-quick { max-height: 100dvh; }
+  .entry-quick-scroll { padding-bottom: var(--keyboard-inset, 0px); }
+}
+/* 手機橫放：左邊是卡片與分類，右邊是鍵盤，按數字時看得到金額。 */
+@media (min-width: 560px) and (max-width: 920px) and (max-height: 480px) {
+  .entry-quick-scroll { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; }
+  .entry-keypad { grid-area: 1 / 2 / 3 / 3; align-content: start; padding-inline-start: 0; }
+}
+
+/* 電腦：金額在第一列，欄位對齊圖示右邊的同一條線，分類全部列出，沒有數字鍵盤（NV-F25、NV-F26）。 */
+@media (min-width: 921px) {
+  .entry-quick-head { padding: 12px 16px 8px 24px; }
+  .entry-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-inline: 16px; padding: 16px; }
+  .entry-amount { grid-area: 1 / 2 / 2 / 4; border-bottom: 2px solid transparent; }
+  .entry-amount:focus-within { border-bottom-color: var(--tile-ink); }
+  .entry-amount:focus-within:not([data-selected]) .entry-amount-total::after { display: inline-block; width: 2px; height: 40px; margin-inline-start: 4px; background: var(--tile-ink); vertical-align: -4px; content: ""; }
+  .entry-name { display: contents; }
+  .entry-name > .category-tile { grid-area: 1 / 1; align-self: center; }
+  .entry-text { grid-area: 2 / 2; }
+  .entry-text + .entry-text { grid-area: 2 / 3; }
+  .entry-meta { grid-area: 3 / 2 / 4 / 4; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; height: auto; padding: 0; border: 0; }
+  .entry-note { grid-column: 1 / -1; }
+  .entry-note > textarea { height: 52px; border-bottom: 1px solid var(--entry-field-line); overflow-y: auto; }
+  .entry-note > textarea:focus { border-bottom: 2px solid var(--tile-ink); }
+  .entry-sheet .entry-categories .category-tiles { grid-template-rows: auto minmax(44px, auto); }
+  .entry-categories .category-tiles-grid { flex-wrap: wrap; row-gap: 8px; min-height: 72px; padding-inline: 16px; }
+  .entry-categories .category-tiles-option { flex-basis: 75px; }
+  .entry-categories .category-tiles-option:hover, .entry-categories .category-tiles-chip:hover { color: var(--color-ink); }
+  .entry-categories .category-tiles-children { flex-wrap: wrap; padding-inline: 16px; }
+  .entry-quick-actions { justify-content: flex-end; padding: 12px 16px 16px; }
+  .entry-quick-actions .mantine-Button-root, .entry-quick-actions .mantine-Button-root[type="submit"], .entry-quick-actions .entry-save-next { flex: none; min-height: 44px; padding-inline: 24px; font-size: 15px; }
+  .entry-quick-actions .mantine-Button-root[type="submit"] { min-width: 128px; }
+}
+@media (prefers-reduced-motion: reduce) { .entry-card, .entry-categories .category-tile { transition: none; } }

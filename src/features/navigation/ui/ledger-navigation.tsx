@@ -9,8 +9,11 @@ import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { setSignedOutHandler } from "@/shared/ui/api";
 import { authClient } from "@/features/auth/ui/auth-client";
-import { EntrySheet, MoreSheet, type SavedEntry } from "@/features/transactions/ui/mobile-sheets";
+import { EntrySheet } from "@/features/transactions/ui/entry-sheet";
+import type { SavedEntry } from "@/features/transactions/ui/entry-types";
+import { useEntrySettings } from "@/features/transactions/ui/use-entry-settings";
 import { ColorSchemeMenu } from "./color-scheme-menu";
+import { MoreSheet } from "./more-sheet";
 import { requestRecordsRestart } from "@/shared/ui/records-restart";
 import { requestAnalysisRestart } from "@/shared/ui/analysis-restart";
 import { PartnerViewLink, usePartnerView } from "@/features/partners/ui/partner-view";
@@ -36,6 +39,9 @@ export function LedgerNavigation({ name }: { name: string }) {
   // 從月曆空日期打開時帶入的日期（002 FR-014）；id 讓同一天再開一次也會重新帶入。
   const [entryDate, setEntryDate] = useState<{ date: string; id: number } | null>(null);
   const month = taipeiToday().slice(0, 7);
+  // 進站就先載好分類與付款來源；每次打開表單在背景更新一次，不讓使用者等。
+  const { settings: entrySettings, failed: entrySettingsFailed, reload: reloadEntrySettings } = useEntrySettings(!viewing);
+  useEffect(() => { if (sheet === "entry") void reloadEntrySettings(); }, [sheet, reloadEntrySettings]);
   // 登入過期時，所有頁面的請求都會回 401。各頁只會顯示載入失敗，重試也不會成功，所以集中在這裡導回登入頁。
   useEffect(() => {
     setSignedOutHandler(() => router.replace("/sign-in?expired=1"));
@@ -123,6 +129,7 @@ export function LedgerNavigation({ name }: { name: string }) {
     <MoreSheet opened={sheet === "more"} month={month} pathname={pathname} readOnly={viewing} onClose={() => setSheet(null)} />
     {!viewing && (sheet === "entry" || draftKept) && <EntrySheet
       open={sheet === "entry"}
+      settings={entrySettings} settingsFailed={entrySettingsFailed}
       initialDate={entryDate}
       entryType={entryType} onEntryTypeChange={setEntryType}
       advanceType={advanceType} onAdvanceTypeChange={setAdvanceType}

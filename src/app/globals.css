@@ -20,5 +20,6 @@
 @import "../styles/pages/overview.css";
 @import "../styles/pages/trips.css";
 @import "../styles/category-tiles.css";
+@import "../styles/entry-quick.css";
 /* 共用版面最後載入：主框架、卡片、card-row／card-stack／page-fill 的唯一來源。 */
 @import "../styles/layout.css";

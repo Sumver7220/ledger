@@ -48,7 +48,7 @@ Then('記帳預設值的支出分類是 {string}', async ({ world }: { world: Fr
 Then('記帳表單帶入分類 {string}', async ({ world }: { world: FrontendWorld }, category: string) => {
   const page = world.page;
   await page.getByRole("button", { name: "＋ 記一筆", exact: true }).click();
-  await expect(page.locator('[aria-label="記一筆"] .entry-defaults')).toContainText(category);
+  await expect(page.locator('[aria-label="記一筆"]').getByRole("radio", { name: category, exact: true })).toBeChecked();
 });
 
 When('{string} 新增支出分類 {string}', async ({ world }: { world: FrontendWorld }, userName: string, category: string) => {
