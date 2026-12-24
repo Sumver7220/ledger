@@ -122,5 +122,13 @@
 | TX-F42 | 備註只填空白時當作沒有備註 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
 | TX-F43 | 按「存並記下一筆」時表單不關，只清空項目與商家，可以接著記下一筆 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
 | TX-F44 | 按「儲存」照舊存完就關 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
-| TX-F45 | 按過「存並記下一筆」後「取消」改成「完成」，按了就關閉表單，不留草稿 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 2 | 0 |
-| TX-F46 | 不合法的金額保留原本輸入的內容，顯示錯誤，不送出 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
+| TX-F45 | 按過「存並記下一筆」後，用任何方式關閉表單都不留草稿 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 2 | 0 |
+| TX-F46 | 不合法的金額保留原本輸入的內容，顯示錯誤，不送出 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 2 |
+| TX-F47 | 金額可以輸入加減乘除的算式，先乘除後加減，結果即時顯示 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 4 |
+| TX-F48 | 算式的結果不是整數時，四捨五入到整數元，並標出是約略值；中間步驟不先進位 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 2 |
+| TX-F49 | 算式最後是運算符號時，忽略那個符號 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 1 |
+| TX-F50 | 算式算不出可以記的金額時顯示錯誤，不送出 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 1 |
+| TX-F51 | 存並記下一筆之後，留著的金額是算好的結果，直接輸入數字就會換成新的金額 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 2 | 1 |
+| TX-F52 | 沒填項目時用商家當項目；商家也沒填時用選到的子類別，沒有子類別用大類；收入沒選分類時用「收入」 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 3 | 1 |
+| TX-F53 | 項目還沒填時，欄位先用淡色顯示會用的名稱 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
+| TX-F54 | 支出沒有選分類時提示「請選擇分類」，不送出 | [記帳表單.feature](../truth/features/frontend/收支/記帳表單.feature) | 1 | 0 |
