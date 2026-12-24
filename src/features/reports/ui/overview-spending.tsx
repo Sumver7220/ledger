@@ -15,7 +15,7 @@ const TOP_CATEGORIES = 3;
  * 獨立請求 GET /analysis/month?groups=category（P3）；載入或失敗都只影響本區塊，月支出與預算照常顯示。
  */
 export function OverviewSpending({ month, monthWord }: { month: string; monthWord: string }) {
-  const { data, error, retry } = useMonthlySpending(month, true, "category");
+  const { data, error, retry } = useMonthlySpending(month, "category");
   const analysisLink = <Link className="text-link" href={analysisHref({ mode: "month", month, by: "category", sort: "amount", all: false })!}>查看花費分析</Link>;
   const heading = <div className="section-title"><h2>花在哪裡</h2>{analysisLink}</div>;
 

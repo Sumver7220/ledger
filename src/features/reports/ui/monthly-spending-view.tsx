@@ -25,49 +25,40 @@ type Comparison = NonNullable<Spending["comparison"]>;
 type SpendingResult = { key: string; data?: Spending; error?: "load" | "range" };
 
 /**
- * 讀取 GET /analysis/month。month 為 null 時由伺服器決定本月；回應後畫面會補上明確月份（不再重抓同一份資料）。
+ * 讀取 GET /analysis/month。month 為 null 時不讀取（分析頁在趨勢模式）。
  * 以請求鍵比對：切月時舊回應被丟棄，新資料回來前 data 為 null（畫面顯示骨架，不留舊月份數字）。
  */
-export function useMonthlySpending(month: string | null, enabled: boolean, groups?: "category") {
-  const key = month ?? "";
+export function useMonthlySpending(month: string | null, groups?: "category") {
   const [result, setResult] = useState<SpendingResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // 由伺服器決定的本月補進網址後，同一份回應就是該月的資料，不必再請求一次。
-  const resolved = useRef<string | null>(null);
   // 每次送出請求（初次、ledger:updated、重試）都遞增；只有最新且未被清除的那次能提交 data／error。
   // 同月份的較早請求晚到時，不論成功或失敗都不會蓋掉較新的結果。
   const latest = useRef(0);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!month) return;
+    const key = month;
     let cancelled = false;
     async function load() {
       const request = ++latest.current;
       const stale = () => cancelled || request !== latest.current;
-      const params = new URLSearchParams();
-      if (key) params.set("month", key);
+      const params = new URLSearchParams({ month: key });
       if (groups) params.set("groups", groups);
-      const query = params.toString();
-      const response = await api<Spending>(`/api/v1/analysis/month${query ? `?${query}` : ""}`);
+      const response = await api<Spending>(`/api/v1/analysis/month?${params}`);
       if (stale()) return;
       if (response.status === 422) { setResult({ key, error: "range" }); return; }
       const body = response.ok ? response.data : null;
-      if (!body || (key && body.month !== key)) { setResult({ key, error: "load" }); return; }
-      if (!key) resolved.current = body.month;
+      if (!body || body.month !== key) { setResult({ key, error: "load" }); return; }
       setResult({ key, data: body });
     }
     // 延到下一個 microtask：開發模式重複執行 effect 時，先被清除的那次不會送出請求。
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
-      if (key && resolved.current === key) resolved.current = null;
-      else void load();
-    });
+    void Promise.resolve().then(() => { if (!cancelled) void load(); });
     const reload = () => { void load(); };
     window.addEventListener("ledger:updated", reload);
     return () => { cancelled = true; window.removeEventListener("ledger:updated", reload); };
-  }, [key, enabled, attempt, groups]);
+  }, [month, attempt, groups]);
 
-  const matches = result && (result.key === key || (result.key === "" && result.data?.month === key));
+  const matches = result !== null && result.key === month;
   return {
     data: matches ? result.data ?? null : null,
     error: matches ? result.error ?? null : null,

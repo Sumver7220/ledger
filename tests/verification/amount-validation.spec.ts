@@ -1,8 +1,9 @@
-import { test, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 // F01：金額不可因失焦、格式化或送出被默默改成另一個合法金額。
 // 每種非法輸入都以三種方式送出（點儲存、按 Enter、先切換欄位再點儲存），必須都不寫入交易。

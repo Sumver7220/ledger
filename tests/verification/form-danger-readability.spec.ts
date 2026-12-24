@@ -1,9 +1,10 @@
-import { test, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 // A4（F04／F05）：四種配色 × 明暗，以實際 computed style 量測輸入框、焦點與危險操作。
 // 半透明／color-mix 依實際底色合成後再算對比；結果寫成 JSON，截圖另附灰階版本。
@@ -116,15 +117,14 @@ async function tabTo(page: Page, match: (el: Element) => boolean, limit = 40) {
 }
 
 
-// 焦點實際畫在哪：Switch 畫在 track、Segmented 畫在 label、其餘畫在元素本身。
+// 焦點實際畫在哪：Chip 與 Segmented 畫在 label、其餘畫在元素本身。
 async function focusIndicator(page: Page): Promise<Measure & { where: string }> {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   return page.evaluate(() => {
     const h = (window as unknown as { __a4: { backdrop(e: Element | null): number[]; ratio(a: number[], b: number[]): number; hex(c: number[]): string; solid(v: string, u: number[]): number[] } }).__a4;
     const active = document.activeElement as HTMLElement;
     let target: HTMLElement = active;
-    if (active.classList.contains("mantine-Switch-input")) target = active.parentElement!.querySelector(".mantine-Switch-track") as HTMLElement;
-    else if (active.classList.contains("mantine-SegmentedControl-input")) target = active.nextElementSibling as HTMLElement;
+    if (active.classList.contains("mantine-Chip-input") || active.classList.contains("mantine-SegmentedControl-input")) target = active.nextElementSibling as HTMLElement;
     const cs = getComputedStyle(target);
     const where = String(target.className).split(" ").find((c) => c.startsWith("mantine-") && !c.startsWith("mantine-focus") && c !== "mantine-active") ?? target.tagName;
     if (cs.outlineStyle === "none" || cs.outlineWidth === "0px") {
@@ -274,7 +274,7 @@ for (const combo of combos) {
     });
 
     test("settings: shortcut revoke and invite void", async ({ page }) => {
-      await open(page, combo, "/settings");
+      await open(page, combo, "/settings/shortcut");
       const revoke = page.getByRole("button", { name: /^撤銷建立於/ }).first();
       await expect(revoke).toBeVisible();
       record(combo, "捷徑撤銷（subtle）", "default", "text", await measure(revoke, "text"));
@@ -295,6 +295,7 @@ for (const combo of combos) {
       await revokeModal.getByRole("button", { name: "取消" }).click();
       await expect(revokeModal).toBeHidden();
 
+      await open(page, combo, "/settings/invite");
       const voidButton = page.locator(".invite-card").getByRole("button", { name: "作廢" });
       await expect(voidButton).toBeVisible();
       record(combo, "邀請作廢（subtle）", "default", "text", await measure(voidButton, "text"));
@@ -329,12 +330,12 @@ for (const combo of combos) {
       await shot(page, `${name}-plan-delete`);
     });
 
-    test("keyboard focus on switch, segmented, action icon, menu, radio and checkbox", async ({ page }) => {
+    test("keyboard focus on chip, segmented, action icon, menu, radio and checkbox", async ({ page }) => {
       const check = async (target: string) => { const m = await focusIndicator(page); record(combo, `${target}（${m.where}）`, "focus-visible", "non-text", m); };
-      // 階段 4 起分析頁預設為單月去向；Switch（同時顯示收入）與其後的 SegmentedControl（支出結構依據）在趨勢模式。
+      // 趨勢模式有期間的 Chip（幾個月／自訂）與其後的 SegmentedControl（支出結構依據）。
       await open(page, combo, "/analysis?view=trend");
-      await tabTo(page, (el) => el.classList.contains("mantine-Switch-input"));
-      await check("Switch");
+      await tabTo(page, (el) => el.classList.contains("mantine-Chip-input"));
+      await check("Chip");
       await tabTo(page, (el) => el.classList.contains("mantine-SegmentedControl-input"));
       await check("SegmentedControl");
 

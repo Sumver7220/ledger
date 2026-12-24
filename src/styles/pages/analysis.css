@@ -192,9 +192,9 @@ a.analysis-row-main:focus-visible { outline: 2px solid var(--color-focus); outli
   .analysis-hero-value { font-size: 36px; }
   .analysis-trend { gap: 16px; min-height: 0; }
   .analysis-trend-figures { flex-basis: 100%; }
-  /* 占比和增減固定寬度，每一列的條才一樣長。 */
+  /* 占比固定寬度、金額至少 64px，每一列的條才一樣長；金額更長時由那一列的條讓出空間。 */
   .analysis-row-main, .analysis-row[data-kind="trend"] .analysis-row-main {
-    grid-template-columns: auto minmax(0, 1fr) 32px 64px;
+    grid-template-columns: auto minmax(0, 1fr) 32px minmax(64px, auto);
     column-gap: 12px;
     grid-template-areas: "tile name name amount" "tile bar share change";
     padding-inline: 0;

@@ -277,7 +277,8 @@ function TrendView({ range, onRangeChange, onReset, onTitle }: { range: Range | 
   </>;
 }
 
-type WorkspaceProps = { initialSearch: string };
+/** serverMonth：伺服器送出頁面時的本月，網址沒有月份時使用。 */
+type WorkspaceProps = { initialSearch: string; serverMonth: string };
 
 /**
  * 分析頁（N01）：單月去向（預設）與趨勢。
@@ -290,17 +291,19 @@ export function AnalysisWorkspace(props: WorkspaceProps) {
   return <Workspace key={`${bfcacheId}:${restart}`} {...props} />;
 }
 
-function Workspace({ initialSearch }: WorkspaceProps) {
+function Workspace({ initialSearch, serverMonth }: WorkspaceProps) {
   const [restarting] = useState(isAnalysisRestartPending);
   useEffect(() => { if (restarting) finishAnalysisRestart(); }, [restarting]);
-  const [state, setState] = useState<AnalysisState>(() => (restarting ? DEFAULT_MONTH_ANALYSIS : parseAnalysisParams(new URLSearchParams(initialSearch))));
-  const spending = useMonthlySpending(state.mode === "month" ? state.month : null, state.mode === "month");
+  const [chosen, setState] = useState<AnalysisState>(() => (restarting ? DEFAULT_MONTH_ANALYSIS : parseAnalysisParams(new URLSearchParams(initialSearch))));
+  // 沒有指定月份時先用伺服器送出頁面時的本月，網址一開始就完整；等資料送達才補網址，會取消使用者正在進行的換頁。
+  const state: AnalysisState = chosen.mode === "month" && !chosen.month ? { ...chosen, month: serverMonth } : chosen;
+  const spending = useMonthlySpending(state.mode === "month" ? state.month : null);
   const [asOf, setAsOf] = useState<string | null>(null);
 
-  // 伺服器回應後：補上明確月份（下鑽返回不會跨月換成新的本月），未來月份的「增加最多」改回金額。
-  if (state.mode === "month" && spending.data) {
-    const next = settleForMonthState(state.month ? state : { ...state, month: spending.data.month }, spending.data.monthState);
-    if (next !== state) setState(next);
+  // 伺服器回應後：以伺服器日期固定月份（分頁開著跨月時更正成新的本月；下鑽返回不會再變），未來月份的「增加最多」改回金額。
+  if (chosen.mode === "month" && spending.data) {
+    const next = settleForMonthState(chosen.month ? chosen : { ...chosen, month: spending.data.asOf.slice(0, 7) }, spending.data.monthState);
+    if (next !== chosen) setState(next);
     if (asOf !== spending.data.asOf) setAsOf(spending.data.asOf);
   }
 
@@ -316,7 +319,7 @@ function Workspace({ initialSearch }: WorkspaceProps) {
     setState(mode === "month" ? DEFAULT_MONTH_ANALYSIS : DEFAULT_TREND_ANALYSIS);
   };
   const mode = state.mode === "invalid" ? (state.kind === "month" ? "month" : "trend") : state.mode;
-  const month = state.mode === "month" ? state.month ?? spending.data?.month ?? null : null;
+  const month = state.mode === "month" ? state.month : null;
   const [trendTitle, setTrendTitle] = useState<string | null>(null);
   const changeMonth = (next: MonthAnalysis) => setState(next);
 
@@ -326,9 +329,7 @@ function Workspace({ initialSearch }: WorkspaceProps) {
       <div><h1>{state.mode === "trend" && trendTitle ? trendTitle : "分析"}</h1></div>
       <div className="analysis-heading-tools">
         {/* 模式切換固定在最右邊（手機在最上面）；月份切換只在單月去向出現，不會推動它。 */}
-        {state.mode === "month" && (month
-          ? <MonthSwitcher value={month} currentMonth={asOf?.slice(0, 7) ?? month} label="分析月份" onChange={(next) => { if (next) changeMonth({ ...state, month: next }); }} />
-          : <Skeleton className="analysis-month-placeholder" height={40} width={220} />)}
+        {state.mode === "month" && month && <MonthSwitcher value={month} currentMonth={asOf?.slice(0, 7) ?? month} label="分析月份" onChange={(next) => { if (next) changeMonth({ ...state, month: next }); }} />}
         <SegmentedControl aria-label="分析模式" value={mode} onChange={(value) => { if (value !== mode) reset(value as "month" | "trend"); }} data={[{ value: "month", label: "單月" }, { value: "trend", label: "趨勢" }]} />
       </div>
     </div>

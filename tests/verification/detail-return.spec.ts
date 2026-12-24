@@ -1,9 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { newTestContext, test, TEST_MONTH } from "./support/test";
 
 // F07：BDD 之外的必要情境（規格第 5 節）——分頁＋捲動、重新整理、月曆、新分頁、暫存停用、
 // 特殊字元與巢狀日期、白名單、未儲存確認、各入口返回、載入／失敗狀態，以及截圖、對比與觸控尺寸。
@@ -25,7 +26,6 @@ const relative = (page: Page) => { const url = new URL(page.url()); return `${ur
 const fromOf = (href: string) => new URL(href, "http://x.invalid").searchParams.get("from");
 const backLink = (page: Page) => page.locator("main a.transaction-back-link:visible");
 const scrollState = (page: Page) => page.evaluate(() => { const el = [...document.querySelectorAll<HTMLElement>(".records-scroll")].find((item) => item.offsetParent !== null)!; return { inner: el.scrollTop, window: scrollY, innerMax: el.scrollHeight - el.clientHeight, windowMax: document.documentElement.scrollHeight - innerHeight }; });
-const taipeiMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date()).slice(0, 7);
 
 async function returnFromDetail(page: Page) {
   const link = backLink(page);
@@ -69,7 +69,7 @@ test.beforeAll(async ({ request }) => {
   ids.special = (await prisma.transaction.create({ data: { ...base, title: SPECIAL, amount: 100, transactionDate: new Date("2026-05-20") } })).id;
   ids.long = (await prisma.transaction.create({ data: { ...base, title: LONG_TITLE, amount: 1234, transactionDate: new Date("2026-04-02") } })).id;
   // 本月、未篩選也要有第 2 頁（主導覽前後條件相同的情境）：90 筆放在本月 1 日，第 2 頁超過 25 列。
-  await prisma.transaction.createMany({ data: Array.from({ length: 90 }, (_, index) => ({ ...base, title: `本月測試 ${String(index).padStart(2, "0")}`, amount: 3, transactionDate: new Date(`${taipeiMonth()}-01`) })) });
+  await prisma.transaction.createMany({ data: Array.from({ length: 90 }, (_, index) => ({ ...base, title: `本月測試 ${String(index).padStart(2, "0")}`, amount: 3, transactionDate: new Date(`${TEST_MONTH}-01`) })) });
 
   // 往來款：代墊付款產生往來，原消費退款時抵銷往來。
   const split = await request.post("/api/v1/split-payments", { data: { paymentTotal: 900, selfShare: 300, shares: [{ counterparty: { newName: "返回測試對象" }, amount: 600 }], title: "代墊晚餐", transactionDate: "2026-03-10", categoryId: ids.categoryId, paymentMethod: "cash", paymentSourceId: ids.paymentSourceId } });
@@ -81,7 +81,7 @@ test.beforeAll(async ({ request }) => {
   expect(refund.status(), await refund.text()).toBe(201);
 
   // 固定與分期：本月一期已入帳。
-  const month = taipeiMonth();
+  const month = TEST_MONTH;
   const plan = await request.post("/api/v1/plans/fixed", { data: { name: "返回測試房租", plannedAmount: 800, categoryId: ids.categoryId, paymentSourceId: ids.paymentSourceId, paymentMethod: "cash", dayOfMonth: 1, startMonth: month, active: true } });
   expect(plan.status(), await plan.text()).toBe(201);
   const planId = (await plan.json() as { planId: string }).planId;
@@ -260,7 +260,7 @@ test("返回目標驗證：直接開明細與不允許的 from 都回交易所�
     checked.push(from ?? "(direct)");
   }
   await returnFromDetail(page);
-  expect(new URL(page.url()).origin).toBe("http://localhost:3170");
+  expect(new URL(page.url()).origin).toBe(test.info().project.use.baseURL);
   expectSameUrl(relative(page), "/records?month=2026-05");
   results.rejectedFrom = checked;
 });
@@ -304,7 +304,7 @@ test("新分頁直接開含 from 的明細：返回到驗證過的目標，不�
 });
 
 test("暫存被停用：返回仍保留網址條件，頁次回第一頁、不報錯", async ({ browser }) => {
-  const context = await browser.newContext({ storageState: state });
+  const context = await newTestContext(browser, { storageState: state });
   await context.addInitScript(() => { Object.defineProperty(window, "sessionStorage", { configurable: true, get() { throw new DOMException("denied", "SecurityError"); } }); });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -436,7 +436,7 @@ for (const combo of combos) {
     const measured: unknown[] = [];
     for (const size of sizes) {
       const touch = size.touch;
-      const context = await browser.newContext({ storageState: state, viewport: { width: size.width, height: size.height }, isMobile: touch, hasTouch: touch, colorScheme: combo[1], reducedMotion: "reduce" });
+      const context = await newTestContext(browser, { storageState: state, viewport: { width: size.width, height: size.height }, isMobile: touch, hasTouch: touch, colorScheme: combo[1], reducedMotion: "reduce" });
       await context.addInitScript((palette) => { try { localStorage.setItem("ledger-palette", palette); } catch { /* 無儲存時維持預設 */ } }, combo[0]);
       const page = await context.newPage();
       if (touch) expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
@@ -481,7 +481,7 @@ for (const combo of combos) {
 }
 
 test("主導覽是重新開始：桌面與手機、多種條件、連續兩次，不沿用舊條件也不寫回網址", async ({ browser }) => {
-  const month = taipeiMonth();
+  const month = TEST_MONTH;
   const report: unknown[] = [];
   const conditions: { name: string; setup: (page: Page) => Promise<void> }[] = [
     // 使用者回報的路徑：在畫面上搜尋並切換月份（網址由 replaceState 更新）。
@@ -506,7 +506,7 @@ test("主導覽是重新開始：桌面與手機、多種條件、連續兩次�
     } },
   ];
   for (const mobile of [false, true]) {
-    const context = await browser.newContext({ storageState: state, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, isMobile: mobile, hasTouch: mobile });
+    const context = await newTestContext(browser, { storageState: state, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     const nav = mobile ? page.getByRole("navigation", { name: "主要導覽" }).getByRole("link", { name: "紀錄", exact: true }).filter({ visible: true })
       : page.getByRole("complementary", { name: "桌面導覽側欄" }).getByRole("link", { name: "所有紀錄", exact: true });
@@ -556,10 +556,10 @@ const workspaceState = (page: Page) => page.evaluate(() => {
 });
 const navLink = (page: Page, mobile: boolean) => (mobile ? page.getByRole("navigation", { name: "主要導覽" }).getByRole("link", { name: "紀錄", exact: true })
   : page.getByRole("complementary", { name: "桌面導覽側欄" }).getByRole("link", { name: "所有紀錄", exact: true })).filter({ visible: true }).first();
-const newDeviceContext = (browser: Browser, mobile: boolean) => browser.newContext({ storageState: state, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, isMobile: mobile, hasTouch: mobile });
+const newDeviceContext = (browser: Browser, mobile: boolean) => newTestContext(browser, { storageState: state, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, isMobile: mobile, hasTouch: mobile });
 
 test("主導覽前後條件相同：本月第 2 頁 → 明細 → 主導覽回第 1 頁；明細返回、重新整理後返回與上一頁／下一頁仍保留第 2 頁", async ({ browser }) => {
-  const month = taipeiMonth();
+  const month = TEST_MONTH;
   const report: unknown[] = [];
   for (const mobile of [false, true]) {
     const context = await newDeviceContext(browser, mobile);
@@ -628,7 +628,7 @@ test("主導覽前後條件相同：本月第 2 頁 → 明細 → 主導覽回�
 });
 
 test("留在所有紀錄頁直接點主導覽：清除畫面上的搜尋、月份、來源、自訂期間與月曆選日，回本月且 UI／網址／合計一致", async ({ browser }) => {
-  const month = taipeiMonth();
+  const month = TEST_MONTH;
   const report: unknown[] = [];
   const conditions: { name: string; setup: (page: Page) => Promise<void> }[] = [
     // 第 11.2 節回報路徑：只在畫面上改搜尋與月份（replaceState），伺服器參數仍是空的。
