@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   distDir: process.env.LEDGER_TEST_DIST_DIR || ".next",
   allowedDevOrigins: ["192.168.*.*"],
   cacheComponents: true,

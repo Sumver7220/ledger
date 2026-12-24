@@ -1,14 +1,18 @@
 #!/bin/sh
-# 推送 main 會部署正式站，所以先檢查；其他分支與 tag 不擋。
+# 專案是公開的：不論推送哪個分支或 tag，都先檢查有沒有私人內容。
+# 推送 main 會部署正式站，另外要通過完整檢查。
 # 每台電腦要啟用一次：git config core.hooksPath .githooks
-while read -r _local_ref local_sha remote_ref _remote_sha; do
-  [ "$remote_ref" = "refs/heads/main" ] || continue
+main=
+while read -r _local_ref local_sha remote_ref remote_sha; do
   # 刪除遠端分支時沒有內容可檢查。
   case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  node scripts/check-private.mjs --push "$remote_sha" "$local_sha" </dev/null || exit 1
+  [ "$remote_ref" = "refs/heads/main" ] || continue
   if [ "$local_sha" != "$(git rev-parse HEAD)" ] || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "要推送的 commit 和目前的檔案不同，檢查結果不能代表它。請先切到該 commit 並收好修改。" >&2
     exit 1
   fi
-  exec node scripts/check-push.mjs </dev/null
+  main=1
 done
+[ -z "$main" ] || exec node scripts/check-push.mjs </dev/null
 exit 0
