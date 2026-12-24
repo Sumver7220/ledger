@@ -4,7 +4,7 @@
 | -------- | ---- |
 | 專案     | `ledger` |
 | 設定     | [spec.config.json](spec.config.json) |
-| 最後更新 | 2026-12-24（依功能分資料夾） |
+| 最後更新 | 2026-12-24（記一筆改版） |
 
 ## 1. 專案是什麼
 
@@ -45,8 +45,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 ## 4. 進行中與已知限制
 
-- 進行中的 change：[記一筆改版：數字鍵盤與新版面](changes/2026-12-24-entry-form.md)（開發中）
-- 尚未核准的舊草案：[記一筆與交易明細改用 @mantine/form](plans/mantine-form-entry-and-detail.md)
+- 進行中的 change：無
 - 已知問題與限制：見 [known-issues.md](known-issues.md)
 - 已廢除的規則：見 [retired-rules.md](retired-rules.md)
 
@@ -60,6 +59,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 | 日期 | change | 摘要 | 推翻 |
 | ---- | ------ | ---- | ---- |
+| 2026-12-24 | [entry-form](changes/2026-12-24-entry-form.md) | 1.9.0：記一筆改版：手機固定數字鍵盤、金額可打算式、項目選填、分類先載好不再跳動（新增 TX-F47～F54、NV-F21～F26） | 「取消」改成 ✕（NV-F05、NV-F12、TX-F45）；打開時焦點由項目改為金額、不再有摘要（NV-F10、TX-F43） |
 | 2026-12-24 | — | 1.8.3：分析頁還沒載入完就切到別頁，不再被拉回分析頁；手機上很大的金額不會超出卡片（known-issues #15、#16）。不改任何規則 | |
 | 2026-12-24 | [feature-folders](changes/2026-12-24-feature-folders.md) | 程式碼依功能分資料夾，並訂出專案規範（[ARCHITECTURE.md](../ARCHITECTURE.md)），違反時測試會擋下；API 檔案不再直接操作資料庫。不改任何規則 | |
 | 2026-12-24 | [tidy-architecture](changes/2026-12-24-tidy-architecture.md) | 整理架構：畫面統一用 `src/lib/api.ts` 跟伺服器要資料；金額上限、付款方式、台北日期各只寫一次；拆開三個大檔案；刪掉沒用到的樣式與檔案。不改任何規則 | |
