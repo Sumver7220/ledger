@@ -54,7 +54,7 @@ export function EntrySheet({
   const shared = { ref: draft, settings, settingsFailed, date, onDateChange: setDate, onEntryTypeChange, onCancel, onSaved };
   // Mantine Modal：Esc、點背景可能是誤觸，有輸入內容時留著草稿；按 ✕（往來是「取消」）才是真的不要。
   // keepMounted 讓關掉後草稿還在。手機貼底、桌機置中由 CSS 決定。
-  return <Modal.Root opened={open} onClose={() => onDismiss(draft.current?.hasInput() ?? false)} keepMounted returnFocus={false} size={560} centered classNames={{ inner: "entry-sheet-inner", overlay: "sheet-overlay", content: quick ? "entry-sheet entry-sheet-quick" : "entry-sheet" }}>
+  return <Modal.Root opened={open} onClose={() => onDismiss(draft.current?.hasInput() ?? false)} keepMounted returnFocus={false} size={560} centered classNames={{ inner: "entry-sheet-inner", overlay: "sheet-overlay entry-sheet-overlay", content: quick ? "entry-sheet entry-sheet-quick" : "entry-sheet" }}>
     <Modal.Overlay />
     <Modal.Content aria-label="記一筆">
       {quick

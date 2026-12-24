@@ -129,3 +129,47 @@ test("手機橫放時，按數字鍵盤看得到金額", async ({ browser }, tes
   await page.screenshot({ path: testInfo.outputPath("landscape.png") });
   await context.close();
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`手機打開時${reducedMotion === "reduce" ? "，系統設定減少動態就直接出現" : "從底部升起，留著草稿再打開也一樣"}`, async ({ browser }, testInfo) => {
+    const context = await newTestContext(browser, { storageState: state, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion });
+    const page = await context.newPage();
+    await page.goto("/overview");
+    await page.waitForLoadState("networkidle");
+    // 按下去之後逐格記錄表單上緣的位置。
+    const open = () => page.evaluate(() => new Promise<number[]>((resolve) => {
+      const tops: number[] = [];
+      const button = [...document.querySelectorAll<HTMLElement>("button")].find((item) => /^＋ ?記帳$/.test(item.getAttribute("aria-label") ?? item.textContent ?? "") && item.offsetParent !== null)!;
+      const end = performance.now() + 700;
+      const sample = () => {
+        const top = document.querySelector('[role="dialog"][aria-label="記一筆"]')?.getBoundingClientRect().top;
+        if (top) tops.push(Math.round(top));
+        if (performance.now() < end) requestAnimationFrame(sample); else resolve(tops);
+      };
+      button.click();
+      requestAnimationFrame(sample);
+    }));
+    const check = (tops: number[]) => {
+      const last = tops.at(-1)!;
+      if (reducedMotion === "reduce") return expect(new Set(tops)).toEqual(new Set([last]));
+      expect(tops[0]).toBeGreaterThan(last + 200);
+      expect(tops.every((top, index) => index === 0 || top <= tops[index - 1])).toBe(true);
+    };
+    const sheet = page.getByRole("dialog", { name: "記一筆" });
+    const first = await open();
+    await testInfo.attach("tops", { body: JSON.stringify(first) });
+    check(first);
+    const box = (await sheet.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(844);
+    await sheet.getByRole("button", { name: "關閉", exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    check(await open());
+    if (reducedMotion === "reduce") return context.close();
+    await sheet.getByRole("group", { name: "金額鍵盤" }).getByRole("button", { name: "7", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    check(await open());
+    await expect(sheet.locator(".entry-amount-total")).toHaveText("$7");
+    await context.close();
+  });
+}
