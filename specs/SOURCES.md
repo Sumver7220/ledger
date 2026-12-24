@@ -2,11 +2,11 @@
 
 > 2026-12-23 起不再新增：之後的變更見 [domain.md](domain.md) 第 6 節與 `changes/`。以下保留當時的紀錄，文中的「草稿，待審閱」皆已核准並上線。
 
-2026-11-08 從同機原記帳專案的 `specs/truth/contracts` 與 `specs/truth/features` 複製到本專案。複製前確認兩份專案的 `src/contracts/api.ts` SHA-256 相同；不是依現有程式倒寫出一套假定已通過的規格。
+2026-11-08 從前一版記帳專案的 `specs/truth/contracts` 與 `specs/truth/features` 複製到本專案。複製前確認兩份專案的 `src/contracts/api.ts` SHA-256 相同；不是依現有程式倒寫出一套假定已通過的規格。
 
-來源：`前一版專案/specs/truth/`。此路徑只記錄來源，執行與重新產生型別不依賴它。包含 30 個後端與 16 個前端 feature 檔及其 DSL。
+執行與重新產生型別不依賴前一版專案。複製的內容包含 30 個後端與 16 個前端 feature 檔及其 DSL。
 
-必要的原型 `前一版專案/prototype/index.html` 同時複製至 `tests/fixtures/prototype/index.html`，僅供隔離瀏覽器的匯入保存驗證；不作為正式網站入口。
+前一版的原型網頁同時複製至 `tests/fixtures/prototype/index.html`，僅供隔離瀏覽器的匯入保存驗證；不作為正式網站入口。
 
 本專案後續調整：
 

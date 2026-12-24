@@ -14,6 +14,7 @@
     "test:backend": "node scripts/check-specs.mjs && node --import tsx scripts/with-test-database.ts --workers auto -- node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
     "test:backend:http": "node --import tsx scripts/test-backend-http.ts",
     "check:push": "node scripts/check-push.mjs",
+    "check:private": "node scripts/check-private.mjs",
     "test:backend:run": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --exit",
     "test:frontend": "node scripts/check-specs.mjs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
     "test:frontend:run": "bddgen && playwright test",

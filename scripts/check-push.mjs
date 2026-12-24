@@ -9,6 +9,7 @@ const quick = [
   ["單元測試", ["scripts/run-vitest.mjs", "run"]],
   ["合約產生檔", ["node_modules/openapi-typescript/bin/cli.js", "specs/truth/contracts/openapi.yaml", "-o", "src/contracts/api.ts", "--check"]],
   ["規格檔", ["scripts/check-specs.mjs"]],
+  ["私人內容", ["scripts/check-private.mjs"]],
 ];
 const backend = ["後端測試", ["--import", "tsx", "scripts/with-test-database.ts", "--workers", "auto", "--", node, "--import", "tsx", "node_modules/@cucumber/cucumber/bin/cucumber.js", "--exit"]];
 

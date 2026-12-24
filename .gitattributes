@@ -1,4 +1,7 @@
 # Git hook 由 sh 執行，換行一定要是 LF。
 .githooks/* text eol=lf
 # 產生的型別檔要和產生器輸出完全相同，推送檢查才不會因為換行誤判。
-src/contracts/api.ts text eol=lf
+src/contracts/api.ts text eol=lf linguist-generated=true
+# 規則索引也是產生的；原型網頁是測試資料，不算進語言比例。
+specs/rules/*.md linguist-generated=true
+tests/fixtures/** linguist-vendored=true
