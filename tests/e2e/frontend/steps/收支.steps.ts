@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expect, type Page } from "@playwright/test";
 import { testEndpointAt } from "../../shared/http";
 import { Given, Then, When } from "../support/fixtures";
-import { expandEntryDetails, selectMantineDate, selectMantineOption } from "../support/mantine-controls";
+import { selectMantineDate, selectMantineOption } from "../support/mantine-controls";
 import { categoryFromPath, categoryIdOf, expenseCategories, type SettingsCategory } from "../support/categories";
 import { apiRequestCount, settle } from "../support/wait";
 import type { FrontendWorld } from "../support/world";
@@ -21,7 +21,6 @@ When(
 
     await form.getByLabel("金額（元）", { exact: true }).fill(String(amount));
     await form.getByLabel("項目", { exact: true }).fill(title);
-    await expandEntryDetails(form);
     await selectMantineDate(page, form, "日期", date);
 
     const saved = page.waitForResponse((response) => {
@@ -1585,7 +1584,6 @@ async function submitEntry(world: FrontendWorld, userName: string, fields: { tit
   await form.getByLabel("項目", { exact: true }).fill(fields.title);
   if (fields.merchant !== undefined) await form.getByLabel("商家", { exact: true }).fill(fields.merchant);
   if (fields.amount !== undefined) await form.getByLabel("金額（元）", { exact: true }).fill(String(fields.amount));
-  if (fields.date || fields.source) await expandEntryDetails(form);
   if (fields.date) await selectMantineDate(page, form, "日期", fields.date);
   if (fields.source) await selectMantineOption(page, form.getByRole("combobox", { name: "付款來源", exact: true }), fields.source);
   const saved = postedTransaction(page);
@@ -1650,7 +1648,7 @@ Then("記帳表單仍開著，提示 {string}", async ({ world }: { world: Front
   const form = entryForm(world.page);
   await expect(form).toBeVisible();
   await expect(form.getByRole("status")).toHaveText(notice);
-  await expect(form.getByLabel("項目", { exact: true })).toBeFocused();
+  await expect(form.getByLabel("金額（元）", { exact: true })).toBeFocused();
   await expect(world.page.locator(".save-toast"), "連續記時不顯示全站儲存提示").toHaveCount(0);
 });
 
@@ -1658,7 +1656,7 @@ Then("記帳表單的項目、商家是空的，金額 {int}、備註 {string} �
   const form = entryForm(world.page);
   await expect(form.getByLabel("項目", { exact: true })).toHaveValue("");
   await expect(form.getByLabel("商家", { exact: true })).toHaveValue("");
-  await expect(form.getByLabel("金額（元）", { exact: true })).toHaveValue(amount.toLocaleString("en-US"));
+  await expect(form.getByLabel("金額（元）", { exact: true })).toHaveValue(String(amount));
   await expect(form.getByLabel("備註", { exact: true })).toHaveValue(note);
 });
 
@@ -1666,8 +1664,7 @@ Then("記帳表單的日期為 {date}，付款來源為 {string}，分類為 {st
   const page = world.page;
   const form = entryForm(page);
   await expect(form.locator('input[name="transactionDate"]')).toHaveValue(date);
-  await expect(form.locator(".entry-defaults")).toContainText(`${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`);
-  await expandEntryDetails(form);
+  await expect(form.getByRole("button", { name: "日期", exact: true })).toHaveText(`${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`);
   await expect(form.getByRole("combobox", { name: "付款來源", exact: true })).toHaveValue(source);
   await expect(groupTile(page, category)).toBeChecked();
 });
@@ -1696,7 +1693,7 @@ Then("再開啟記帳表單時日期是今天、項目是空的", async ({ world
   const form = entryForm(page);
   await form.waitFor({ state: "visible" });
   await expect(form.getByLabel("項目", { exact: true })).toHaveValue("");
-  await expect(form.locator(".entry-defaults")).toContainText("今天");
+  await expect(form.getByRole("button", { name: "日期", exact: true })).toHaveText("今天");
   await expect(form.locator('input[name="transactionDate"]')).toHaveValue("2026-11-25");
 });
 

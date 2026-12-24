@@ -179,56 +179,47 @@ for (const combo of combos) {
       await page.getByRole("button", { name: "＋ 記一筆" }).click();
       const sheet = page.getByRole("dialog", { name: "記一筆" });
       await expect(sheet).toBeVisible();
-      await sheet.locator(".entry-defaults").click();
-      const fields: Array<[string, Locator]> = [
-        ["項目 TextInput", sheet.getByRole("textbox", { name: /項目/ })],
-        ["金額", sheet.locator('input[name="amount"]')],
-        ["付款來源 Select", sheet.getByRole("textbox", { name: "付款來源" }).or(sheet.locator('input[aria-label="付款來源"]')).first()],
-        ["日期 DatePickerInput", sheet.locator(".entry-transaction-date .mantine-Input-input")],
-      ];
-      for (const [label, field] of fields) {
-        await expect(field, label).toBeVisible();
-        record(combo, label, "default", "non-text", await measure(field, "border"));
-        await field.hover();
-        record(combo, label, "hover", "non-text", await measure(field, "border"));
-        const before = await box(field);
-        await field.focus();
-        const focused = await measure(field, "input-focus");
-        record(combo, label, "focus", "non-text", focused);
-        const after = await box(field);
-        geometry.push({ combo: name, target: label, before, after, same: before === after });
-        cues.push({ combo: name, target: label, cue: "focus 內圈（inset shadow）與邊界同為焦點色", present: /inset/.test(focused.note ?? "") && /ring-matches-border=true/.test(focused.note ?? "") });
-        await field.blur();
-      }
-      // 項目有填、金額為 0 → 走 App 自己的欄位錯誤（空白會被瀏覽器原生 required 擋下）
-      await fields[0]![1].fill("A4 錯誤");
-      await fields[1]![1].fill("0");
-      await sheet.getByRole("button", { name: "儲存", exact: false }).last().click();
-      const error = sheet.locator(".mantine-InputWrapper-error").first();
+      const field = (label: string) => sheet.getByLabel(label, { exact: true });
+      // 卡片底色跟著分類換：每一種底色都量文字、錯誤與欄位底線。
+      await field("金額（元）").fill("5-9");
+      const error = sheet.locator(".mantine-InputWrapper-error");
       await expect(error).toBeVisible();
-      record(combo, "欄位錯誤文字", "error", "text", await measure(error, "text"));
-      const marker = await error.evaluate((el) => { const s = getComputedStyle(el, "::before"); return { content: s.content, mask: s.maskImage || s.webkitMaskImage, width: s.width }; });
+      const marker = await error.evaluate((el) => { const s = getComputedStyle(el, "::before"); return { content: s.content, mask: s.maskImage || s.webkitMaskImage }; });
       cues.push({ combo: name, target: "欄位錯誤", cue: `警示符號 ::before（content=${marker.content}）`, present: marker.content === '""' && /svg/.test(marker.mask) });
-      const errorInput = sheet.locator(".mantine-Input-wrapper[data-error] .mantine-Input-input").first();
-      // App 送出後會聚焦第一個錯誤欄位；先失焦才是未聚焦的錯誤狀態。
-      await errorInput.evaluate((el) => (el as HTMLElement).blur());
-      record(combo, "錯誤欄位邊界", "error", "non-text", await measure(errorInput, "border"));
-      const beforeErr = await box(errorInput);
-      await errorInput.focus();
-      const errorFocus = await measure(errorInput, "input-focus");
-      record(combo, "錯誤欄位邊界", "error+focus", "non-text", errorFocus);
-      cues.push({ combo: name, target: "錯誤欄位 focus", cue: "改用焦點色粗框（不與紅框混色）", present: /ring-matches-border=true/.test(errorFocus.note ?? "") });
-      geometry.push({ combo: name, target: "錯誤欄位", before: beforeErr, after: await box(errorInput), same: beforeErr === await box(errorInput) });
-      await shot(page, `${name}-entry-error-focus`);
+      for (const tone of ["blue", "orange", "rose", "sage", "violet", "slate", "sand"]) {
+        await sheet.locator(".entry-card").evaluate((card, value) => { (card as HTMLElement).dataset.tone = value; }, tone);
+        record(combo, `欄位錯誤文字（${tone}）`, "error", "text", await measure(error, "text"));
+        record(combo, `金額（${tone}）`, "default", "text", await measure(sheet.locator(".entry-amount-total"), "text"));
+        record(combo, `欄位名稱（${tone}）`, "default", "text", await measure(sheet.locator(".entry-text > span").first(), "text"));
+        const line = await field("商家").evaluate((el) => {
+          const h = (window as unknown as { __a4: { backdrop(e: Element | null): number[]; ratio(a: number[], b: number[]): number; hex(c: number[]): string; solid(v: string, u: number[]): number[] } }).__a4;
+          const cs = getComputedStyle(el); const bg = h.backdrop(el); const fg = h.solid(cs.borderBottomColor, bg);
+          return { fg: h.hex(fg), bg: h.hex(bg), ratio: h.ratio(fg, bg), note: `border-bottom ${cs.borderBottomWidth} ${cs.borderBottomStyle}` };
+        });
+        record(combo, `商家底線（${tone}）`, "default", "non-text", line);
+      }
+      await shot(page, `${name}-entry-error`);
 
-      // 鍵盤焦點：記帳類型分頁（Mantine Button）、取消按鈕
-      await sheet.locator(".entry-type-tabs button").first().focus();
+      // 取得焦點時底線由 1px 變 2px，位置與大小不變。
+      for (const label of ["商家", "項目", "備註"]) {
+        const input = field(label);
+        const before = await box(input);
+        await input.focus();
+        geometry.push({ combo: name, target: label, before, after: await box(input), same: before === await box(input) });
+        cues.push({ combo: name, target: label, cue: "焦點底線 2px", present: await input.evaluate((el) => getComputedStyle(el).borderBottomWidth) === "2px" });
+      }
+
+      // 鍵盤焦點：類型分頁、日期、✕
+      await sheet.getByRole("tab", { name: "支出", exact: true }).focus();
       await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
-      const tab = page.locator(":focus");
-      record(combo, "類型分頁 Button", "focus-visible", "non-text", await measure(tab, "outline"));
-      const cancel = sheet.getByRole("button", { name: "取消" });
-      await cancel.focus(); await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
-      if (await cancel.evaluate((el) => el === document.activeElement)) record(combo, "取消 Button", "focus-visible", "non-text", await measure(cancel, "outline"));
+      for (const label of ["類型分頁", "日期", "關閉"]) {
+        const focused = page.locator(":focus");
+        if (label !== "類型分頁") await expect(focused).toHaveAttribute("aria-label", label);
+        const ring = await measure(focused, "outline");
+        record(combo, label, "focus-visible", "non-text", ring);
+        cues.push({ combo: name, target: label, cue: "焦點外框 2px", present: /outline 2px solid/.test(ring.note ?? "") });
+        await page.keyboard.press("Tab");
+      }
     });
 
     test("save toast keeps a light focus ring on the filled surface", async ({ page }) => {

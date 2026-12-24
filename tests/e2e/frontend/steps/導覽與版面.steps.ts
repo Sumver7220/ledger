@@ -158,16 +158,16 @@ Then(
   },
 );
 
-// T318 `"儲存" 與 "取消" 完整可見且可點選`
+// T318 `"儲存" 與 "關閉" 完整可見且可點選`
 // 確認兩個操作按鈕完整位於 visual viewport 內，且按鈕中心的實際點擊目標仍屬於該按鈕。
 Then(
-  '"儲存" 與 "取消" 完整可見且可點選',
+  '"儲存" 與 "關閉" 完整可見且可點選',
   async ({ world }: { world: FrontendWorld }) => {
     const page = world.page;
     const form = page.locator('[aria-label="記一筆"]');
     await form.waitFor({ state: "visible" });
 
-    for (const label of ["儲存", "取消"]) {
+    for (const label of ["儲存", "關閉"]) {
       const button = form.getByRole("button", { name: label, exact: true });
       assert.equal(await button.count(), 1, `記帳表單中應恰有一個「${label}」按鈕`);
       await button.waitFor({ state: "visible" });
@@ -195,10 +195,10 @@ Then(
   },
 );
 
-// T319 `"儲存" 與 "取消" 沒有被底部導覽或螢幕鍵盤遮住`
+// T319 `"儲存" 與 "關閉" 沒有被底部導覽或螢幕鍵盤遮住`
 // 確認按鈕的矩形不與固定底部導覽或模擬螢幕鍵盤區域重疊。
 Then(
-  '"儲存" 與 "取消" 沒有被底部導覽或螢幕鍵盤遮住',
+  '"儲存" 與 "關閉" 沒有被底部導覽或螢幕鍵盤遮住',
   async ({ world }: { world: FrontendWorld }) => {
     const page = world.page;
     const form = page.locator('[aria-label="記一筆"]');
@@ -219,7 +219,7 @@ Then(
     const overlaps = (a: { left: number; top: number; right: number; bottom: number }, b: typeof a) =>
       a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-    for (const label of ["儲存", "取消"]) {
+    for (const label of ["儲存", "關閉"]) {
       const button = form.getByRole("button", { name: label, exact: true });
       assert.equal(await button.count(), 1, `記帳表單中應恰有一個「${label}」按鈕`);
       const rect = await button.boundingBox();
@@ -844,11 +844,6 @@ Then("記帳表單的焦點在 {string}", async ({ world }: { world: FrontendWor
   assert.equal(await form.getByLabel(label, { exact: true }).evaluate((element) => element === document.activeElement), true, `焦點應在「${label}」`);
 });
 
-Then("記帳表單摘要顯示 {string}", async ({ world }: { world: FrontendWorld }, summary: string) => {
-  const defaults = world.page.locator('[aria-label="記一筆"] .entry-defaults');
-  await defaults.getByText(summary, { exact: true }).waitFor({ state: "visible" });
-});
-
 Given("{string} 在記帳表單輸入項目 {string}", async ({ world }: { world: FrontendWorld }, userName: string, title: string) => {
   const page = await world.pageFor(userName);
   await page.locator('[aria-label="記一筆"]').getByLabel("項目", { exact: true }).fill(title);
@@ -857,7 +852,6 @@ Given("{string} 在記帳表單輸入項目 {string}", async ({ world }: { world
 When("{string} 展開付款來源選單後按 Esc", async ({ world }: { world: FrontendWorld }, userName: string) => {
   const page = await world.pageFor(userName);
   const form = page.locator('[aria-label="記一筆"]');
-  await form.locator(".entry-defaults").click();
   await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
   await page.getByRole("option").first().waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
@@ -880,10 +874,10 @@ When("{string} 按 Esc 關閉記帳表單後重新開啟", async ({ world }: { w
   await form.waitFor({ state: "visible" });
 });
 
-When("{string} 按取消後重新開啟記帳表單", async ({ world }: { world: FrontendWorld }, userName: string) => {
+When("{string} 按 ✕ 後重新開啟記帳表單", async ({ world }: { world: FrontendWorld }, userName: string) => {
   const page = await world.pageFor(userName);
   const form = page.locator('[aria-label="記一筆"]');
-  await form.getByRole("button", { name: "取消", exact: true }).click();
+  await form.getByRole("button", { name: "關閉", exact: true }).click();
   await form.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "＋記帳", exact: true }).click();
   await form.waitFor({ state: "visible" });
