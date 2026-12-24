@@ -149,7 +149,7 @@ test("不同月份：切到 10 月的慢回應晚於 9 月送達，畫面仍是 
   expect(urls[0]).toContain("month=2026-10");
 });
 
-test("不帶月份的初次載入失敗後重試：顯示伺服器本月並補上網址，不重抓", async ({ page }) => {
+test("不帶月份的初次載入失敗後重試：網址與請求都是伺服器本月，不重抓", async ({ page }) => {
   const { urls } = await control(page, ["fail", "pass"]);
   await page.goto("/analysis");
   await expect(loadError(page)).toBeVisible();
@@ -158,7 +158,7 @@ test("不帶月份的初次載入失敗後重試：顯示伺服器本月並補�
   await expect(page).toHaveURL(/\/analysis\?month=2026-11$/);
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
   expect(urls).toHaveLength(2);
-  expect(urls.every((url) => !new URL(url).searchParams.has("month"))).toBe(true);
+  expect(urls.map((url) => new URL(url).searchParams.get("month"))).toEqual(["2026-11", "2026-11"]);
 });
 
 test("切趨勢再回單月：切換前送出的同月請求晚到，不得蓋掉回單月後的金額", async ({ page }) => {
@@ -175,4 +175,17 @@ test("切趨勢再回單月：切換前送出的同月請求晚到，不得蓋�
   await expect(summary(page)).toHaveText(shown(before + 111));
   await releaseAndSettle(page, held[0]!.release, urls, urls.length);
   await expect(summary(page)).toHaveText(shown(before + 111));
+});
+
+test("分頁開著跨到下個月：從趨勢切回單月時改用伺服器的新本月", async ({ page }) => {
+  await page.goto("/analysis?view=trend");
+  await page.waitForLoadState("networkidle");
+  try {
+    expect((await page.request.put("/api/test/clock", { data: { now: "2026-12-02T10:00:00+08:00" } })).ok()).toBe(true);
+    await page.getByRole("radiogroup", { name: "分析模式" }).getByText("單月", { exact: true }).click();
+    await expect(page).toHaveURL(/\/analysis\?month=2026-12$/);
+    await expect(page.getByRole("button", { name: "分析月份" })).toContainText("12 月");
+  } finally {
+    await page.request.delete("/api/test/clock");
+  }
 });

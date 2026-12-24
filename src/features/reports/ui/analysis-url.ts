@@ -1,7 +1,7 @@
 /**
  * 分析頁網址（N01 技術計畫 3.1）：解析、正規化與產生。
  *
- * - 單月去向：month（省略＝伺服器本月）、by、sort、all；預設值不寫進網址。
+ * - 單月去向：month（省略＝伺服器本月，由頁面帶入）、by、sort、all；預設值不寫進網址。
  * - 趨勢：fromMonth＋toMonth（舊連結），或 view=trend（伺服器預設近 6 個月）；忽略單月參數。
  * - 呈現選項（by／sort／all／view）不正確只改回預設；日期（month／fromMonth／toMonth）不正確、重複、
  *   顛倒或超過 24 個月時回報 invalid，畫面提示並等使用者重設，不改用替代期間。
