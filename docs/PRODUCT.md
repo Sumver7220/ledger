@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-功能現況見 [specs/domain.md](specs/domain.md)，已知限制見 [specs/known-issues.md](specs/known-issues.md)，畫面規範見 [DESIGN.md](DESIGN.md)。這份只寫「為誰做、怎麼取捨」。
+功能現況見 [specs/domain.md](../specs/domain.md)，已知限制見 [specs/known-issues.md](../specs/known-issues.md)，畫面規範見 [DESIGN.md](DESIGN.md)。這份只寫「為誰做、怎麼取捨」。
 
 ## Platform
 

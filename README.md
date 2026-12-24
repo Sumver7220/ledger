@@ -91,6 +91,7 @@ npm run test:verification -- --grep "calendar"
 - `tests/verification/`：不依賴外部 feature 來源的必要回歸測試。
 - `tests/fixtures/prototype/index.html`：匯入測試用唯讀原型；僅由測試瀏覽器在獨立 origin 提供。
 - `prisma/`：資料模型與遷移。
+- `docs/`：[產品定位](docs/PRODUCT.md)、[畫面規範](docs/DESIGN.md)與 iPhone 捷徑說明。
 - `src/styles/ledger-theme.ts`、`tokens.css`、`interface.css`：共用色票與介面規則。
 
 規格與原型來源及本專案的調整記於 [來源說明](specs/SOURCES.md)。

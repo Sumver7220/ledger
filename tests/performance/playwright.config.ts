@@ -8,8 +8,8 @@ process.env.LEDGER_TEST = "1"; // 只給測試程序本身的 prisma 連到隔�
 const production = process.env.PERF_SERVER === "production";
 const baseURL = `http://localhost:${production ? 3175 : 3174}`;
 export default defineConfig({
-  testDir: "tests/performance", outputDir: "test-results/performance/artifacts", workers: 1, fullyParallel: false, timeout: 1_800_000,
-  reporter: [["list"], ["json", { outputFile: `test-results/performance/report-${production ? "production" : "dev"}.json` }]],
-  globalSetup: "./tests/performance/start-perf-server.ts",
+  testDir: ".", outputDir: "../../test-results/performance/artifacts", workers: 1, fullyParallel: false, timeout: 1_800_000,
+  reporter: [["list"], ["json", { outputFile: `../../test-results/performance/report-${production ? "production" : "dev"}.json` }]],
+  globalSetup: "./start-perf-server.ts",
   use: { baseURL, viewport: { width: 1440, height: 1000 }, trace: "off", screenshot: "off", video: "off" },
 });

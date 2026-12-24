@@ -3,7 +3,7 @@
 | 項目     | 內容 |
 | -------- | ---- |
 | 專案     | `ledger` |
-| 設定     | [spec.config.json](../spec.config.json) |
+| 設定     | [spec.config.json](spec.config.json) |
 | 最後更新 | 2026-12-24（依功能分資料夾） |
 
 ## 1. 專案是什麼

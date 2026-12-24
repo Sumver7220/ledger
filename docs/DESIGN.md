@@ -9,11 +9,11 @@ description: 精緻但溫暖的個人記帳介面：字少、金額好讀，不�
 
 | 內容 | 位置 |
 | ---- | ---- |
-| 色票（兩種配色、明暗） | [src/styles/ledger-colors.ts](src/styles/ledger-colors.ts) |
-| Mantine 主題 | [src/styles/ledger-theme.ts](src/styles/ledger-theme.ts) |
-| 字級、間距與版面數值 | [src/styles/tokens.css](src/styles/tokens.css) |
-| 共用版面 | [src/styles/layout.css](src/styles/layout.css) |
-| 對比測試 | [tests/styles/ledger-contrast.test.ts](tests/styles/ledger-contrast.test.ts) |
+| 色票（兩種配色、明暗） | [src/styles/ledger-colors.ts](../src/styles/ledger-colors.ts) |
+| Mantine 主題 | [src/styles/ledger-theme.ts](../src/styles/ledger-theme.ts) |
+| 字級、間距與版面數值 | [src/styles/tokens.css](../src/styles/tokens.css) |
+| 共用版面 | [src/styles/layout.css](../src/styles/layout.css) |
+| 對比測試 | [tests/styles/ledger-contrast.test.ts](../tests/styles/ledger-contrast.test.ts) |
 
 ## Overview
 
@@ -52,7 +52,7 @@ description: 精緻但溫暖的個人記帳介面：字少、金額好讀，不�
 
 ## Typography
 
-系統繁中字體。字重只用 400、500、600；大數字用 500 並略為縮小字距。金額使用等寬數字與千分位，寫法見 [前端共用 DSL](specs/truth/features/frontend/dsl.md) 的「金額顯示」。
+系統繁中字體。字重只用 400、500、600；大數字用 500 並略為縮小字距。金額使用等寬數字與千分位，寫法見 [前端共用 DSL](../specs/truth/features/frontend/dsl.md) 的「金額顯示」。
 
 長名稱可以換行，但不能擠掉金額。截斷的內容要能在明細看到全文，不能只靠滑鼠停留提示。
 
