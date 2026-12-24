@@ -60,7 +60,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 | 日期 | change | 摘要 | 推翻 |
 | ---- | ------ | ---- | ---- |
-| 2026-12-24 | — | 分析頁還沒載入完就切到別頁，不再被拉回分析頁；手機上很大的金額不會超出卡片（known-issues #15、#16）。不改任何規則 | |
+| 2026-12-24 | — | 1.8.3：分析頁還沒載入完就切到別頁，不再被拉回分析頁；手機上很大的金額不會超出卡片（known-issues #15、#16）。不改任何規則 | |
 | 2026-12-24 | [feature-folders](changes/2026-12-24-feature-folders.md) | 程式碼依功能分資料夾，並訂出專案規範（[ARCHITECTURE.md](../ARCHITECTURE.md)），違反時測試會擋下；API 檔案不再直接操作資料庫。不改任何規則 | |
 | 2026-12-24 | [tidy-architecture](changes/2026-12-24-tidy-architecture.md) | 整理架構：畫面統一用 `src/lib/api.ts` 跟伺服器要資料；金額上限、付款方式、台北日期各只寫一次；拆開三個大檔案；刪掉沒用到的樣式與檔案。不改任何規則 | |
 | 2026-12-24 | [fewer-db-round-trips](changes/2026-12-24-fewer-db-round-trips.md) | 1.8.2：每次操作依序來回資料庫的次數少約三到七成；補寫第一次使用的規則 ST-B28、ST-B29。不改任何行為 | |
