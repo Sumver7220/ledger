@@ -6,6 +6,7 @@
 
 - Node.js 24、npm，以及可連線的 PostgreSQL。用 `npm ci` 安裝和 `package-lock.json` 相同的版本。
 - `.env` 要填 `DATABASE_URL`、`TEST_DATABASE_URL`、`BETTER_AUTH_SECRET` 與 `BETTER_AUTH_URL`。開發與測試必須使用不同資料庫。
+- 剛 clone 下來、還沒執行過 `npm run dev` 時，先跑一次 `npx next typegen`，型別檢查才找得到 Next 產生的型別。
 - 第一次啟動前先建立 `DATABASE_URL` 指向的資料庫；`npx prisma migrate deploy` 會更新它的結構。
 - 註冊需要邀請碼。第一個帳號用 `npm run create-user -- <email> <password> <name>` 建立，之後在「設定 → 邀請」產生邀請碼（一次一組、用過即失效、7 天到期）。
 - `npm run build` 會先套用資料庫遷移再建置，`npm run start` 啟動正式模式。正式模式設定 `LEDGER_TEST=1` 時會拒絕啟動，避免測試功能外露。
