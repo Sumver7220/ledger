@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseChangelog } from "../../src/lib/changelog";
+import { parseChangelog } from "../../src/features/settings/domain/changelog";
 
 const changelog = readFileSync("CHANGELOG.md", "utf8");
 const packageVersion = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;

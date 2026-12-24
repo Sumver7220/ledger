@@ -1,4 +1,4 @@
-import OverviewClient from "./overview-client";
+import OverviewClient from "@/features/reports/ui/overview-client";
 
 // The ledger layout is request-time rendered for authentication, so resolving
 // the overview query at the page boundary is intentionally blocking as well.

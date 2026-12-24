@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthlyChartScale, monthlyChartTickLabel } from "../../src/lib/monthly-chart";
+import { monthlyChartScale, monthlyChartTickLabel } from "../../src/features/reports/ui/monthly-chart";
 
 describe("monthly chart signed values", () => {
   it("keeps signed axis labels readable across amount sizes", () => {

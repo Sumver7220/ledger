@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
 
 // F06：BDD 之外的必要情境（規格第 6 節）——非網站來源、換來源重設分頁、網址正規化、

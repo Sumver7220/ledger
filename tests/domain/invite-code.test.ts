@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateInviteCode, INVITE_CODE_ALPHABET, normalizeInviteCode } from "../../src/domain/invite-code";
+import { generateInviteCode, INVITE_CODE_ALPHABET, normalizeInviteCode } from "../../src/shared/domain/invite-code";
 
 describe("邀請碼", () => {
   it("產生 6 碼，只用不易看錯的字元", () => {

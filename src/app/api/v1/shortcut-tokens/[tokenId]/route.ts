@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { revokeShortcutToken } from "@/server/shortcut-tokens";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { revokeShortcutToken } from "@/features/shortcut/server/shortcut-tokens";
 
 type RouteContext = { params: Promise<{ tokenId: string }> };
 

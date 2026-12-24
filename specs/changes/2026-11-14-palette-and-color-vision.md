@@ -19,7 +19,7 @@
 
 ## 規則差異
 
-無。設計原則寫在 [DESIGN.md](../../DESIGN.md)，切換行為由 `tests/verification/appearance.spec.ts` 守住，沒有寫成規則。
+無。設計原則寫在 [DESIGN.md](../../docs/DESIGN.md)，切換行為由 `tests/verification/appearance.spec.ts` 守住，沒有寫成規則。
 
 ## 作法
 

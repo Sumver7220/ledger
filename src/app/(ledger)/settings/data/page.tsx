@@ -1,4 +1,4 @@
-import { DataSection } from "@/components/settings/simple-sections";
+import { DataSection } from "@/features/settings/ui/simple-sections";
 
 export default function Page() {
   return <DataSection />;

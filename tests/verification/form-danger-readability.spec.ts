@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
 
 // A4（F04／F05）：四種配色 × 明暗，以實際 computed style 量測輸入框、焦點與危險操作。

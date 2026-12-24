@@ -1,5 +1,5 @@
 import pg from "pg";
-import { resolveDatabaseUrl } from "../../../src/server/db/database-url";
+import { resolveDatabaseUrl } from "../../../src/shared/server/db/database-url";
 
 // 前後端 BDD 共用的測試資料庫連線；只連 TEST_DATABASE_URL（LEDGER_TEST=1 由 cucumber.mjs／playwright.config.ts 設定）。
 if (process.env.LEDGER_TEST !== "1") throw new Error("BDD 必須在 LEDGER_TEST=1 下執行。");

@@ -1,5 +1,5 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { createInvite, getCurrentInvite, revokeInvite } from "@/server/auth/invites";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { createInvite, getCurrentInvite, revokeInvite } from "@/shared/server/access/invites";
 
 // 邀請屬於帳號；沿用 withLedger 只是為了共用登入檢查。
 export const GET = withLedger(async (_request, { user }) => Response.json(await getCurrentInvite(user.id)));

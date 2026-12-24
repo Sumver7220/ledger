@@ -1,7 +1,7 @@
 // 權威 DSL：specs/truth/features/frontend/固定與分期/dsl.md
 // 本檔只承接該 dsl.md 的句型（tasks.md Phase 3）。
-import { shortDate } from "@/lib/format";
-import { formatLedgerMonth } from "@/lib/ledger-month";
+import { shortDate } from "@/shared/ui/format";
+import { formatLedgerMonth } from "@/shared/ui/ledger-month";
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { Given, Then, When } from "../support/fixtures";

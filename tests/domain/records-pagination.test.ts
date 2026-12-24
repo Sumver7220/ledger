@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareRecordBoundaries, encodeRecordCursor, readRecordsPagination, recordScope, type RecordBoundary } from "../../src/server/records-pagination";
+import { compareRecordBoundaries, encodeRecordCursor, readRecordsPagination, recordScope, type RecordBoundary } from "../../src/features/reports/server/records-pagination";
 
 const row: RecordBoundary = { id: "00000000-0000-4000-8000-000000000001", date: "2026-11-08", createdAt: "2026-11-08T10:00:00.123456Z", kind: "transaction" };
 describe("records cursor boundaries", () => {

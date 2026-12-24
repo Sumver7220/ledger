@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { ORDER_LISTS } from "@/domain/display-order";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { getSettingsView, saveDisplayOrder } from "@/server/services/settings";
+import { ORDER_LISTS } from "@/shared/domain/display-order";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { getSettingsView, saveDisplayOrder } from "@/features/settings/server/settings";
 
 const schema = z.object({
   list: z.enum(ORDER_LISTS),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultReturnTarget, detailHref, parseAnalysisReturn, parseReturnTarget, returnTargetLabel } from "../../src/lib/detail-return";
+import { defaultReturnTarget, detailHref, parseAnalysisReturn, parseReturnTarget, returnTargetLabel } from "../../src/shared/ui/detail-return";
 
 const DEBT = "0f8fad5b-d9cb-469f-a165-70867728950e";
 

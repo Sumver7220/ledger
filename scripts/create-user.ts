@@ -1,7 +1,7 @@
 // 在本機直接建立帳號的腳本（也可以從網頁的 /sign-up 註冊）。
 // 用法：npm run create-user -- <email> <password> [name]
 import "dotenv/config";
-import { createCredentialUser } from "../src/server/auth/provision";
+import { createCredentialUser } from "../src/shared/server/access/provision";
 
 async function main() {
   const [email, password, name] = process.argv.slice(2);

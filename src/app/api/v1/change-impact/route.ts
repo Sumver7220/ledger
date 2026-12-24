@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { readTransactionDeleteImpact } from "@/server/transaction-delete-impact";
-import { readDebtDeleteImpact } from "@/server/debt-delete-impact";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { readTransactionDeleteImpact } from "@/features/transactions/server/transaction-delete-impact";
+import { readDebtDeleteImpact } from "@/features/debts/server/debt-delete-impact";
 
 const schema = z.discriminatedUnion("targetType", [
   z.object({ targetType: z.literal("transaction"), targetId: z.string().uuid(), action: z.literal("delete") }),

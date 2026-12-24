@@ -1,4 +1,4 @@
-/* Mantine's package styles are intentionally kept outside the legacy CSS layer. */
+/* Mantine's package styles are intentionally kept outside the common CSS layer. */
 body {
   color: var(--color-ink);
   background: var(--color-bg);

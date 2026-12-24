@@ -1,6 +1,6 @@
-import { auth } from "@/server/auth/auth";
-import { prisma } from "@/server/db/prisma";
-import { testOnly } from "@/server/test-support";
+import { auth } from "@/shared/server/access/auth";
+import { prisma } from "@/shared/server/db/prisma";
+import { testOnly } from "@/shared/server/test-support";
 
 // 操作前快照涵蓋的帳務表（後端與前端 dsl.md 共通約定）。
 const SNAPSHOT_TABLES = [

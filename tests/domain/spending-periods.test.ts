@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { daysInMonth, shiftMonth, spendingPeriods, spendingQueryPeriods } from "../../src/domain/spending-periods";
-import { taipeiDate } from "../../src/domain/taipei-date";
+import { addMonths } from "../../src/shared/domain/month";
+import { daysInMonth, spendingPeriods, spendingQueryPeriods } from "../../src/features/reports/domain/spending-periods";
+import { taipeiDate } from "../../src/shared/domain/taipei-date";
 
 describe("spendingPeriods", () => {
   it("已過完的月份比上月整月", () => {
@@ -56,10 +57,10 @@ describe("taipeiDate", () => {
   });
 });
 
-describe("shiftMonth／daysInMonth", () => {
+describe("addMonths／daysInMonth", () => {
   it("跨年與閏年", () => {
-    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
-    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2027-01", -1)).toBe("2026-12");
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
     expect(daysInMonth("2028-02")).toBe(29);
     expect(daysInMonth("2026-02")).toBe(28);
     expect(daysInMonth("2100-02")).toBe(28);

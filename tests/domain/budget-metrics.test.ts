@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "../../src/domain/budget-metrics";
+import { budgetLine, categoryBudgetsExceedTotal, summarizeBudgetUsage } from "../../src/features/budgets/domain/budget-metrics";
 
 describe("budgetLine", () => {
   it("總支出預算 3,000、已使用 1,500", () => {

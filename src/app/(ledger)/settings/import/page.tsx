@@ -1,4 +1,4 @@
-import { DataImportWorkspace } from "@/components/data-import-workspace";
+import { DataImportWorkspace } from "@/features/data-transfer/ui/data-import-workspace";
 
 export const instant = false;
 

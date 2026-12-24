@@ -1,5 +1,5 @@
-import { parseExchange, readJson, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/server/trips/http";
-import { recordExchange } from "@/server/trips/service";
+import { parseExchange, readJson, tripWrite, viewerOf, type TripRouteContext, withTrip } from "@/features/trips/server/http";
+import { recordExchange } from "@/features/trips/server/exchanges";
 
 export const POST = withTrip(async (request, context, { params }: TripRouteContext) => {
   const input = parseExchange(await readJson(request));

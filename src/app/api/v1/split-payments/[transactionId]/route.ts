@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { assertNotTripManaged } from "@/server/trips/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountOrZeroSchema, amountSchema } from "@/server/http/schemas";
-import { toTransactionSummary } from "@/server/transaction-view";
-import { updateSplitPayment } from "@/server/services/split-payments";
+import { assertNotTripManaged } from "@/features/trips/server/postings";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountOrZeroSchema, amountSchema } from "@/shared/server/http/schemas";
+import { toTransactionSummary } from "@/features/transactions/server/transaction-view";
+import { updateSplitPayment } from "@/features/transactions/server/split-payments";
+import { requireVersion } from "@/shared/server/http/version";
 
 type RouteContext = { params: Promise<{ transactionId: string }> };
 const counterparty = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);
@@ -16,11 +17,8 @@ const schema = z.object({
   ])).min(1),
 });
 
-async function readVersion(request: Request) { const version = Number(request.headers.get("if-match")?.replaceAll('"', "")); return Number.isInteger(version) ? version : null; }
-
 export const PUT = withLedger(async (request, context, { params }: RouteContext) => {
-  const version = await readVersion(request);
-  if (version === null) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const version = requireVersion(request);
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "請檢查代墊分攤與付款總額");
   const input = parsed.data, { transactionId } = await params;

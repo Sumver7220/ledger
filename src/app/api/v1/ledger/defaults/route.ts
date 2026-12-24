@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { paymentMethodSchema } from "@/server/http/schemas";
-import { getSettingsView, updateLedgerDefaults } from "@/server/services/settings";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { paymentMethodSchema } from "@/shared/server/http/schemas";
+import { getSettingsView, updateLedgerDefaults } from "@/features/settings/server/settings";
+import { requireVersion } from "@/shared/server/http/version";
 
 const schema = z.object({
   defaultCategoryId: z.string().uuid().nullable(),
@@ -12,8 +13,7 @@ const schema = z.object({
 
 export const PUT = withLedger(async (request, context) => {
 
-  const version = Number(request.headers.get("if-match")?.replaceAll('"', ""));
-  if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const version = requireVersion(request);
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "VALIDATION_FAILED", "輸入格式不正確");

@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
 
 // F01：金額不可因失焦、格式化或送出被默默改成另一個合法金額。

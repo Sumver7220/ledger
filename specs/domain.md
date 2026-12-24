@@ -3,14 +3,14 @@
 | 項目     | 內容 |
 | -------- | ---- |
 | 專案     | `ledger` |
-| 設定     | [spec.config.json](../spec.config.json) |
-| 最後更新 | 2026-12-24（整理現有架構） |
+| 設定     | [spec.config.json](spec.config.json) |
+| 最後更新 | 2026-12-24（依功能分資料夾） |
 
 ## 1. 專案是什麼
 
 個人記帳網站：快速記下收支，回顧時看得懂錢花去哪裡。每個人有自己的帳本，可以互相唯讀查看，也可以一起記一趟旅行的花費再結算。除了網頁，還能用 iPhone 捷徑手動記帳，或在 Apple Pay 付款後自動記下。
 
-Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），登入用 Better Auth，部署在 Vercel。推送 `main` 會自動部署到正式環境，建置時一併套用資料庫遷移。
+Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），登入用 Better Auth，部署在 Vercel。推送 `main` 會自動部署到正式環境，建置時一併套用資料庫遷移。程式碼照下面的功能地圖分資料夾，規範見 [專案架構](../ARCHITECTURE.md)。
 
 ## 2. 功能地圖
 
@@ -60,6 +60,7 @@ Next.js（App Router）、React、Mantine；資料在 PostgreSQL（Prisma），�
 
 | 日期 | change | 摘要 | 推翻 |
 | ---- | ------ | ---- | ---- |
+| 2026-12-24 | [feature-folders](changes/2026-12-24-feature-folders.md) | 程式碼依功能分資料夾，並訂出專案規範（[ARCHITECTURE.md](../ARCHITECTURE.md)），違反時測試會擋下；API 檔案不再直接操作資料庫。不改任何規則 | |
 | 2026-12-24 | [tidy-architecture](changes/2026-12-24-tidy-architecture.md) | 整理架構：畫面統一用 `src/lib/api.ts` 跟伺服器要資料；金額上限、付款方式、台北日期各只寫一次；拆開三個大檔案；刪掉沒用到的樣式與檔案。不改任何規則 | |
 | 2026-12-24 | [fewer-db-round-trips](changes/2026-12-24-fewer-db-round-trips.md) | 1.8.2：每次操作依序來回資料庫的次數少約三到七成；補寫第一次使用的規則 ST-B28、ST-B29。不改任何行為 | |
 | 2026-12-24 | — | 1.8.2：TX-B12 補修：1.8.1 讓代墊和第一位對象的建立時間相同，所有紀錄裡的先後不固定，改成對象一定晚於代墊（commit f2f21c6） | |

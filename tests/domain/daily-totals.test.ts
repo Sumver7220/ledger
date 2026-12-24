@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyTotals } from "../../src/domain/daily-totals";
+import { dailyTotals } from "../../src/features/reports/domain/daily-totals";
 
 describe("dailyTotals", () => {
   it("同一天多筆支出與收入加總在同一天", () => {

@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { DomainError } from "@/domain/errors";
-import { counterpartySchema, readJson, tripWrite, viewerOf, withTrip } from "@/server/trips/http";
-import { createTrip, listTrips } from "@/server/trips/service";
+import { DomainError } from "@/shared/domain/errors";
+import { counterpartySchema, readJson, tripWrite, viewerOf, withTrip } from "@/features/trips/server/http";
+import { createTrip } from "@/features/trips/server/trips";
+import { listTrips } from "@/features/trips/server/trip-view";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(60),

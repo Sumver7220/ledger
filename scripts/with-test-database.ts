@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import pg from "pg";
-import { resolveDatabaseUrl } from "../src/server/db/database-url";
+import { resolveDatabaseUrl } from "../src/shared/server/db/database-url";
 
 // 每次驗證建立全新的資料庫；既有 TEST_DATABASE_URL 只用於連線建立／刪除它。
 // BDD 的 resetDatabase 只允許在此 runner 建立的資料庫內執行。

@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { auth } from "@/server/auth/auth";
-import { isInviteUsable, normalizeInviteCode } from "@/server/auth/invites";
-import { SignUpForm } from "./sign-up-form";
+import { auth } from "@/shared/server/access/auth";
+import { isInviteUsable, normalizeInviteCode } from "@/shared/server/access/invites";
+import { SignUpForm } from "@/features/auth/ui/sign-up-form";
 
 export const instant = false;
 

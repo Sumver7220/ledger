@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { prisma } from "../../src/server/db/prisma";
-import { createCredentialUser } from "../../src/server/auth/provision";
+import { prisma } from "../../src/shared/server/db/prisma";
+import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
 
 // F07：BDD 之外的必要情境（規格第 5 節）——分頁＋捲動、重新整理、月曆、新分頁、暫存停用、

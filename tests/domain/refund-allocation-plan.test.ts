@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planRefundAllocations } from "../../src/domain/refund-allocation-plan";
+import { planRefundAllocations } from "../../src/features/transactions/domain/refund-allocation-plan";
 
 type DebtOverrides = {
   id?: string;

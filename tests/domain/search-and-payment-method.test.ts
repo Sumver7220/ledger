@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { searchAmount } from "../../src/domain/search-amount";
-import { suggestedPaymentMethod } from "../../src/lib/payment-methods";
+import { searchAmount } from "../../src/features/reports/domain/search-amount";
+import { suggestedPaymentMethod } from "../../src/shared/domain/payment-methods";
 
 describe("search amount parsing", () => {
   it("reads plain, comma and NT$ amounts as the same integer", () => {

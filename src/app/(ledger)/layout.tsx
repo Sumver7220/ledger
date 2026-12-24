@@ -1,11 +1,11 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/server/auth/auth";
-import { getPartnerView } from "@/server/partners";
-import { LedgerNavigation } from "@/components/ledger-navigation";
-import { NavigationGuardProvider } from "@/components/navigation-guard";
-import { PartnerViewBanner, PartnerViewProvider } from "@/components/partner-view";
-import { PARTNER_VIEW_COOKIE } from "@/lib/partner-view-cookie";
+import { auth } from "@/shared/server/access/auth";
+import { getPartnerView } from "@/features/partners/server/partners";
+import { LedgerNavigation } from "@/features/navigation/ui/ledger-navigation";
+import { NavigationGuardProvider } from "@/shared/ui/navigation-guard";
+import { PartnerViewBanner, PartnerViewProvider } from "@/features/partners/ui/partner-view";
+import { PARTNER_VIEW_COOKIE } from "@/features/partners/ui/partner-view-cookie";
 
 export const instant = false;
 

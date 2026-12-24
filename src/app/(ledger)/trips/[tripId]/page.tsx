@@ -1,4 +1,4 @@
-import { TripWorkspace } from "@/components/trips/trip-workspace";
+import { TripWorkspace } from "@/features/trips/ui/trip-workspace";
 
 export const instant = false;
 

@@ -18,8 +18,8 @@
     "test:frontend": "node scripts/check-specs.mjs && bddgen && node --import tsx scripts/with-test-database.ts -- node node_modules/@playwright/test/cli.js test",
     "test:frontend:run": "bddgen && playwright test",
     "test:unit": "node scripts/run-vitest.mjs run",
-    "test:verification": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config playwright.verification.config.ts",
-    "test:performance": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config playwright.performance.config.ts",
+    "test:verification": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config tests/verification/playwright.config.ts",
+    "test:performance": "node --import tsx scripts/with-test-database.ts -- npx playwright test --config tests/performance/playwright.config.ts",
     "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:backend && npm run test:frontend",
     "gen:api": "openapi-typescript specs/truth/contracts/openapi.yaml -o src/contracts/api.ts",
     "commit": "npx git-cz@4.9.0"

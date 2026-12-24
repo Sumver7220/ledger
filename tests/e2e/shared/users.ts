@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { auth } from "../../../src/server/auth/auth";
+import { auth } from "../../../src/shared/server/access/auth";
 import { query } from "./db";
 import { send } from "./transport";
 

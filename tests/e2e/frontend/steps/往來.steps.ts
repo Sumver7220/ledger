@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { DataTable } from "@cucumber/cucumber";
 import { expect } from "@playwright/test";
 import { parseAmount, parseDate } from "../../shared/parse";
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/shared/ui/format";
 import { BalancePage, BalancesPage } from "../pages";
 import { Given, Then, When } from "../support/fixtures";
 import { settle } from "../support/wait";

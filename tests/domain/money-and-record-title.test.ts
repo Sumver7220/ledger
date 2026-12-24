@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, ntd, plusMoney, recordTitle, signedMoney } from "../../src/lib/format";
+import { money, ntd, plusMoney, recordTitle, signedMoney } from "../../src/shared/ui/format";
 
 // 前端共通約定「金額顯示」（2026-12-13）。
 describe("money", () => {

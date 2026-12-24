@@ -1,6 +1,6 @@
 @import "../styles/tokens.css";
 
-@import "../styles/ledger-legacy.css";
+@import "../styles/ledger-common.css";
 @import "../styles/ledger-base.css";
 @import "../styles/pages/records.css";
 @import "../styles/mantine.css";

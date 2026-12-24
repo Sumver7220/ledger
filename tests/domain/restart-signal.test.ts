@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createRestartSignal } from "../../src/lib/restart-signal";
-import { finishRecordsRestart, isRecordsRestartPending, recordsRestartVersion, requestRecordsRestart } from "../../src/lib/records-restart";
-import { analysisRestartVersion, finishAnalysisRestart, isAnalysisRestartPending, requestAnalysisRestart } from "../../src/lib/analysis-restart";
+import { createRestartSignal } from "../../src/shared/ui/restart-signal";
+import { finishRecordsRestart, isRecordsRestartPending, recordsRestartVersion, requestRecordsRestart } from "../../src/shared/ui/records-restart";
+import { analysisRestartVersion, finishAnalysisRestart, isAnalysisRestartPending, requestAnalysisRestart } from "../../src/shared/ui/analysis-restart";
 
 describe("主導覽重新開始訊號", () => {
   it("request 增加版本並標記待處理、通知訂閱者；finish 只清除待處理", () => {

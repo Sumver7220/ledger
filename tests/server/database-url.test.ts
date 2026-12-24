@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTestMode, resolveDatabaseUrl } from "../../src/server/db/database-url";
+import { isTestMode, resolveDatabaseUrl } from "../../src/shared/server/db/database-url";
 
 const dev = "postgresql://postgres:secret@localhost:5432/ledger_dev";
 const test = "postgresql://postgres:secret@localhost:5432/ledger_test";

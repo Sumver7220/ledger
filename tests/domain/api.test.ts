@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, CONNECTION_FAILED_MESSAGE, failureText, setSignedOutHandler, setViewingLedger, type ApiFailure } from "../../src/lib/api";
+import { api, CONNECTION_FAILED_MESSAGE, failureText, setSignedOutHandler, setViewingLedger, type ApiFailure } from "../../src/shared/ui/api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const fetchMock = vi.fn<typeof fetch>();

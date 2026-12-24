@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema, paymentMethodSchema } from "@/server/http/schemas";
-import { recordTransaction } from "@/server/services/transactions";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema, paymentMethodSchema } from "@/shared/server/http/schemas";
+import { recordTransaction } from "@/features/transactions/server/transactions";
 
 const inputSchema = z.object({
   kind: z.enum(["income", "expense"]),

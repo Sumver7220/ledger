@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { assertNotTripManaged } from "@/server/trips/service";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { debtDetail } from "@/server/debt-detail";
-import { deleteManualDebt, updateManualDebt } from "@/server/services/debts";
+import { assertNotTripManaged } from "@/features/trips/server/postings";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { debtDetail } from "@/features/debts/server/debt-detail";
+import { deleteManualDebt, updateManualDebt } from "@/features/debts/server/debts";
+import { requireVersion } from "@/shared/server/http/version";
 
 type RouteContext = { params: Promise<{ debtId: string }> };
 const editSchema = z.object({
@@ -14,7 +15,6 @@ const editSchema = z.object({
   dueOn: z.iso.date().nullable().optional(),
   description: z.string().trim().max(200).nullable().optional(),
 }).refine((value) => Object.keys(value).length > 0);
-const versionFrom = (request: Request) => Number(request.headers.get("if-match")?.replaceAll('"', ""));
 
 export const GET = withLedger(async (request, context, { params }: RouteContext) => {
   const { debtId } = await params;
@@ -26,8 +26,7 @@ export const GET = withLedger(async (request, context, { params }: RouteContext)
 export const PATCH = withLedger(async (request, context, { params }: RouteContext) => {
   const { debtId } = await params;
   await assertNotTripManaged({ ledgerId: context.ledger.id, debtId });
-  const version = versionFrom(request);
-  if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const version = requireVersion(request);
   const parsed = editSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(422, "AMOUNT_INVALID", "輸入金額或日期不正確");
   const result = await updateManualDebt(context.ledger.id, debtId, version, parsed.data);
@@ -38,8 +37,7 @@ export const PATCH = withLedger(async (request, context, { params }: RouteContex
 export const DELETE = withLedger(async (request, context, { params }: RouteContext) => {
   const { debtId } = await params;
   await assertNotTripManaged({ ledgerId: context.ledger.id, debtId });
-  const version = versionFrom(request);
-  if (!Number.isInteger(version)) return jsonError(428, "PRECONDITION_REQUIRED", "缺少版本資訊，請重新載入");
+  const version = requireVersion(request);
   const result = await deleteManualDebt(context.ledger.id, debtId, version);
   if (result.error) return jsonError(result.error.status, result.error.code, result.error.message);
   return new Response(null, { status: 204 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changePercent, roundPercent } from "../../src/domain/change-percent";
+import { changePercent, roundPercent } from "../../src/features/reports/domain/change-percent";
 
 // N01 第 18.2 節 C1：單月去向與既有趨勢共用同一個百分比規則，避免同一完整月份在兩個模式顯示不同。
 describe("roundPercent", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCompleteOrder, nextSortOrder, orderedPaymentMethods, PAYMENT_METHODS } from "../../src/domain/display-order";
+import { isCompleteOrder, nextSortOrder, orderedPaymentMethods, PAYMENT_METHODS } from "../../src/shared/domain/display-order";
 
 describe("orderedPaymentMethods", () => {
   it("uses the default order when nothing was saved", () => {

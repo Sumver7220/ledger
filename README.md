@@ -34,7 +34,7 @@ npm run dev
 |---|---|
 | `npm run typecheck` | TypeScript 型別檢查。 |
 | `npm run lint` | ESLint；不包含 Next 產物與測試輸出。 |
-| `npm run test:unit` | 帳務規則與伺服器設定防護的 Vitest。 |
+| `npm run test:unit` | 帳務規則、伺服器設定防護與專案架構規範的 Vitest。 |
 | `npm run check:specs` | 確認前後端都有 feature 與情境來源，拒絕空規格。印出的數量是情境／大綱數；實際展開的測試數可能較多。 |
 | `npm run test:backend` | 後端 BDD：直接呼叫 API 函式、多個程序並行，每次呼叫都比對 OpenAPI 合約。每個程序有自己的資料庫，結束後清理。 |
 | `npm run test:backend:http` | 挑幾條後端規則，啟動伺服器真的用 HTTP 跑一次，守住路由、登入與 cookie。 |
@@ -80,15 +80,18 @@ npm run test:verification -- --grep "calendar"
 
 ## 規格與目錄
 
-開發前先讀 [專案現況](specs/domain.md)：功能地圖、共用概念與變更紀錄都從那裡進入。每條規則有固定 ID（例如 `TX-B01`），掛在 feature 檔的 `Rule:` 上。
+開發前先讀兩份：[專案現況](specs/domain.md) 有功能地圖、共用概念與變更紀錄；[專案架構](ARCHITECTURE.md) 有資料夾怎麼分、誰可以引用誰，以及加新功能的步驟。每條規則有固定 ID（例如 `TX-B01`），掛在 feature 檔的 `Rule:` 上。
 
+- `src/app/`：網址與 API 入口；`src/features/<功能>/`：各功能的畫面、資料庫讀寫與計算；`src/shared/`：共用程式。
 - `specs/changes/`：每個需求一份變更紀錄；`specs/rules/` 是產生的規則索引。
 - `specs/truth/contracts/`：OpenAPI 入口、各功能路徑與 schemas；型別從這裡產生。
 - `specs/truth/features/backend/`、`frontend/`：原始行為規格與 DSL。
 - `tests/e2e/`：BDD 步驟、頁面物件與隔離測試工具。
+- `tests/domain/`、`tests/scripts/`：計算規則與腳本的單元測試；`tests/architecture/`：檢查程式有沒有遵守專案架構。
 - `tests/verification/`：不依賴外部 feature 來源的必要回歸測試。
 - `tests/fixtures/prototype/index.html`：匯入測試用唯讀原型；僅由測試瀏覽器在獨立 origin 提供。
 - `prisma/`：資料模型與遷移。
+- `docs/`：[產品定位](docs/PRODUCT.md)、[畫面規範](docs/DESIGN.md)與 iPhone 捷徑說明。
 - `src/styles/ledger-theme.ts`、`tokens.css`、`interface.css`：共用色票與介面規則。
 
 規格與原型來源及本專案的調整記於 [來源說明](specs/SOURCES.md)。

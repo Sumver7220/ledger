@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryMessage, matchCardToSource, numberedLabels, parseShortcutAmount, paymentMethodForSource } from "../../src/domain/shortcut-entry";
+import { entryMessage, matchCardToSource, numberedLabels, parseShortcutAmount, paymentMethodForSource } from "../../src/features/shortcut/domain/shortcut-entry";
 
 describe("捷徑金額", () => {
   it.each([

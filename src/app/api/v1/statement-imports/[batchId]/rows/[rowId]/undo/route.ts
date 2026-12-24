@@ -1,5 +1,5 @@
-import { withLedger } from "@/server/http/with-ledger";
-import { undoStatementRow } from "@/server/statement-row-undo";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { undoStatementRow } from "@/features/statements/server/statement-row-undo";
 
 type RouteContext = { params: Promise<{ batchId: string; rowId: string }> };
 

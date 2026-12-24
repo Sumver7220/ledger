@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { debtBalance } from "../../src/domain/debt-balance";
+import { debtBalance } from "../../src/features/debts/domain/debt-balance";
 
 describe("debtBalance", () => {
   it("沒有結清與沖抵時，剩餘等於原金額", () => {

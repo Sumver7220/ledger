@@ -1,7 +1,7 @@
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { getBudgetStatus } from "@/server/budget-status";
-import { copyPreviousBudget } from "@/server/services/budgets";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { getBudgetStatus } from "@/features/budgets/server/budget-status";
+import { copyPreviousBudget } from "@/features/budgets/server/budgets";
 
 type RouteContext = { params: Promise<{ month: string }> };
 

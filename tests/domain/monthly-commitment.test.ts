@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commitmentForecast, monthlyCommitment, type CommitmentPeriod, type CommitmentPlan } from "../../src/domain/monthly-commitment";
+import { commitmentForecast, monthlyCommitment, type CommitmentPeriod, type CommitmentPlan } from "../../src/features/plans/domain/monthly-commitment";
 
 const fixed = (overrides: Partial<CommitmentPlan> = {}): CommitmentPlan => ({
   id: "video", name: "影音訂閱", kind: "fixed", status: "active", startMonth: "2026-11", endMonth: null, plannedAmount: 99, totalPeriods: null, schedule: "monthly", daysOfMonth: [31], ...overrides,

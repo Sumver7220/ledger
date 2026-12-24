@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryPath, categorySelectData } from "../../src/lib/categories";
+import { categoryPath, categorySelectData } from "../../src/shared/ui/categories";
 import type { Schemas } from "../../src/contracts";
 
 const category = (categoryId: string, name: string, parentCategoryId: string | null = null, archived = false): Schemas["Category"] =>

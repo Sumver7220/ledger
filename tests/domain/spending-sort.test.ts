@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortSpendingGroups, type SortableGroup } from "../../src/lib/spending-sort";
+import { sortSpendingGroups, type SortableGroup } from "../../src/features/reports/ui/spending-sort";
 
 const group = (key: string, expense: number, expenseCount: number, difference: number | null, inSelectedMonth = true): SortableGroup =>
   ({ key, month: { expense, expenseCount }, difference, inSelectedMonth });

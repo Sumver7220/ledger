@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jsonError } from "@/server/ledger-context";
-import { withLedger } from "@/server/http/with-ledger";
-import { amountSchema } from "@/server/http/schemas";
-import { debtBoard, filterDebtBoard } from "@/server/debt-board";
-import { idempotentResponse } from "@/server/idempotent-write";
-import { recordLoan } from "@/server/services/debts";
+import { jsonError } from "@/shared/server/http/json-error";
+import { withLedger } from "@/shared/server/access/with-ledger";
+import { amountSchema } from "@/shared/server/http/schemas";
+import { debtBoard, filterDebtBoard } from "@/features/debts/server/debt-board";
+import { idempotentResponse } from "@/shared/server/idempotent-write";
+import { recordLoan } from "@/features/debts/server/debts";
 
 const counterpartySchema = z.union([z.object({ counterpartyId: z.string().uuid() }).strict(), z.object({ newName: z.string().trim().min(1).max(80) }).strict()]);
 const schema = z.object({ counterparty: counterpartySchema, direction: z.enum(["lent", "borrowed"]), originalAmount: amountSchema, occurredOn: z.iso.date(), dueOn: z.iso.date().optional(), description: z.string().trim().max(200).optional() });

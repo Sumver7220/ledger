@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { counterpartyFromValue, matchCounterparty } from "../../src/lib/counterparty-choice";
+import { counterpartyFromValue, matchCounterparty } from "../../src/features/debts/ui/counterparty-choice";
 import type { Schemas } from "../../src/contracts";
 
 const person = (counterpartyId: string, name: string, sameNameIndex = 1): Schemas["Counterparty"] =>

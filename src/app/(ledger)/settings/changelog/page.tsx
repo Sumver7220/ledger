@@ -1,5 +1,5 @@
-import { SettingsFrame } from "@/components/settings/settings-frame";
-import { currentVersion, releases } from "@/server/changelog";
+import { SettingsFrame } from "@/features/settings/ui/settings-frame";
+import { currentVersion, releases } from "@/features/settings/server/changelog";
 
 export default function Page() {
   return <SettingsFrame section="about" title="關於" description={`日常記帳 目前版本 ${currentVersion}`}>
