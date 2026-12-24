@@ -8,20 +8,13 @@ const SETTINGS_PATH = "**/api/v1/settings";
 const entryForm = (page: Page) => page.locator('[aria-label="記一筆"]');
 const keypad = (page: Page) => entryForm(page).getByRole("group", { name: "金額鍵盤" });
 
-/** 表單高度與鍵盤位置；等開啟動畫停下來再量。 */
+/** 表單高度與鍵盤位置；等開啟動畫播完再量。 */
 async function layout(page: Page) {
-  const read = () => entryForm(page).evaluate((form) => {
+  return entryForm(page).evaluate(async (form) => {
+    await Promise.all(form.getAnimations().map((animation) => animation.finished.catch(() => {})));
     const pad = form.querySelector(".entry-keypad")!.getBoundingClientRect();
     return { top: Math.round(form.getBoundingClientRect().top), pad: Math.round(pad.top), padHeight: Math.round(pad.height) };
   });
-  let previous = await read();
-  await expect.poll(async () => {
-    const current = await read();
-    const still = JSON.stringify(current) === JSON.stringify(previous);
-    previous = current;
-    return still;
-  }, { intervals: [150] }).toBe(true);
-  return previous;
 }
 
 Then("記帳表單顯示分類 {string}、付款來源 {string}、付款方式 {string}、日期 {string}", async ({ world }: { world: FrontendWorld }, category: string, source: string, method: string, date: string) => {

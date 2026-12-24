@@ -19,6 +19,13 @@
   /* 「更多」停在底部導覽上方，導覽列與關閉鈕都不會被蓋住。 */
   .more-drawer-inner, .more-drawer .sheet-overlay { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
 }
+/* 手機打開記一筆時從底部升起。每次打開都是重新掛載，Mantine 不會替一掛載就開著的視窗播動畫，所以寫在這裡。 */
+@media (max-width: 920px) and (prefers-reduced-motion: no-preference) {
+  .entry-sheet { animation: entry-rise 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .entry-sheet-overlay { animation: entry-fade 200ms ease-out; }
+}
+@keyframes entry-rise { from { opacity: 1; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+@keyframes entry-fade { from { opacity: 0; } }
 .more-drawer-inner { justify-content: center; }
 /* Drawer 的 size="auto" 在底部會撐成 100%；高度改跟內容走，最多到導覽列上方。 */
 .more-sheet.more-sheet { flex: 0 0 auto; height: auto; }
