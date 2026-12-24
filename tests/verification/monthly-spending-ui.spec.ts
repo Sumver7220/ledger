@@ -3,12 +3,13 @@
 // 2. 鍵盤：只用 Tab／方向鍵／Enter 切模式依據、排序、展開，下鑽到紀錄再返回分析；手機寬度量 44px 觸控目標。
 // 約 1 MiB 回應的效能量測不在這裡：它須關閉 trace、獨立執行，見 tests/performance/monthly-spending-large.spec.ts（技術計畫第 22.3 節）。
 // 伺服器時鐘為測試預設 2026-11-25（台北），所選月份 2026-11 為本月。
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 const OUT = "test-results/verification/n01-s4";
 const LONG_MERCHANT = "全聯福利中心台北市中正區重慶南路一段超長分店名稱示範ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -150,6 +151,9 @@ test.describe("畫面與鍵盤", () => {
     const sort = page.getByRole("button", { name: /^排序：/ });
     await sort.focus();
     await page.keyboard.press("Enter");
+    // Mantine Menu 打開後焦點先在選單上，按一次向下才到第一項。
+    await expect(page.getByRole("menu", { name: "排序" })).toBeVisible();
+    await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitemradio", { name: "金額" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitemradio", { name: "筆數" })).toBeFocused();

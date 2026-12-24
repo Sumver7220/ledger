@@ -1,9 +1,10 @@
-import { test, expect, type APIRequestContext, type Page, type Request } from "@playwright/test";
+import { expect, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { newTestContext, test } from "./support/test";
 
 // F06：BDD 之外的必要情境（規格第 6 節）——非網站來源、換來源重設分頁、網址正規化、
 // 月曆與當天明細、非台北時區的記下時間，以及各尺寸／配色的截圖與標記對比。
@@ -169,7 +170,7 @@ test("月曆：每日合計依來源計算，當天明細有標記，日期格�
   await expect(detail.locator("article.record-row .record-source")).toHaveCount(2);
   await expect(detail.getByRole("link", { name: "退款・捷徑消費 10", exact: true })).toBeVisible();
   expect(urlParams(page).get("channel")).toBe("shortcut");
-  await page.getByRole("group", { name: "檢視方式" }).getByRole("button", { name: "列表" }).click();
+  await page.getByRole("radiogroup", { name: "檢視方式" }).getByText("列表", { exact: true }).click();
   await page.waitForLoadState("networkidle");
   expect(urlParams(page).get("channel")).toBe("shortcut");
   results.calendar = { "2026-08-20": day };
@@ -177,7 +178,7 @@ test("月曆：每日合計依來源計算，當天明細有標記，日期格�
 
 test("瀏覽器不在台北時區時，記下時間仍以台北顯示", async ({ browser }) => {
   for (const timezoneId of ["America/Los_Angeles", "UTC"]) {
-    const context = await browser.newContext({ timezoneId, storageState: state });
+    const context = await newTestContext(browser, { timezoneId, storageState: state });
     const page = await context.newPage();
     await visit(page, `/records/${ids.midnight}`);
     const time = page.locator(".transaction-meta dt", { hasText: /^記下時間$/ }).locator("+ dd time");
@@ -210,7 +211,7 @@ for (const combo of combos) {
     for (const size of sizes) {
       // 截圖只拍灰綠（預設配色）；藍橙只量對比。
       if (combo[0] === "blue" && size.width !== 390) continue;
-      const context = await browser.newContext({ storageState: state, viewport: size, isMobile: size.width <= 920, hasTouch: size.width <= 920, colorScheme: combo[1], reducedMotion: "reduce" });
+      const context = await newTestContext(browser, { storageState: state, viewport: size, isMobile: size.width <= 920, hasTouch: size.width <= 920, colorScheme: combo[1], reducedMotion: "reduce" });
       await context.addInitScript((palette) => { try { localStorage.setItem("ledger-palette", palette); } catch { /* 無儲存時維持預設 */ } }, combo[0]);
       const page = await context.newPage();
       await visit(page, `/records?month=${MONTH}`);

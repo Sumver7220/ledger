@@ -1,8 +1,9 @@
-import { test, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test, TEST_MONTH, TEST_TODAY } from "./support/test";
 
 // F01 後續：退款、分攤修改、往來、固定／分期、預算的金額與整數欄位。
 // 非法值不可因失焦、送出被改成另一個數字（修正前 0→1、-5→5、1.5→1），也不可寫入；合法值依原樣儲存。
@@ -11,8 +12,8 @@ let state: Awaited<ReturnType<APIRequestContext["storageState"]>>;
 let ledgerId: string;
 let categoryId: string;
 let paymentSourceId: string;
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
-const month = today.slice(0, 7);
+const today = TEST_TODAY;
+const month = TEST_MONTH;
 
 type Case = { raw: string; message: string };
 const positive: Case[] = [
@@ -226,8 +227,7 @@ test("creating fixed and installment plans shows range errors instead of clampin
   await expect(form.getByText("請至少選一個扣款日期")).toBeVisible();
   expect(creates, "fixed day").toHaveLength(0);
   await days.getByRole("button", { name: "31 日", exact: true }).click();
-  await form.getByRole("combobox", { name: "大類", exact: true }).click();
-  await page.getByRole("option").first().click();
+  await form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio").first().click();
   await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
   await page.getByRole("option").first().click();
   await save.click();
@@ -258,8 +258,7 @@ test("creating fixed and installment plans shows range errors instead of clampin
   await expectRejected(processed, installmentSave, [{ raw: "-1", message: "已付期數需為 0 到 360 的整數" }, { raw: "1.5", message: "已付期數需為 0 到 360 的整數" }], creates, "installment processed");
   await processed.fill("0");
   await form.getByRole("group", { name: "每月扣款日" }).getByRole("button", { name: "15 日", exact: true }).click();
-  await form.getByRole("combobox", { name: "大類", exact: true }).click();
-  await page.getByRole("option").first().click();
+  await form.getByRole("radiogroup", { name: "分類", exact: true }).getByRole("radio").first().click();
   await form.getByRole("combobox", { name: "付款來源", exact: true }).click();
   await page.getByRole("option").first().click();
   await installmentSave.click();

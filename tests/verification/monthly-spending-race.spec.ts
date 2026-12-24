@@ -2,11 +2,12 @@
 // 只有最新一次請求能更新畫面：同月份由 ledger:updated 觸發的較早請求晚到時，不論成功或失敗都不能蓋掉較新的結果；
 // 另保留既有保護：不同月份慢回應、不帶月份的初次載入失敗後重試、切趨勢再回單月。
 // 回應一律由真實伺服器取得（route.fetch），只控制送達順序；失敗回應以 500 模擬。伺服器時鐘為測試預設 2026-11-25。
-import { test, expect, type APIRequestContext, type Page, type Route } from "@playwright/test";
+import { expect, type APIRequestContext, type Page, type Route } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 type Spending = Schemas["MonthlySpending"];
 type Account = { state: Awaited<ReturnType<APIRequestContext["storageState"]>>; ledgerId: string; categoryId: string; sourceId: string };
@@ -32,7 +33,7 @@ test.beforeAll(async ({ request }) => {
 test.beforeEach(async ({ context }) => { await context.addCookies(user.state.cookies); });
 test.afterAll(async () => { await prisma.$disconnect(); });
 
-const summary = (page: Page) => page.getByRole("region", { name: "單月摘要", exact: true }).locator(".analysis-figure-value");
+const summary = (page: Page) => page.getByRole("region", { name: "單月摘要", exact: true }).locator(".analysis-hero-value");
 const loadError = (page: Page) => page.getByRole("alert").filter({ hasText: "目前無法載入分析資料" });
 const shown = (amount: number) => `$${amount.toLocaleString("zh-TW")}`;
 
@@ -170,7 +171,7 @@ test("切趨勢再回單月：切換前送出的同月請求晚到，不得蓋�
   const mode = page.getByRole("radiogroup", { name: "分析模式" });
   await mode.getByText("趨勢", { exact: true }).click();
   await expect(page).toHaveURL(/view=trend|fromMonth=/);
-  await mode.getByText("單月去向", { exact: true }).click();
+  await mode.getByText("單月", { exact: true }).click();
   await expect(summary(page)).toHaveText(shown(before + 111));
   await releaseAndSettle(page, held[0]!.release, urls, urls.length);
   await expect(summary(page)).toHaveText(shown(before + 111));

@@ -1,9 +1,10 @@
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 type Records = Schemas["RecordsPage"];
 const password = randomBytes(24).toString("base64url");
@@ -173,7 +174,7 @@ test("small calendar results reuse complete data without extra requests", async 
   await expect(page.locator(".record-row")).toHaveCount(1);
   let requests = 0;
   page.on("request", (request) => { if (new URL(request.url()).pathname === "/api/v1/records") requests++; });
-  await page.getByRole("button", { name: "月曆", exact: true }).click();
+  await page.getByRole("radiogroup", { name: "檢視方式" }).getByText("月曆", { exact: true }).click();
   await page.getByRole("button", { name: /^11月5日，/ }).click();
   await expect(page.getByRole("region", { name: "當天紀錄" }).locator(".record-row")).toHaveCount(1);
   await page.waitForLoadState("networkidle");

@@ -1,7 +1,7 @@
 // N01 階段 2：紀錄精確篩選（商家／項目／未填商家／只含直接記在大類）的量測與畫面驗證。
 // 量測依 specs/changes/2026-11-15-monthly-spending.md：累積 5,000 筆、單一商家 2,000 筆；冷啟動 1 次另列，暖身 5 次不計，正式 20 次循序。
 // 伺服器處理時間在本程序直接呼叫 searchRecords（同一個隔離資料庫）；客戶端總延遲經 HTTP（Next dev）另列，兩者不混用。
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus, platform, release, totalmem } from "node:os";
@@ -10,6 +10,7 @@ import { prisma } from "../../src/shared/server/db/prisma";
 import { createCredentialUser } from "../../src/shared/server/access/provision";
 import { searchRecords } from "../../src/features/reports/server/records-search";
 import type { Schemas } from "../../src/contracts";
+import { test } from "./support/test";
 
 type Records = Schemas["RecordsPage"];
 const password = randomBytes(24).toString("base64url");
